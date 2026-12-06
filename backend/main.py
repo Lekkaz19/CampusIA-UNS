@@ -14,7 +14,8 @@ from backend.modules.usuarios.router import router as users_router
 from backend.modules.avisos.router import router as notice_router
 from backend.infrastructure.postgres import database_lifespan
 from backend.modules.mimi.hosted import configure as configure_mimi
-from backend.modules.navegacion.gps import router as gps_router
+from backend.modules.navegacion.errors import SpatialInvalid, SpatialNotFound
+from backend.modules.navegacion.gps_router import router as gps_router
 from backend.modules.proximidad.router import router as nearby_router
 from backend.core.config import app_environment, configuration
 from backend.core.protection import HostedProtection
@@ -67,6 +68,13 @@ async def input_error(_request: Request, error: RequestValidationError):
     fields = [str(item['loc'][-1]) for item in error.errors() if item.get('loc')]
     detail = 'Revisa los campos: ' + ', '.join(dict.fromkeys(fields)) if fields else 'Revisa los datos enviados.'
     return JSONResponse(status_code=422, content={'detail': detail})
+
+
+@app.exception_handler(SpatialInvalid)
+@app.exception_handler(SpatialNotFound)
+async def spatial_error(_request: Request, error: SpatialInvalid | SpatialNotFound):
+    return JSONResponse(status_code=404 if isinstance(error, SpatialNotFound) else 422,
+                        content={'detail': str(error)})
 
 
 @app.exception_handler(Error)

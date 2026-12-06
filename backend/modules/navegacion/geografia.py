@@ -1,6 +1,7 @@
 from psycopg import Connection
 
 from backend.modules.catalogo.catalogo import locations
+from backend.modules.navegacion.errors import SpatialNotFound
 
 ROUTE_SQL = """
     WITH pasos AS MATERIALIZED (
@@ -84,3 +85,21 @@ def nearby(conn: Connection, origin: int):
         WHERE u.fid <> %(origin)s AND u.nombre IS NOT NULL
         ORDER BY c.agg_cost, u.fid LIMIT 3
     """, {"origin": origin}).fetchall()
+
+def walking_route(conn: Connection, origen: int, destino: int):
+    nodes = route_nodes(conn, origen, destino)
+    for fid in (origen, destino):
+        if fid not in nodes:
+            raise SpatialNotFound(f"Ubicación FID {fid} inexistente")
+        if nodes[fid] is None:
+            raise SpatialNotFound(f"Ubicación FID {fid} sin asociación a la red")
+
+    metadata = {"origen": origen, "destino": destino, "precision_llegada": "aproximada"}
+    if nodes[origen] == nodes[destino]:
+        state = "mismo_destino" if origen == destino else "nodo_compartido"
+        return {**metadata, "estado": state, "distancia_m": 0, "tramos": 0, "tramos_detalle": [], "geometria": None}
+
+    result = route(conn, origen, destino)
+    if not result["tramos"] or result["distancia_m"] is None:
+        raise SpatialNotFound("No existe una ruta entre las ubicaciones")
+    return {**metadata, "estado": "ok", **result}

@@ -274,7 +274,7 @@ def described_route(conn, context, gps=None, preferred=None):
         context.pendiente = "destino_ruta"
         return Respuesta(texto="¿A qué lugar quieres llegar?", contexto=context)
     if not context.origen and not preferred and gps:
-        route = coordinate_route(CoordinateRouteRequest(**gps.model_dump(), destino=context.destino), conn)
+        route = coordinate_route(conn, CoordinateRouteRequest(**gps.model_dump(), destino=context.destino))
         if route['estado'] in ('ok', 'mismo_nodo'):
             context.pendiente = None
             context.herramienta = 'ruta'
@@ -318,7 +318,7 @@ def described_route(conn, context, gps=None, preferred=None):
 
 
 def nearby(conn, context, *, gps=None, plain=''):
-    from backend.modules.proximidad.router import NearbyNotices, nearby as spatial_nearby
+    from backend.modules.proximidad.service import NearbyNotices, nearby as spatial_nearby
 
     reference = context.origen
     term = re.search(r'\bcerca (?:de|del) (.+)$', plain)

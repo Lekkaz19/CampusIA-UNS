@@ -116,19 +116,4 @@ def campus_map(conn: DB, caminos: bool = True):
 
 @router.get("/rutas", tags=["Geografía"], response_model=Ruta)
 def route(origen: RouteId, destino: RouteId, conn: DB):
-    nodes = geografia.route_nodes(conn, origen, destino)
-    for fid in (origen, destino):
-        if fid not in nodes:
-            raise HTTPException(404, f"Ubicación FID {fid} inexistente")
-        if nodes[fid] is None:
-            raise HTTPException(404, f"Ubicación FID {fid} sin asociación a la red")
-
-    metadata = {"origen": origen, "destino": destino, "precision_llegada": "aproximada"}
-    if nodes[origen] == nodes[destino]:
-        state = "mismo_destino" if origen == destino else "nodo_compartido"
-        return {**metadata, "estado": state, "distancia_m": 0, "tramos": 0, "tramos_detalle": [], "geometria": None}
-
-    result = geografia.route(conn, origen, destino)
-    if not result["tramos"] or result["distancia_m"] is None:
-        raise HTTPException(404, "No existe una ruta entre las ubicaciones")
-    return {**metadata, "estado": "ok", **result}
+    return geografia.walking_route(conn, origen, destino)

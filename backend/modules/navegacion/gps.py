@@ -1,17 +1,14 @@
 """Cobertura referencial y rutas desde un punto temporal de la red peatonal."""
 from datetime import datetime, timezone
 from os import getenv
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Connection
 from pydantic import AwareDatetime, BaseModel, Field
 
-from backend.infrastructure.postgres import connection
 from backend.core.contracts import LineString, Point
 
-router = APIRouter(prefix='/api/v1', tags=['Geolocalización'])
-DB = Annotated[Connection, Depends(connection)]
+from backend.modules.navegacion.errors import SpatialInvalid, SpatialNotFound
 
 MAX_ACCURACY = float(getenv('UNS_GPS_MAX_ACCURACY_M', '20'))
 MAX_AGE = float(getenv('UNS_GPS_MAX_AGE_S', '45'))
@@ -194,22 +191,16 @@ def validate_position(conn: Connection, data: Measurement):
     return result('apto', 'Ubicación apta dentro de la cobertura referencial.', coverage=coverage, snap=snap, access=access)
 
 
-@router.post('/geolocalizacion/validar', summary='Validar una medición GPS de primer plano', response_model=Validation)
-def validate(data: Measurement, conn: DB):
-    return validate_position(conn, data)
-
-
-@router.post('/rutas/coordenadas', summary='Calcular una ruta desde un punto intermedio de la red', response_model=GPSRoute | GPSRouteUnavailable)
-def coordinate_route(data: CoordinateRouteRequest, conn: DB):
+def coordinate_route(conn: Connection, data: CoordinateRouteRequest):
     destination = conn.execute("""
         SELECT n.id AS node, ST_AsGeoJSON(ST_Transform(n.geom,4326))::json AS arrival
         FROM public.ubicaciones_uns u LEFT JOIN public.ubicaciones_red_uns r ON r.ubicacion_id=u.fid
         LEFT JOIN public.red_nodos_uns n ON n.id=r.nodo_id WHERE u.fid=%s
     """, (data.destino,)).fetchone()
     if not destination:
-        raise HTTPException(404, 'Destino inexistente.')
+        raise SpatialNotFound('Destino inexistente.')
     if destination['node'] is None:
-        raise HTTPException(422, 'El destino no tiene conexión peatonal.')
+        raise SpatialInvalid('El destino no tiene conexión peatonal.')
     validation = validate_position(conn, data)
     if not validation['navegable']:
         return {'estado': 'origen_no_apto', 'validacion': validation, 'destino': data.destino}
