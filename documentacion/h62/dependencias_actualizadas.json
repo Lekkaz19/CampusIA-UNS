@@ -1,0 +1,1815 @@
+{
+  "imports": {
+    "app/(tabs)/_layout.tsx": [
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/(tabs)/assistant.tsx": [],
+    "app/(tabs)/index.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/catalog/useCampusSearch.ts",
+      "src/features/map/GeographicMap.tsx",
+      "src/features/map/mapSearch.ts",
+      "src/features/map/markerClusters.ts",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationProvider.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/navigation/OriginPicker.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeDetails.tsx",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/hooks/useScreenTiming.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "app/(tabs)/notices.tsx": [
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/NearbyExplorer.tsx",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeCard.tsx",
+      "src/features/notices/NoticeDetails.tsx",
+      "src/features/notices/noticePresentation.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/services/account.ts"
+    ],
+    "app/(tabs)/profile.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/notices/ProximityAlerts.tsx",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx"
+    ],
+    "app/(tabs)/search.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/catalog/useCampusSearch.ts",
+      "src/features/map/mapSearch.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/hooks/useScreenTiming.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "app/_layout.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationProvider.tsx",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/ProximityAlerts.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/access.tsx": [
+      "src/features/auth/session.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "app/activity/[section].tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campus.ts",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "app/admin-module/[section].tsx": [
+      "src/features/admin/AdminModules.tsx",
+      "src/features/auth/session.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/admin.tsx": [
+      "src/features/admin/AdminModules.tsx",
+      "src/features/admin/admin.ts",
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts"
+    ],
+    "app/chat.tsx": [
+      "src/features/mimi/MimiChat.tsx"
+    ],
+    "app/index.tsx": [
+      "src/features/auth/session.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/login/[role].tsx": [],
+    "app/manage-notices.tsx": [
+      "src/features/admin/admin.ts",
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/notices/NoticeCard.tsx",
+      "src/features/notices/noticePresentation.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "app/navigation.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/map/GeographicMap.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationProvider.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/navigation/OriginPicker.tsx",
+      "src/features/navigation/navigationModel.ts",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeDetails.tsx",
+      "src/features/notices/ProximityAlerts.tsx",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "app/nearby.tsx": [
+      "src/features/catalog/NearbyExplorer.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/notice-editor.tsx": [
+      "src/features/admin/admin.ts",
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/navigation/OriginPicker.tsx",
+      "src/features/notices/NoticePreviewSheet.tsx",
+      "src/features/notices/noticePresentation.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/LimaDatePicker.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "app/password.tsx": [
+      "src/features/auth/session.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/place/[id].tsx": [
+      "src/features/catalog/GeographicPlace.tsx",
+      "src/features/catalog/catalogEntry.ts",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "app/route/[id].tsx": [
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/GeographicRoute.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "backend/__init__.py": [],
+    "backend/api.py": [
+      "backend/core/contracts.py",
+      "backend/infrastructure/postgres.py",
+      "backend/modules/catalogo/catalogo.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/hosted.py",
+      "backend/modules/navegacion/geografia.py"
+    ],
+    "backend/auth.py": [
+      "backend/modules/auth/router.py"
+    ],
+    "backend/config.py": [
+      "backend/core/config.py"
+    ],
+    "backend/configurar-postgres.ps1": [],
+    "backend/core/config.py": [],
+    "backend/core/contracts.py": [],
+    "backend/core/protection.py": [],
+    "backend/hosted_catalog_rls.sql": [],
+    "backend/hosted_permissions.sql": [],
+    "backend/infrastructure/postgres.py": [
+      "backend/core/config.py"
+    ],
+    "backend/main.py": [
+      "backend/api.py",
+      "backend/core/config.py",
+      "backend/core/protection.py",
+      "backend/infrastructure/postgres.py",
+      "backend/modules/auth/router.py",
+      "backend/modules/avisos/router.py",
+      "backend/modules/mimi/hosted.py",
+      "backend/modules/navegacion/gps.py",
+      "backend/modules/proximidad/router.py",
+      "backend/modules/usuarios/router.py"
+    ],
+    "backend/migrar-c3.ps1": [],
+    "backend/migrations/001_operaciones.sql": [],
+    "backend/migrations/002_avisos_vigentes.sql": [],
+    "backend/migrations/003_actividad.sql": [],
+    "backend/migrations/004_programacion_avisos.sql": [],
+    "backend/migrations/005_historial_gps.sql": [],
+    "backend/migrations/006_navegacion.sql": [],
+    "backend/migrations/007_avisos_proximidad.sql": [],
+    "backend/migrations/009_mimi_quota.sql": [],
+    "backend/modules/auth/router.py": [
+      "backend/infrastructure/postgres.py"
+    ],
+    "backend/modules/avisos/router.py": [
+      "backend/modules/auth/router.py"
+    ],
+    "backend/modules/catalogo/busqueda.py": [
+      "backend/modules/catalogo/lenguaje.py"
+    ],
+    "backend/modules/catalogo/catalogo.py": [
+      "backend/modules/catalogo/busqueda.py"
+    ],
+    "backend/modules/catalogo/lenguaje.py": [],
+    "backend/modules/mimi/conversacion.py": [
+      "backend/modules/catalogo/catalogo.py",
+      "backend/modules/catalogo/lenguaje.py",
+      "backend/modules/mimi/dialogo.py",
+      "backend/modules/mimi/modelo_local.py",
+      "backend/modules/mimi/nlu.py",
+      "backend/modules/mimi/recuperacion.py",
+      "backend/modules/navegacion/geografia.py",
+      "backend/modules/navegacion/gps.py",
+      "backend/modules/proximidad/router.py"
+    ],
+    "backend/modules/mimi/dialogo.py": [
+      "backend/modules/catalogo/lenguaje.py"
+    ],
+    "backend/modules/mimi/hosted.py": [
+      "backend/modules/auth/router.py",
+      "backend/modules/catalogo/lenguaje.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/openrouter.py",
+      "backend/modules/mimi/quota.py",
+      "backend/modules/mimi/review.py"
+    ],
+    "backend/modules/mimi/modelo_local.py": [],
+    "backend/modules/mimi/nlu.py": [
+      "backend/modules/catalogo/lenguaje.py",
+      "backend/modules/mimi/modelo_local.py"
+    ],
+    "backend/modules/mimi/openrouter.py": [
+      "backend/modules/mimi/nlu.py",
+      "backend/modules/mimi/quota.py"
+    ],
+    "backend/modules/mimi/quota.py": [
+      "backend/core/config.py"
+    ],
+    "backend/modules/mimi/recuperacion.py": [
+      "backend/modules/catalogo/lenguaje.py"
+    ],
+    "backend/modules/mimi/review.py": [
+      "backend/modules/catalogo/lenguaje.py",
+      "backend/modules/mimi/dialogo.py"
+    ],
+    "backend/modules/navegacion/geografia.py": [
+      "backend/modules/catalogo/catalogo.py"
+    ],
+    "backend/modules/navegacion/gps.py": [
+      "backend/core/contracts.py",
+      "backend/infrastructure/postgres.py"
+    ],
+    "backend/modules/proximidad/router.py": [
+      "backend/infrastructure/postgres.py",
+      "backend/modules/catalogo/catalogo.py",
+      "backend/modules/navegacion/gps.py"
+    ],
+    "backend/modules/usuarios/router.py": [
+      "backend/infrastructure/postgres.py",
+      "backend/modules/auth/router.py",
+      "backend/modules/navegacion/geografia.py"
+    ],
+    "backend/tests/test_api.py": [
+      "backend/core/config.py",
+      "backend/main.py"
+    ],
+    "backend/tests/test_contract_h62.py": [
+      "backend/infrastructure/postgres.py",
+      "backend/main.py",
+      "scripts/contratos_h62.py"
+    ],
+    "backend/tests/test_conversacion.py": [
+      "backend/main.py"
+    ],
+    "backend/tests/test_cuentas.py": [
+      "backend/core/config.py",
+      "backend/infrastructure/postgres.py",
+      "backend/main.py",
+      "backend/modules/auth/router.py"
+    ],
+    "backend/tests/test_gps.py": [
+      "backend/core/config.py",
+      "backend/main.py",
+      "backend/modules/navegacion/gps.py"
+    ],
+    "backend/tests/test_hosted_h.py": [
+      "backend/core/config.py",
+      "backend/core/protection.py"
+    ],
+    "backend/tests/test_lenguaje.py": [
+      "backend/modules/catalogo/lenguaje.py"
+    ],
+    "backend/tests/test_mimi_android.py": [
+      "backend/core/config.py",
+      "backend/modules/mimi/nlu.py",
+      "scripts/validar_mimi_android.py"
+    ],
+    "backend/tests/test_mimi_g.py": [
+      "backend/main.py",
+      "backend/modules/mimi/modelo_local.py",
+      "backend/modules/mimi/recuperacion.py"
+    ],
+    "backend/tests/test_mimi_g1.py": [
+      "backend/main.py"
+    ],
+    "backend/tests/test_mimi_hosted.py": [
+      "backend/core/config.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/hosted.py",
+      "backend/modules/mimi/nlu.py",
+      "backend/modules/mimi/quota.py"
+    ],
+    "backend/tests/test_mimi_openrouter.py": [
+      "backend/modules/mimi/openrouter.py"
+    ],
+    "backend/tests/test_mimi_review.py": [
+      "backend/main.py",
+      "backend/modules/mimi/hosted.py",
+      "backend/modules/mimi/nlu.py",
+      "backend/modules/mimi/review.py"
+    ],
+    "backend/tests/test_proximidad.py": [
+      "backend/core/config.py",
+      "backend/infrastructure/postgres.py",
+      "backend/main.py"
+    ],
+    "scripts/administracion/administrador_inicial_h.py": [
+      "backend/modules/auth/router.py"
+    ],
+    "scripts/administracion/cuentas-validacion-h4.ps1": [],
+    "scripts/administracion/cuentas_validacion_h4.py": [
+      "backend/modules/auth/router.py"
+    ],
+    "scripts/administrador_inicial_h.py": [],
+    "scripts/campusia.ps1": [],
+    "scripts/campusia_dev.py": [
+      "backend/core/config.py"
+    ],
+    "scripts/contratos_h62.py": [],
+    "scripts/corpus_campusia.py": [],
+    "scripts/corpus_mimi_h5.py": [],
+    "scripts/cuentas-validacion-h4.ps1": [],
+    "scripts/cuentas_validacion_h4.py": [],
+    "scripts/evaluacion/corpus_campusia.py": [
+      "backend/core/config.py",
+      "backend/modules/catalogo/catalogo.py"
+    ],
+    "scripts/evaluacion/corpus_mimi_h5.py": [],
+    "scripts/evaluacion/evaluar_campusia.py": [],
+    "scripts/evaluacion/evaluar_groq_h.py": [
+      "backend/core/config.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/nlu.py",
+      "scripts/evaluar_mimi_g2.py"
+    ],
+    "scripts/evaluacion/evaluar_mimi_g.py": [
+      "scripts/verificar_gps_http.py"
+    ],
+    "scripts/evaluacion/evaluar_mimi_g1.py": [
+      "scripts/verificar_gps_http.py"
+    ],
+    "scripts/evaluacion/evaluar_mimi_g2.py": [
+      "backend/config.py",
+      "backend/core/config.py",
+      "backend/modules/mimi/conversacion.py"
+    ],
+    "scripts/evaluacion/evaluar_mimi_h5.py": [
+      "backend/core/config.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/openrouter.py",
+      "backend/modules/mimi/quota.py",
+      "scripts/corpus_mimi_h5.py"
+    ],
+    "scripts/evaluacion/evaluar_neuronal_g1.py": [
+      "backend/modules/mimi/dialogo.py",
+      "scripts/evaluacion/mimi_neuronal_g1.py"
+    ],
+    "scripts/evaluacion/mimi_neuronal_g1.py": [
+      "backend/modules/mimi/dialogo.py"
+    ],
+    "scripts/evaluar_campusia.py": [],
+    "scripts/evaluar_groq_h.py": [],
+    "scripts/evaluar_mimi_g.py": [],
+    "scripts/evaluar_mimi_g1.py": [],
+    "scripts/evaluar_mimi_g2.py": [],
+    "scripts/evaluar_mimi_h5.py": [],
+    "scripts/evaluar_neuronal_g1.py": [],
+    "scripts/generar-indicadores-avisos.ps1": [],
+    "scripts/generar_marcadores.py": [],
+    "scripts/migracion/preparar_catalogo_h.py": [],
+    "scripts/migracion/preparar_cuota_mimi.py": [
+      "scripts/evaluar_mimi_h5.py"
+    ],
+    "scripts/preparar_catalogo_h.py": [],
+    "scripts/preparar_cuota_mimi.py": [],
+    "scripts/pruebas/contratos_h62.py": [
+      "backend/main.py"
+    ],
+    "scripts/pruebas/verificar-avisos-c6.mjs": [],
+    "scripts/pruebas/verificar-c7-2.mjs": [],
+    "scripts/pruebas/verificar-calendario-c4.mjs": [],
+    "scripts/pruebas/verificar-cuentas-http.mjs": [],
+    "scripts/pruebas/verificar-etiquetas-c7-1.mjs": [],
+    "scripts/pruebas/verificar-gps-d.mjs": [],
+    "scripts/pruebas/verificar-integracion.mjs": [],
+    "scripts/pruebas/verificar-interfaz-f1.mjs": [],
+    "scripts/pruebas/verificar-navegacion-e.mjs": [],
+    "scripts/pruebas/verificar-presentacion-c7.mjs": [],
+    "scripts/pruebas/verificar-proximidad-f.mjs": [],
+    "scripts/pruebas/verificar-sesion-g1.mjs": [],
+    "scripts/pruebas/verificar_gps_http.py": [
+      "backend/core/config.py",
+      "backend/main.py"
+    ],
+    "scripts/recursos/generar-indicadores-avisos.ps1": [],
+    "scripts/recursos/generar_marcadores.py": [],
+    "scripts/validar_mimi_android.py": [
+      "backend/core/config.py",
+      "backend/modules/mimi/conversacion.py",
+      "backend/modules/mimi/openrouter.py",
+      "backend/modules/mimi/quota.py",
+      "backend/modules/mimi/recuperacion.py",
+      "scripts/evaluar_mimi_h5.py"
+    ],
+    "scripts/verificar-avisos-c6.mjs": [],
+    "scripts/verificar-c7-2.mjs": [],
+    "scripts/verificar-calendario-c4.mjs": [],
+    "scripts/verificar-cuentas-http.mjs": [],
+    "scripts/verificar-etiquetas-c7-1.mjs": [],
+    "scripts/verificar-gps-d.mjs": [],
+    "scripts/verificar-integracion.mjs": [],
+    "scripts/verificar-interfaz-f1.mjs": [],
+    "scripts/verificar-navegacion-e.mjs": [],
+    "scripts/verificar-presentacion-c7.mjs": [],
+    "scripts/verificar-proximidad-f.mjs": [],
+    "scripts/verificar-sesion-g1.mjs": [],
+    "scripts/verificar_gps_http.py": [],
+    "src/api/requestCache.ts": [
+      "src/shared/services/requestCache.ts"
+    ],
+    "src/features/admin/admin.ts": [
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/admin/AdminModules.tsx": [
+      "src/features/admin/LocationEditor.tsx",
+      "src/features/admin/admin.ts",
+      "src/features/auth/accountLabels.ts",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campus.ts",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/LimaDatePicker.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/admin/LocationEditor.tsx": [
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/auth/accountLabels.ts": [
+      "src/shared/services/account.ts"
+    ],
+    "src/features/auth/authSession.ts": [
+      "src/shared/services/account.ts"
+    ],
+    "src/features/auth/session.tsx": [
+      "src/features/auth/accountLabels.ts",
+      "src/features/auth/authSession.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/profile/activity.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/campus.ts": [],
+    "src/features/catalog/campusCategories.ts": [
+      "src/features/catalog/FilterSheet.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "src/features/catalog/catalogEntry.ts": [
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/CatalogUI.tsx": [
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts"
+    ],
+    "src/features/catalog/FilterSheet.tsx": [
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "src/features/catalog/GeographicPlace.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/catalog/roomInventory.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeDetails.tsx",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/hooks/useScreenTiming.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/NearbyExplorer.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/catalog/nearbyFilters.ts",
+      "src/features/map/GeographicMap.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/navigation/OriginPicker.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeCard.tsx",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/nearbyFilters.ts": [
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/roomInventory.ts": [
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/catalog/useCampusSearch.ts": [
+      "src/features/catalog/campusCategories.ts",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/map/GeographicMap.tsx": [
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/map/markerClusters.ts",
+      "src/features/map/markerImages.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/notices/mapNotices.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useScreenTiming.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/map/mapSearch.ts": [
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/map/markerClusters.ts": [
+      "src/features/notices/mapNotices.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/map/markerImages.ts": [
+      "assets/marcadores/access.png",
+      "assets/marcadores/building.png",
+      "assets/marcadores/classroom.png",
+      "assets/marcadores/cluster_10.png",
+      "assets/marcadores/cluster_11.png",
+      "assets/marcadores/cluster_12.png",
+      "assets/marcadores/cluster_13.png",
+      "assets/marcadores/cluster_14.png",
+      "assets/marcadores/cluster_15.png",
+      "assets/marcadores/cluster_16.png",
+      "assets/marcadores/cluster_17.png",
+      "assets/marcadores/cluster_18.png",
+      "assets/marcadores/cluster_19.png",
+      "assets/marcadores/cluster_2.png",
+      "assets/marcadores/cluster_20.png",
+      "assets/marcadores/cluster_21.png",
+      "assets/marcadores/cluster_22.png",
+      "assets/marcadores/cluster_23.png",
+      "assets/marcadores/cluster_24.png",
+      "assets/marcadores/cluster_25.png",
+      "assets/marcadores/cluster_26.png",
+      "assets/marcadores/cluster_27.png",
+      "assets/marcadores/cluster_28.png",
+      "assets/marcadores/cluster_29.png",
+      "assets/marcadores/cluster_3.png",
+      "assets/marcadores/cluster_30.png",
+      "assets/marcadores/cluster_31.png",
+      "assets/marcadores/cluster_32.png",
+      "assets/marcadores/cluster_33.png",
+      "assets/marcadores/cluster_34.png",
+      "assets/marcadores/cluster_4.png",
+      "assets/marcadores/cluster_5.png",
+      "assets/marcadores/cluster_6.png",
+      "assets/marcadores/cluster_7.png",
+      "assets/marcadores/cluster_8.png",
+      "assets/marcadores/cluster_9.png",
+      "assets/marcadores/cluster_more.png",
+      "assets/marcadores/culture.png",
+      "assets/marcadores/destination.png",
+      "assets/marcadores/food.png",
+      "assets/marcadores/lab.png",
+      "assets/marcadores/library.png",
+      "assets/marcadores/location.png",
+      "assets/marcadores/office.png",
+      "assets/marcadores/origin.png",
+      "assets/marcadores/pedestrian.png",
+      "assets/marcadores/restroom.png",
+      "assets/marcadores/service.png",
+      "assets/marcadores/sport.png",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/map/noticeMarkerImages.ts",
+      "src/features/notices/mapNotices.ts"
+    ],
+    "src/features/map/noticeMarkerImages.ts": [
+      "assets/marcadores/access_high.png",
+      "assets/marcadores/access_normal.png",
+      "assets/marcadores/building_high.png",
+      "assets/marcadores/building_normal.png",
+      "assets/marcadores/classroom_high.png",
+      "assets/marcadores/classroom_normal.png",
+      "assets/marcadores/cluster_10_high.png",
+      "assets/marcadores/cluster_10_normal.png",
+      "assets/marcadores/cluster_11_high.png",
+      "assets/marcadores/cluster_11_normal.png",
+      "assets/marcadores/cluster_12_high.png",
+      "assets/marcadores/cluster_12_normal.png",
+      "assets/marcadores/cluster_13_high.png",
+      "assets/marcadores/cluster_13_normal.png",
+      "assets/marcadores/cluster_14_high.png",
+      "assets/marcadores/cluster_14_normal.png",
+      "assets/marcadores/cluster_15_high.png",
+      "assets/marcadores/cluster_15_normal.png",
+      "assets/marcadores/cluster_16_high.png",
+      "assets/marcadores/cluster_16_normal.png",
+      "assets/marcadores/cluster_17_high.png",
+      "assets/marcadores/cluster_17_normal.png",
+      "assets/marcadores/cluster_18_high.png",
+      "assets/marcadores/cluster_18_normal.png",
+      "assets/marcadores/cluster_19_high.png",
+      "assets/marcadores/cluster_19_normal.png",
+      "assets/marcadores/cluster_20_high.png",
+      "assets/marcadores/cluster_20_normal.png",
+      "assets/marcadores/cluster_21_high.png",
+      "assets/marcadores/cluster_21_normal.png",
+      "assets/marcadores/cluster_22_high.png",
+      "assets/marcadores/cluster_22_normal.png",
+      "assets/marcadores/cluster_23_high.png",
+      "assets/marcadores/cluster_23_normal.png",
+      "assets/marcadores/cluster_24_high.png",
+      "assets/marcadores/cluster_24_normal.png",
+      "assets/marcadores/cluster_25_high.png",
+      "assets/marcadores/cluster_25_normal.png",
+      "assets/marcadores/cluster_26_high.png",
+      "assets/marcadores/cluster_26_normal.png",
+      "assets/marcadores/cluster_27_high.png",
+      "assets/marcadores/cluster_27_normal.png",
+      "assets/marcadores/cluster_28_high.png",
+      "assets/marcadores/cluster_28_normal.png",
+      "assets/marcadores/cluster_29_high.png",
+      "assets/marcadores/cluster_29_normal.png",
+      "assets/marcadores/cluster_2_high.png",
+      "assets/marcadores/cluster_2_normal.png",
+      "assets/marcadores/cluster_30_high.png",
+      "assets/marcadores/cluster_30_normal.png",
+      "assets/marcadores/cluster_31_high.png",
+      "assets/marcadores/cluster_31_normal.png",
+      "assets/marcadores/cluster_32_high.png",
+      "assets/marcadores/cluster_32_normal.png",
+      "assets/marcadores/cluster_33_high.png",
+      "assets/marcadores/cluster_33_normal.png",
+      "assets/marcadores/cluster_34_high.png",
+      "assets/marcadores/cluster_34_normal.png",
+      "assets/marcadores/cluster_3_high.png",
+      "assets/marcadores/cluster_3_normal.png",
+      "assets/marcadores/cluster_4_high.png",
+      "assets/marcadores/cluster_4_normal.png",
+      "assets/marcadores/cluster_5_high.png",
+      "assets/marcadores/cluster_5_normal.png",
+      "assets/marcadores/cluster_6_high.png",
+      "assets/marcadores/cluster_6_normal.png",
+      "assets/marcadores/cluster_7_high.png",
+      "assets/marcadores/cluster_7_normal.png",
+      "assets/marcadores/cluster_8_high.png",
+      "assets/marcadores/cluster_8_normal.png",
+      "assets/marcadores/cluster_9_high.png",
+      "assets/marcadores/cluster_9_normal.png",
+      "assets/marcadores/cluster_more_high.png",
+      "assets/marcadores/cluster_more_normal.png",
+      "assets/marcadores/culture_high.png",
+      "assets/marcadores/culture_normal.png",
+      "assets/marcadores/food_high.png",
+      "assets/marcadores/food_normal.png",
+      "assets/marcadores/lab_high.png",
+      "assets/marcadores/lab_normal.png",
+      "assets/marcadores/library_high.png",
+      "assets/marcadores/library_normal.png",
+      "assets/marcadores/location_high.png",
+      "assets/marcadores/location_normal.png",
+      "assets/marcadores/office_high.png",
+      "assets/marcadores/office_normal.png",
+      "assets/marcadores/origin_high.png",
+      "assets/marcadores/origin_normal.png",
+      "assets/marcadores/restroom_high.png",
+      "assets/marcadores/restroom_normal.png",
+      "assets/marcadores/service_high.png",
+      "assets/marcadores/service_normal.png",
+      "assets/marcadores/sport_high.png",
+      "assets/marcadores/sport_normal.png",
+      "src/features/notices/mapNotices.ts"
+    ],
+    "src/features/mimi/MimiAvatar.tsx": [
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "src/features/mimi/MimiChat.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/campus.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/mimi/MimiAvatar.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/shared/components/CampusCards.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/KeyboardViewport.tsx",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/navigation/GeographicRoute.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/map/GeographicMap.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationProvider.tsx",
+      "src/features/navigation/OriginPicker.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/navigation/navigationModel.ts",
+      "src/features/profile/ActivityFeedback.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/hooks/useScreenTiming.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/navigation/gpsModel.ts": [
+      "src/shared/types/geography.ts"
+    ],
+    "src/features/navigation/GpsProvider.tsx": [
+      "src/features/navigation/gpsModel.ts",
+      "src/features/navigation/navigationModel.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/navigation/navigationModel.ts": [
+      "src/features/navigation/gpsModel.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/navigation/NavigationProvider.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/navigation/navigationModel.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/navigation/NavigationUI.tsx": [
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/KeyboardViewport.tsx"
+    ],
+    "src/features/navigation/OriginPicker.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/FilterSheet.tsx",
+      "src/features/catalog/campus.ts",
+      "src/features/catalog/campusCategories.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/notices/CampusNotices.tsx": [
+      "src/features/notices/mapNotices.ts",
+      "src/features/notices/noticeEvents.ts",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts"
+    ],
+    "src/features/notices/mapNotices.ts": [
+      "src/features/notices/types.ts"
+    ],
+    "src/features/notices/NoticeCard.tsx": [
+      "src/features/notices/noticePresentation.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/services/account.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "src/features/notices/NoticeDetails.tsx": [
+      "src/features/catalog/CatalogUI.tsx",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/notices/CampusNotices.tsx",
+      "src/features/notices/NoticeCard.tsx",
+      "src/features/notices/mapNotices.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/hooks/useCampusResource.ts",
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "src/features/notices/noticeEvents.ts": [],
+    "src/features/notices/noticePresentation.ts": [
+      "src/features/catalog/campusCategories.ts",
+      "src/shared/services/account.ts"
+    ],
+    "src/features/notices/NoticePreviewSheet.tsx": [
+      "src/features/navigation/NavigationUI.tsx",
+      "src/features/notices/NoticeCard.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/services/account.ts",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "src/features/notices/ProximityAlerts.tsx": [
+      "src/features/auth/session.tsx",
+      "src/features/navigation/GpsProvider.tsx",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/notices/proximityModel.ts",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/services/campus.ts"
+    ],
+    "src/features/notices/proximityModel.ts": [],
+    "src/features/notices/types.ts": [],
+    "src/features/profile/activity.ts": [
+      "src/features/catalog/catalogEntry.ts",
+      "src/shared/services/account.ts"
+    ],
+    "src/features/profile/ActivityFeedback.tsx": [
+      "src/features/auth/session.tsx",
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "src/shared/components/CampusCards.tsx": [],
+    "src/shared/components/CampusUI.tsx": [
+      "src/shared/components/KeyboardViewport.tsx",
+      "src/shared/theme/palette.ts"
+    ],
+    "src/shared/components/KeyboardViewport.tsx": [],
+    "src/shared/components/LimaDatePicker.tsx": [
+      "src/features/navigation/NavigationUI.tsx",
+      "src/shared/components/CampusUI.tsx",
+      "src/shared/components/WorkspaceUI.tsx",
+      "src/shared/utils/limaTime.ts"
+    ],
+    "src/shared/components/WorkspaceUI.tsx": [
+      "src/shared/components/CampusUI.tsx"
+    ],
+    "src/shared/hooks/useCampusResource.ts": [
+      "src/shared/services/campus.ts"
+    ],
+    "src/shared/hooks/useScreenTiming.ts": [],
+    "src/shared/services/account.ts": [
+      "src/features/notices/noticeEvents.ts",
+      "src/features/notices/types.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "src/shared/services/campus.ts": [
+      "src/features/catalog/campusCategories.ts",
+      "src/features/navigation/gpsModel.ts",
+      "src/shared/services/requestCache.ts",
+      "src/shared/types/geography.ts"
+    ],
+    "src/shared/services/requestCache.ts": [],
+    "src/shared/theme/palette.ts": [],
+    "src/shared/types/geography.ts": [],
+    "src/shared/utils/limaTime.ts": []
+  },
+  "ciclos_estaticos_incluye_perezosos": [],
+  "endpoints": [
+    [
+      "DELETE",
+      "/auth/favoritos/{ficha}",
+      "backend/modules/usuarios/router.py",
+      "delete_favorite"
+    ],
+    [
+      "DELETE",
+      "/auth/recientes",
+      "backend/modules/usuarios/router.py",
+      "clear_recent"
+    ],
+    [
+      "DELETE",
+      "/auth/recientes/{ficha}",
+      "backend/modules/usuarios/router.py",
+      "delete_recent"
+    ],
+    [
+      "DELETE",
+      "/auth/recorridos-gps/{destino}",
+      "backend/modules/usuarios/router.py",
+      "delete_gps_history"
+    ],
+    [
+      "DELETE",
+      "/auth/recorridos/{origen}/{destino}",
+      "backend/modules/usuarios/router.py",
+      "delete_history"
+    ],
+    [
+      "GET",
+      "/admin/auditoria",
+      "backend/modules/usuarios/router.py",
+      "audit_trail"
+    ],
+    [
+      "GET",
+      "/admin/resumen",
+      "backend/modules/usuarios/router.py",
+      "admin_summary"
+    ],
+    [
+      "GET",
+      "/admin/usuarios",
+      "backend/modules/usuarios/router.py",
+      "users"
+    ],
+    [
+      "GET",
+      "/admin/usuarios/pagina",
+      "backend/modules/usuarios/router.py",
+      "users_page"
+    ],
+    [
+      "GET",
+      "/api/v1/health",
+      "backend/tests/test_hosted_h.py",
+      "health"
+    ],
+    [
+      "GET",
+      "/auth/capacidades",
+      "backend/modules/auth/router.py",
+      "account_capabilities"
+    ],
+    [
+      "GET",
+      "/auth/favoritos",
+      "backend/modules/usuarios/router.py",
+      "favorites"
+    ],
+    [
+      "GET",
+      "/auth/navegaciones",
+      "backend/modules/usuarios/router.py",
+      "navigation_history"
+    ],
+    [
+      "GET",
+      "/auth/perfil",
+      "backend/modules/auth/router.py",
+      "profile"
+    ],
+    [
+      "GET",
+      "/auth/preferencias",
+      "backend/modules/usuarios/router.py",
+      "preferences"
+    ],
+    [
+      "GET",
+      "/auth/recientes",
+      "backend/modules/usuarios/router.py",
+      "recent_entries"
+    ],
+    [
+      "GET",
+      "/auth/recorridos",
+      "backend/modules/usuarios/router.py",
+      "history"
+    ],
+    [
+      "GET",
+      "/avisos",
+      "backend/modules/avisos/router.py",
+      "public_notices"
+    ],
+    [
+      "GET",
+      "/avisos/mapa",
+      "backend/modules/avisos/router.py",
+      "map_notices"
+    ],
+    [
+      "GET",
+      "/avisos/{notice}",
+      "backend/modules/avisos/router.py",
+      "public_detail"
+    ],
+    [
+      "GET",
+      "/buscar",
+      "backend/api.py",
+      "search"
+    ],
+    [
+      "GET",
+      "/categorias",
+      "backend/api.py",
+      "categories"
+    ],
+    [
+      "GET",
+      "/edificios",
+      "backend/api.py",
+      "buildings"
+    ],
+    [
+      "GET",
+      "/edificios/{id}/ambientes",
+      "backend/api.py",
+      "rooms"
+    ],
+    [
+      "GET",
+      "/gestion/avisos",
+      "backend/modules/avisos/router.py",
+      "manage_notices"
+    ],
+    [
+      "GET",
+      "/gestion/avisos/{notice}",
+      "backend/modules/avisos/router.py",
+      "manage_detail"
+    ],
+    [
+      "GET",
+      "/health",
+      "backend/api.py",
+      "health"
+    ],
+    [
+      "GET",
+      "/health",
+      "scripts/validar_mimi_android.py",
+      "health"
+    ],
+    [
+      "GET",
+      "/mapa",
+      "backend/api.py",
+      "campus_map"
+    ],
+    [
+      "GET",
+      "/rutas",
+      "backend/api.py",
+      "route"
+    ],
+    [
+      "GET",
+      "/ubicaciones",
+      "backend/api.py",
+      "locations"
+    ],
+    [
+      "GET",
+      "/ubicaciones/{fid}",
+      "backend/api.py",
+      "location"
+    ],
+    [
+      "PATCH",
+      "/admin/ubicaciones/{fid}",
+      "backend/modules/usuarios/router.py",
+      "update_location"
+    ],
+    [
+      "POST",
+      "/api/v1/asistente",
+      "backend/tests/test_hosted_h.py",
+      "assistant"
+    ],
+    [
+      "POST",
+      "/asistente",
+      "backend/api.py",
+      "assistant"
+    ],
+    [
+      "POST",
+      "/asistente/revision",
+      "backend/api.py",
+      "preview_assistant"
+    ],
+    [
+      "POST",
+      "/asistente/revision/confirmar",
+      "backend/api.py",
+      "confirm_assistant"
+    ],
+    [
+      "POST",
+      "/auth/login",
+      "backend/modules/auth/router.py",
+      "login"
+    ],
+    [
+      "POST",
+      "/auth/registro",
+      "backend/modules/auth/router.py",
+      "register"
+    ],
+    [
+      "POST",
+      "/auth/renovar",
+      "backend/modules/auth/router.py",
+      "refresh"
+    ],
+    [
+      "POST",
+      "/auth/salir",
+      "backend/modules/auth/router.py",
+      "logout"
+    ],
+    [
+      "POST",
+      "/avisos/cercanos",
+      "backend/modules/proximidad/router.py",
+      "notices"
+    ],
+    [
+      "POST",
+      "/caso",
+      "scripts/validar_mimi_android.py",
+      "run"
+    ],
+    [
+      "POST",
+      "/caso/hibrido",
+      "scripts/validar_mimi_android.py",
+      "run"
+    ],
+    [
+      "POST",
+      "/geolocalizacion/validar",
+      "backend/modules/navegacion/gps.py",
+      "validate"
+    ],
+    [
+      "POST",
+      "/gestion/avisos",
+      "backend/modules/avisos/router.py",
+      "create"
+    ],
+    [
+      "POST",
+      "/rutas/coordenadas",
+      "backend/modules/navegacion/gps.py",
+      "coordinate_route"
+    ],
+    [
+      "POST",
+      "/ubicaciones/cercanas",
+      "backend/modules/proximidad/router.py",
+      "locations"
+    ],
+    [
+      "PUT",
+      "/admin/usuarios/{user}",
+      "backend/modules/usuarios/router.py",
+      "change_account"
+    ],
+    [
+      "PUT",
+      "/auth/clave",
+      "backend/modules/auth/router.py",
+      "change_password"
+    ],
+    [
+      "PUT",
+      "/auth/favoritos/{ficha}",
+      "backend/modules/usuarios/router.py",
+      "add_favorite"
+    ],
+    [
+      "PUT",
+      "/auth/navegaciones/{session_id}",
+      "backend/modules/usuarios/router.py",
+      "start_navigation"
+    ],
+    [
+      "PUT",
+      "/auth/navegaciones/{session_id}/fin",
+      "backend/modules/usuarios/router.py",
+      "end_navigation"
+    ],
+    [
+      "PUT",
+      "/auth/preferencias",
+      "backend/modules/usuarios/router.py",
+      "update_preferences"
+    ],
+    [
+      "PUT",
+      "/auth/recientes/{ficha}",
+      "backend/modules/usuarios/router.py",
+      "add_recent"
+    ],
+    [
+      "PUT",
+      "/auth/recorridos",
+      "backend/modules/usuarios/router.py",
+      "add_history"
+    ],
+    [
+      "PUT",
+      "/auth/recorridos-gps",
+      "backend/modules/usuarios/router.py",
+      "add_gps_history"
+    ],
+    [
+      "PUT",
+      "/gestion/avisos/{notice}",
+      "backend/modules/avisos/router.py",
+      "edit"
+    ],
+    [
+      "PUT",
+      "/gestion/avisos/{notice}/estado",
+      "backend/modules/avisos/router.py",
+      "status"
+    ]
+  ],
+  "funciones_python_mas_largas": [
+    [
+      233,
+      "backend/modules/mimi/conversacion.py",
+      "_respond"
+    ],
+    [
+      73,
+      "scripts/evaluacion/evaluar_mimi_h5.py",
+      "main"
+    ],
+    [
+      71,
+      "backend/modules/mimi/openrouter.py",
+      "_complete"
+    ],
+    [
+      67,
+      "backend/core/protection.py",
+      "__call__"
+    ],
+    [
+      60,
+      "backend/modules/proximidad/router.py",
+      "nearby"
+    ],
+    [
+      56,
+      "scripts/evaluacion/evaluar_mimi_g.py",
+      "main"
+    ],
+    [
+      56,
+      "backend/modules/mimi/conversacion.py",
+      "nearby"
+    ],
+    [
+      54,
+      "backend/modules/mimi/conversacion.py",
+      "inventory"
+    ],
+    [
+      52,
+      "scripts/validar_mimi_android.py",
+      "create_app"
+    ],
+    [
+      52,
+      "scripts/evaluacion/evaluar_campusia.py",
+      "main"
+    ],
+    [
+      52,
+      "backend/modules/mimi/conversacion.py",
+      "apply_interpretation"
+    ],
+    [
+      48,
+      "backend/tests/test_cuentas.py",
+      "test_map_notices_share_public_policy_and_follow_transitions"
+    ],
+    [
+      48,
+      "backend/modules/mimi/conversacion.py",
+      "described_route"
+    ],
+    [
+      45,
+      "backend/tests/test_proximidad.py",
+      "test_visibility_priority_and_notice_revision"
+    ],
+    [
+      42,
+      "scripts/evaluacion/evaluar_mimi_g1.py",
+      "evaluate"
+    ],
+    [
+      41,
+      "scripts/administracion/cuentas_validacion_h4.py",
+      "verify"
+    ],
+    [
+      40,
+      "scripts/pruebas/verificar_gps_http.py",
+      "main"
+    ],
+    [
+      40,
+      "scripts/campusia_dev.py",
+      "start"
+    ],
+    [
+      40,
+      "backend/tests/test_mimi_hosted.py",
+      "test_postgres_migration_persists_budget_and_limits_concurrency"
+    ],
+    [
+      40,
+      "backend/modules/mimi/conversacion.py",
+      "itinerary"
+    ]
+  ],
+  "duplicados_binarios_assets": [],
+  "componentes": [
+    [
+      "app/(tabs)/_layout.tsx",
+      "TabsLayout"
+    ],
+    [
+      "app/(tabs)/assistant.tsx",
+      "AssistantTab"
+    ],
+    [
+      "app/(tabs)/index.tsx",
+      "MapScreen"
+    ],
+    [
+      "app/(tabs)/notices.tsx",
+      "Notices"
+    ],
+    [
+      "app/(tabs)/profile.tsx",
+      "Profile"
+    ],
+    [
+      "app/(tabs)/search.tsx",
+      "SearchScreen"
+    ],
+    [
+      "app/_layout.tsx",
+      "RootLayout"
+    ],
+    [
+      "app/_layout.tsx",
+      "SessionStack"
+    ],
+    [
+      "app/access.tsx",
+      "Access"
+    ],
+    [
+      "app/activity/[section].tsx",
+      "FavoriteActions"
+    ],
+    [
+      "app/activity/[section].tsx",
+      "ActivityScreen"
+    ],
+    [
+      "app/admin-module/[section].tsx",
+      "AdminModule"
+    ],
+    [
+      "app/admin.tsx",
+      "Admin"
+    ],
+    [
+      "app/index.tsx",
+      "Welcome"
+    ],
+    [
+      "app/login/[role].tsx",
+      "LegacyLogin"
+    ],
+    [
+      "app/manage-notices.tsx",
+      "ManageNotices"
+    ],
+    [
+      "app/navigation.tsx",
+      "NavigationScreen"
+    ],
+    [
+      "app/navigation.tsx",
+      "Metric"
+    ],
+    [
+      "app/nearby.tsx",
+      "NearbyScreen"
+    ],
+    [
+      "app/notice-editor.tsx",
+      "NoticeEditor"
+    ],
+    [
+      "app/notice-editor.tsx",
+      "NoticeForm"
+    ],
+    [
+      "app/password.tsx",
+      "PasswordScreen"
+    ],
+    [
+      "app/place/[id].tsx",
+      "PlaceDetail"
+    ],
+    [
+      "app/route/[id].tsx",
+      "RouteScreen"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "ErrorText"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "AuditRow"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "UsersPageKey"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "UsersModule"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "LocationsModule"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "BuildingsModule"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "AuditRequest"
+    ],
+    [
+      "src/features/admin/AdminModules.tsx",
+      "AuditModule"
+    ],
+    [
+      "src/features/admin/LocationEditor.tsx",
+      "LocationEditor"
+    ],
+    [
+      "src/features/auth/session.tsx",
+      "CampusSession"
+    ],
+    [
+      "src/features/catalog/CatalogUI.tsx",
+      "RequestFeedback"
+    ],
+    [
+      "src/features/catalog/CatalogUI.tsx",
+      "CatalogCard"
+    ],
+    [
+      "src/features/catalog/FilterSheet.tsx",
+      "OptionIcon"
+    ],
+    [
+      "src/features/catalog/FilterSheet.tsx",
+      "SelectionOption"
+    ],
+    [
+      "src/features/catalog/FilterSheet.tsx",
+      "FilterToggle"
+    ],
+    [
+      "src/features/catalog/GeographicPlace.tsx",
+      "GeographicPlace"
+    ],
+    [
+      "src/features/catalog/GeographicPlace.tsx",
+      "RoomInventory"
+    ],
+    [
+      "src/features/catalog/GeographicPlace.tsx",
+      "RoomRoute"
+    ],
+    [
+      "src/features/catalog/GeographicPlace.tsx",
+      "InventoryMetric"
+    ],
+    [
+      "src/features/catalog/GeographicPlace.tsx",
+      "RoomGroup"
+    ],
+    [
+      "src/features/catalog/NearbyExplorer.tsx",
+      "NearbyExplorer"
+    ],
+    [
+      "src/features/map/GeographicMap.tsx",
+      "GeographicMap"
+    ],
+    [
+      "src/features/mimi/MimiAvatar.tsx",
+      "MimiAvatar"
+    ],
+    [
+      "src/features/mimi/MimiChat.tsx",
+      "Assistant"
+    ],
+    [
+      "src/features/mimi/MimiChat.tsx",
+      "Conversation"
+    ],
+    [
+      "src/features/navigation/GeographicRoute.tsx",
+      "GeographicRoute"
+    ],
+    [
+      "src/features/navigation/GeographicRoute.tsx",
+      "RoutePreview"
+    ],
+    [
+      "src/features/navigation/GpsProvider.tsx",
+      "GpsProvider"
+    ],
+    [
+      "src/features/navigation/NavigationProvider.tsx",
+      "NavigationProvider"
+    ],
+    [
+      "src/features/navigation/NavigationUI.tsx",
+      "IconAction"
+    ],
+    [
+      "src/features/navigation/NavigationUI.tsx",
+      "SearchBar"
+    ],
+    [
+      "src/features/navigation/NavigationUI.tsx",
+      "BottomSheet"
+    ],
+    [
+      "src/features/navigation/OriginPicker.tsx",
+      "OriginPicker"
+    ],
+    [
+      "src/features/notices/CampusNotices.tsx",
+      "CampusNotices"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeTag"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeTestLabel"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeIndicators"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeHeading"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeMeta"
+    ],
+    [
+      "src/features/notices/NoticeCard.tsx",
+      "NoticeCard"
+    ],
+    [
+      "src/features/notices/NoticeDetails.tsx",
+      "NoticeDetails"
+    ],
+    [
+      "src/features/notices/NoticeDetails.tsx",
+      "LocationNotices"
+    ],
+    [
+      "src/features/notices/NoticePreviewSheet.tsx",
+      "NoticePreviewSheet"
+    ],
+    [
+      "src/features/notices/ProximityAlerts.tsx",
+      "ProximityAlerts"
+    ],
+    [
+      "src/features/notices/ProximityAlerts.tsx",
+      "ProximityBanner"
+    ],
+    [
+      "src/features/notices/ProximityAlerts.tsx",
+      "ProximityNoticeCard"
+    ],
+    [
+      "src/features/profile/ActivityFeedback.tsx",
+      "ActivityFeedback"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Page"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Section"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Tile"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Row"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Button"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Chip"
+    ],
+    [
+      "src/shared/components/CampusUI.tsx",
+      "Empty"
+    ],
+    [
+      "src/shared/components/KeyboardViewport.tsx",
+      "KeyboardViewport"
+    ],
+    [
+      "src/shared/components/LimaDatePicker.tsx",
+      "LimaDatePicker"
+    ],
+    [
+      "src/shared/components/WorkspaceUI.tsx",
+      "WorkspaceHeading"
+    ],
+    [
+      "src/shared/components/WorkspaceUI.tsx",
+      "Surface"
+    ],
+    [
+      "src/shared/components/WorkspaceUI.tsx",
+      "FieldLabel"
+    ],
+    [
+      "src/shared/components/WorkspaceUI.tsx",
+      "TextAction"
+    ],
+    [
+      "src/shared/components/WorkspaceUI.tsx",
+      "ModuleCard"
+    ]
+  ],
+  "imports_mjs_literales": {
+    "scripts/pruebas/verificar-avisos-c6.mjs": [
+      "src/features/notices/mapNotices.ts",
+      "src/features/map/markerClusters.ts"
+    ],
+    "scripts/pruebas/verificar-c7-2.mjs": [
+      "src/features/catalog/roomInventory.ts",
+      "src/features/catalog/campusCategories.ts",
+      "src/api/requestCache.ts"
+    ],
+    "scripts/pruebas/verificar-calendario-c4.mjs": [
+      "src/shared/utils/limaTime.ts"
+    ],
+    "scripts/pruebas/verificar-cuentas-http.mjs": [
+      "src/shared/services/account.ts",
+      "src/shared/services/campus.ts",
+      "src/features/catalog/catalogEntry.ts"
+    ],
+    "scripts/pruebas/verificar-etiquetas-c7-1.mjs": [
+      "src/features/auth/accountLabels.ts"
+    ],
+    "scripts/pruebas/verificar-gps-d.mjs": [
+      "src/features/navigation/gpsModel.ts"
+    ],
+    "scripts/pruebas/verificar-integracion.mjs": [
+      "src/shared/services/campus.ts",
+      "src/features/catalog/catalogEntry.ts",
+      "src/features/map/markerClusters.ts"
+    ],
+    "scripts/pruebas/verificar-interfaz-f1.mjs": [
+      "src/shared/services/campus.ts",
+      "src/features/map/mapSearch.ts",
+      "src/features/catalog/nearbyFilters.ts"
+    ],
+    "scripts/pruebas/verificar-navegacion-e.mjs": [
+      "src/shared/services/campus.ts",
+      "src/features/navigation/navigationModel.ts"
+    ],
+    "scripts/pruebas/verificar-presentacion-c7.mjs": [
+      "src/features/catalog/campusCategories.ts",
+      "src/features/notices/noticePresentation.ts"
+    ],
+    "scripts/pruebas/verificar-proximidad-f.mjs": [
+      "src/shared/services/campus.ts",
+      "src/features/notices/proximityModel.ts",
+      "src/features/navigation/gpsModel.ts",
+      "src/features/navigation/navigationModel.ts"
+    ],
+    "scripts/pruebas/verificar-sesion-g1.mjs": [
+      "src/features/auth/authSession.ts",
+      "src/shared/services/campus.ts"
+    ],
+    "scripts/verificar-avisos-c6.mjs": [
+      "scripts/pruebas/verificar-avisos-c6.mjs"
+    ],
+    "scripts/verificar-c7-2.mjs": [
+      "scripts/pruebas/verificar-c7-2.mjs"
+    ],
+    "scripts/verificar-calendario-c4.mjs": [
+      "scripts/pruebas/verificar-calendario-c4.mjs"
+    ],
+    "scripts/verificar-cuentas-http.mjs": [
+      "scripts/pruebas/verificar-cuentas-http.mjs"
+    ],
+    "scripts/verificar-etiquetas-c7-1.mjs": [
+      "scripts/pruebas/verificar-etiquetas-c7-1.mjs"
+    ],
+    "scripts/verificar-gps-d.mjs": [
+      "scripts/pruebas/verificar-gps-d.mjs"
+    ],
+    "scripts/verificar-integracion.mjs": [
+      "scripts/pruebas/verificar-integracion.mjs"
+    ],
+    "scripts/verificar-interfaz-f1.mjs": [
+      "scripts/pruebas/verificar-interfaz-f1.mjs"
+    ],
+    "scripts/verificar-navegacion-e.mjs": [
+      "scripts/pruebas/verificar-navegacion-e.mjs"
+    ],
+    "scripts/verificar-presentacion-c7.mjs": [
+      "scripts/pruebas/verificar-presentacion-c7.mjs"
+    ],
+    "scripts/verificar-proximidad-f.mjs": [
+      "scripts/pruebas/verificar-proximidad-f.mjs"
+    ],
+    "scripts/verificar-sesion-g1.mjs": [
+      "scripts/pruebas/verificar-sesion-g1.mjs"
+    ]
+  },
+  "limite": "No resuelve loaders, alias remotos ni imports dinámicos calculados. El grafo TS incluye tipos."
+}

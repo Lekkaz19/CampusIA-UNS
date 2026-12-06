@@ -1,0 +1,215 @@
+{
+  "referencia_desplegada": "07b982ed6f7c73d94920a14838d9ebdac5067e23",
+  "revision_local": "a84dfee18c4b3ecaf50ee45b37bef64c1c247fa8",
+  "archivos_versionados": 661,
+  "versionados_en_referencia": 619,
+  "directorios_versionados_sin_raiz": 49,
+  "directorios_locales_excluidos": 6230,
+  "por_area_incluye_local_no_ignorado": {
+    "(raíz)": 9,
+    "app": 21,
+    "assets": 430,
+    "backend": 60,
+    "documentacion": 23,
+    "scripts": 64,
+    "src": 56
+  },
+  "codigo": {
+    "TSX": {
+      "archivos": 47,
+      "lineas_fisicas": 5367,
+      "bytes": 321847
+    },
+    "Python": {
+      "archivos": 76,
+      "lineas_fisicas": 7152,
+      "bytes": 352393
+    },
+    "PowerShell": {
+      "archivos": 7,
+      "lineas_fisicas": 196,
+      "bytes": 10354
+    },
+    "SQL": {
+      "archivos": 10,
+      "lineas_fisicas": 208,
+      "bytes": 11133
+    },
+    "JavaScript": {
+      "archivos": 24,
+      "lineas_fisicas": 680,
+      "bytes": 39043
+    },
+    "TypeScript": {
+      "archivos": 30,
+      "lineas_fisicas": 1532,
+      "bytes": 83262
+    }
+  },
+  "recursos_assets": {
+    "archivos": 430,
+    "bytes": 1788482
+  },
+  "codigo_total": {
+    "archivos": 194,
+    "lineas_fisicas": 15135,
+    "bytes": 818032
+  },
+  "componentes_tsx_funciones_nombradas": 85,
+  "archivos_src_components": 0,
+  "pantallas_expo_sin_layout": 19,
+  "listado_pantallas": [
+    "app/(tabs)/assistant.tsx",
+    "app/(tabs)/index.tsx",
+    "app/(tabs)/notices.tsx",
+    "app/(tabs)/profile.tsx",
+    "app/(tabs)/search.tsx",
+    "app/access.tsx",
+    "app/activity/[section].tsx",
+    "app/admin-module/[section].tsx",
+    "app/admin.tsx",
+    "app/chat.tsx",
+    "app/index.tsx",
+    "app/login/[role].tsx",
+    "app/manage-notices.tsx",
+    "app/navigation.tsx",
+    "app/nearby.tsx",
+    "app/notice-editor.tsx",
+    "app/password.tsx",
+    "app/place/[id].tsx",
+    "app/route/[id].tsx"
+  ],
+  "modulos_python_backend_sin_tests": 27,
+  "endpoints_http_backend": 54,
+  "endpoints_http_herramientas": 3,
+  "dependencias_npm_directas": 16,
+  "dependencias_npm_dev": 2,
+  "dependencias_python_directas": 5,
+  "pruebas_pytest_colectadas": 128,
+  "pruebas_en_archivos_versionados": 128,
+  "modelos_locales": {
+    "archivos": 1,
+    "bytes": 491400032
+  },
+  "generados_dist": {
+    "archivos": 16065,
+    "bytes": 1055644630
+  },
+  "duplicados_binarios_assets": {
+    "grupos": 0,
+    "archivos": 0
+  },
+  "archivos_versionados_con_auditorias": 673,
+  "directorios_versionados_con_auditorias": 52,
+  "definicion_comparable": "Excluye entregables de auditoría H.6.1 y H.6.2; incluye delegadores activos.",
+  "python_grupos_ciclicos": 0,
+  "typescript_grupos_ciclicos": 0,
+  "rutas_efectivas_contrato_verificado": 54,
+  "marcadores": {
+    "png": 429,
+    "base": 143,
+    "densidades": 286,
+    "bytes": 1788328
+  },
+  "referencia_funcional_local": "03b4566a986bd7d180248b46be9b4645f4bb85eb",
+  "endpoints_ast_pruebas": 2,
+  "rendimiento": {
+    "typescript_segundos": {
+      "base_activa": 14.9290832,
+      "candidato_activo": 21.2774297,
+      "clon_candidato": 9.6787567
+    },
+    "inicio_proceso_y_salud": {
+      "base": {
+        "muestras_ms": [
+          2226.1,
+          2223.85,
+          1888.65
+        ],
+        "mediana_ms": 2223.85
+      },
+      "candidato": {
+        "muestras_ms": [
+          1893.08,
+          1700.25,
+          1741.46
+        ],
+        "mediana_ms": 1741.46
+      }
+    },
+    "android_bytes": {
+      "base": {
+        "total": 9361498,
+        "hermes": 3443095
+      },
+      "candidato": {
+        "total": 9362517,
+        "hermes": 3444114
+      }
+    }
+  },
+  "reproducibilidad_clon": {
+    "npm_ci_paquetes_agregados": 532,
+    "pytest_colectadas": 128,
+    "pytest_aprobadas_sin_bd": 27,
+    "pytest_no_ejecutadas_en_clon": 101,
+    "expo_doctor_aprobadas": 20,
+    "expo_doctor_total": 20
+  },
+  "codigo_por_responsabilidad": {
+    "candidato": {
+      "cliente": {
+        "archivos": 77,
+        "lineas": 6899,
+        "bytes": 405109
+      },
+      "backend_y_sql": {
+        "archivos": 39,
+        "lineas": 4002,
+        "bytes": 193652
+      },
+      "pruebas_python": {
+        "archivos": 14,
+        "lineas": 1544,
+        "bytes": 77278
+      },
+      "otras_herramientas": {
+        "archivos": 45,
+        "lineas": 1774,
+        "bytes": 91604
+      },
+      "evaluacion_y_delegadores": {
+        "archivos": 19,
+        "lineas": 916,
+        "bytes": 50389
+      }
+    },
+    "base": {
+      "cliente": {
+        "archivos": 74,
+        "lineas": 6931,
+        "bytes": 402983
+      },
+      "backend_y_sql": {
+        "archivos": 37,
+        "lineas": 4025,
+        "bytes": 194470
+      },
+      "pruebas_python": {
+        "archivos": 12,
+        "lineas": 1435,
+        "bytes": 72727
+      },
+      "otras_herramientas": {
+        "archivos": 23,
+        "lineas": 1635,
+        "bytes": 85297
+      },
+      "evaluacion_y_delegadores": {
+        "archivos": 9,
+        "lineas": 748,
+        "bytes": 43126
+      }
+    }
+  }
+}

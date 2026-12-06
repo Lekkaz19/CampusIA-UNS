@@ -21,7 +21,7 @@
 - **Aplicación móvil.** React, React Native, Expo, Expo Router, iconos, Maps, ubicación, SecureStore, AsyncStorage, status bar y safe area tienen usos directos evidentes. `expo-constants`, `expo-font`, `expo-linking`, `react-dom` y `react-native-screens` carecen de imports literales de código propio. Pueden ser pares, dependencias nativas o requisitos de Router, iconos y web. Quedan para resolución de árbol y validación en un clon, sin calificarlas como innecesarias.
 - **Desarrollo.** TypeScript y tipos React se usan en chequeo. En Python, conservar pytest y el transporte de TestClient. `uvicorn[standard]` en el perfil local y Uvicorn mínimo en el lock de Render responden a usos diferentes. Validar el cliente `websockets` de desarrollo desde una instalación limpia.
 - **Render.** Se consultaron 19 versiones exactas de `requirements-hosted.txt` a OSV y no se devolvieron advisories. `pip check` confirmó consistencia del entorno instalado. Esto cubre el inventario consultado. La auditoría de otros paquetes instalados manualmente y binarios GIS queda separada del lock alojado.
-- **Experimentales.** Groq, red G.1 y modelos locales G.2 conservan su valor experimental. `mimi_modelo.py` y `mimi_nlu.py` siguen importados desde ejecución como alternativas locales condicionadas. `OpenRouter` usa biblioteca estándar más los contratos existentes; no requiere cargar pesos en Render. 
+- **Experimentales.** Groq, red G.1 y modelos locales G.2 conservan su valor experimental. `mimi_modelo.py` y `mimi_nlu.py` siguen importados desde ejecución como alternativas locales condicionadas. `OpenRouter` usa biblioteca estándar más los contratos existentes; no requiere cargar pesos en Render.
 
 ## Uso estático y límites
 
@@ -33,4 +33,4 @@ Se verificó que credenciales DPAPI, certificados, `.env`, registros, backups, m
 
 ## Verificación
 
-Pytest local, 126 casos aprobados. TypeScript normal aprobado. Expo Doctor, 20/20. El chequeo TypeScript de no usados produjo el import activo y avisos de copias descritos arriba. Pasaron 24 consultas GPS sintéticas por HTTP local con mediana 8,35 ms y p95 13,96 ms en esta ejecución. El GeoPackage se leyó en SQLite en modo de solo lectura. El TOC de `pg_restore` confirmó las entradas del catálogo y la red. Se preservan el conteo 34/107/9/14/36/140/313/223 y la componente única. La regresión de ruta en pytest verificó 325,31 m y 20 tramos de Puerta 1 a EPISI. 
+Pytest local, 126 casos aprobados. TypeScript normal aprobado. Expo Doctor, 20/20. El chequeo TypeScript de no usados produjo el import activo y avisos de copias descritos arriba. Pasaron 24 consultas GPS sintéticas por HTTP local con mediana 8,35 ms y p95 13,96 ms en esta ejecución. El GeoPackage se leyó en SQLite en modo de solo lectura. El TOC de `pg_restore` confirmó las entradas del catálogo y la red. Se preservan el conteo 34/107/9/14/36/140/313/223 y la componente única. La regresión de ruta en pytest verificó 325,31 m y 20 tramos de Puerta 1 a EPISI.

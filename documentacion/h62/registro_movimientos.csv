@@ -1,0 +1,220 @@
+﻿estado,origen_o_ruta,destino,evidencia
+M,.gitignore,,diff Git
+M,app/(tabs)/_layout.tsx,,diff Git
+M,app/(tabs)/index.tsx,,diff Git
+M,app/(tabs)/notices.tsx,,diff Git
+M,app/(tabs)/profile.tsx,,diff Git
+M,app/(tabs)/search.tsx,,diff Git
+M,app/_layout.tsx,,diff Git
+M,app/access.tsx,,diff Git
+M,app/activity/[section].tsx,,diff Git
+M,app/admin-module/[section].tsx,,diff Git
+M,app/admin.tsx,,diff Git
+M,app/chat.tsx,,diff Git
+M,app/index.tsx,,diff Git
+M,app/manage-notices.tsx,,diff Git
+M,app/navigation.tsx,,diff Git
+M,app/nearby.tsx,,diff Git
+M,app/notice-editor.tsx,,diff Git
+M,app/password.tsx,,diff Git
+M,app/place/[id].tsx,,diff Git
+M,app/route/[id].tsx,,diff Git
+A,assets/mimi/README.md,,diff Git
+M,backend/api.py,,diff Git
+M,backend/auth.py,,diff Git
+M,backend/config.py,,diff Git
+A,backend/core/config.py,,diff Git
+R100,backend/modelos.py,backend/core/contracts.py,diff Git
+R100,backend/protection.py,backend/core/protection.py,diff Git
+R087,backend/db.py,backend/infrastructure/postgres.py,diff Git
+M,backend/main.py,,diff Git
+A,backend/modules/auth/router.py,,diff Git
+R099,backend/avisos.py,backend/modules/avisos/router.py,diff Git
+R098,backend/busqueda.py,backend/modules/catalogo/busqueda.py,diff Git
+R098,backend/catalogo.py,backend/modules/catalogo/catalogo.py,diff Git
+R100,backend/lenguaje.py,backend/modules/catalogo/lenguaje.py,diff Git
+R098,backend/conversacion.py,backend/modules/mimi/conversacion.py,diff Git
+R098,backend/mimi_dialogo.py,backend/modules/mimi/dialogo.py,diff Git
+R093,backend/mimi_hosted.py,backend/modules/mimi/hosted.py,diff Git
+R100,backend/mimi_modelo.py,backend/modules/mimi/modelo_local.py,diff Git
+R096,backend/mimi_nlu.py,backend/modules/mimi/nlu.py,diff Git
+R098,backend/mimi_openrouter.py,backend/modules/mimi/openrouter.py,diff Git
+R098,backend/mimi_quota.py,backend/modules/mimi/quota.py,diff Git
+R098,backend/mimi_recuperacion.py,backend/modules/mimi/recuperacion.py,diff Git
+R096,backend/mimi_review.py,backend/modules/mimi/review.py,diff Git
+R098,backend/geografia.py,backend/modules/navegacion/geografia.py,diff Git
+R099,backend/gps.py,backend/modules/navegacion/gps.py,diff Git
+R093,backend/proximidad.py,backend/modules/proximidad/router.py,diff Git
+A,backend/modules/usuarios/router.py,,diff Git
+M,backend/requirements-dev.txt,,diff Git
+A,backend/requirements-eval.txt,,diff Git
+A,backend/requirements-resources.txt,,diff Git
+M,backend/requirements.txt,,diff Git
+M,backend/tests/test_api.py,,diff Git
+A,backend/tests/test_contract_h62.py,,diff Git
+M,backend/tests/test_cuentas.py,,diff Git
+M,backend/tests/test_gps.py,,diff Git
+A,backend/tests/test_hosted_h.py,,diff Git
+M,backend/tests/test_lenguaje.py,,diff Git
+M,backend/tests/test_mimi_android.py,,diff Git
+M,backend/tests/test_mimi_g.py,,diff Git
+M,backend/tests/test_mimi_hosted.py,,diff Git
+M,backend/tests/test_mimi_openrouter.py,,diff Git
+M,backend/tests/test_mimi_review.py,,diff Git
+M,backend/tests/test_proximidad.py,,diff Git
+A,scripts/administracion/administrador_inicial_h.py,,diff Git
+A,scripts/administracion/cuentas-validacion-h4.ps1,,diff Git
+A,scripts/administracion/cuentas_validacion_h4.py,,diff Git
+M,scripts/administrador_inicial_h.py,,diff Git
+M,scripts/campusia_dev.py,,diff Git
+A,scripts/contratos_h62.py,,diff Git
+M,scripts/corpus_campusia.py,,diff Git
+M,scripts/corpus_mimi_h5.py,,diff Git
+M,scripts/cuentas-validacion-h4.ps1,,diff Git
+M,scripts/cuentas_validacion_h4.py,,diff Git
+A,scripts/evaluacion/corpus_campusia.py,,diff Git
+A,scripts/evaluacion/corpus_mimi_h5.py,,diff Git
+A,scripts/evaluacion/evaluar_campusia.py,,diff Git
+A,scripts/evaluacion/evaluar_groq_h.py,,diff Git
+A,scripts/evaluacion/evaluar_mimi_g.py,,diff Git
+A,scripts/evaluacion/evaluar_mimi_g1.py,,diff Git
+A,scripts/evaluacion/evaluar_mimi_g2.py,,diff Git
+A,scripts/evaluacion/evaluar_mimi_h5.py,,diff Git
+A,scripts/evaluacion/evaluar_neuronal_g1.py,,diff Git
+R097,backend/mimi_neuronal_g1.py,scripts/evaluacion/mimi_neuronal_g1.py,diff Git
+M,scripts/evaluar_campusia.py,,diff Git
+M,scripts/evaluar_groq_h.py,,diff Git
+M,scripts/evaluar_mimi_g.py,,diff Git
+M,scripts/evaluar_mimi_g1.py,,diff Git
+M,scripts/evaluar_mimi_g2.py,,diff Git
+M,scripts/evaluar_mimi_h5.py,,diff Git
+M,scripts/evaluar_neuronal_g1.py,,diff Git
+M,scripts/generar-indicadores-avisos.ps1,,diff Git
+M,scripts/generar_marcadores.py,,diff Git
+A,scripts/migracion/preparar_catalogo_h.py,,diff Git
+A,scripts/migracion/preparar_cuota_mimi.py,,diff Git
+M,scripts/preparar_catalogo_h.py,,diff Git
+M,scripts/preparar_cuota_mimi.py,,diff Git
+A,scripts/pruebas/contratos_h62.py,,diff Git
+A,scripts/pruebas/verificar-avisos-c6.mjs,,diff Git
+A,scripts/pruebas/verificar-c7-2.mjs,,diff Git
+A,scripts/pruebas/verificar-calendario-c4.mjs,,diff Git
+A,scripts/pruebas/verificar-cuentas-http.mjs,,diff Git
+A,scripts/pruebas/verificar-etiquetas-c7-1.mjs,,diff Git
+A,scripts/pruebas/verificar-gps-d.mjs,,diff Git
+A,scripts/pruebas/verificar-integracion.mjs,,diff Git
+A,scripts/pruebas/verificar-interfaz-f1.mjs,,diff Git
+A,scripts/pruebas/verificar-navegacion-e.mjs,,diff Git
+A,scripts/pruebas/verificar-presentacion-c7.mjs,,diff Git
+A,scripts/pruebas/verificar-proximidad-f.mjs,,diff Git
+A,scripts/pruebas/verificar-sesion-g1.mjs,,diff Git
+A,scripts/pruebas/verificar_gps_http.py,,diff Git
+A,scripts/recursos/generar-indicadores-avisos.ps1,,diff Git
+A,scripts/recursos/generar_marcadores.py,,diff Git
+M,scripts/validar_mimi_android.py,,diff Git
+M,scripts/verificar-avisos-c6.mjs,,diff Git
+M,scripts/verificar-c7-2.mjs,,diff Git
+M,scripts/verificar-calendario-c4.mjs,,diff Git
+M,scripts/verificar-cuentas-http.mjs,,diff Git
+M,scripts/verificar-etiquetas-c7-1.mjs,,diff Git
+M,scripts/verificar-gps-d.mjs,,diff Git
+M,scripts/verificar-integracion.mjs,,diff Git
+M,scripts/verificar-interfaz-f1.mjs,,diff Git
+M,scripts/verificar-navegacion-e.mjs,,diff Git
+M,scripts/verificar-presentacion-c7.mjs,,diff Git
+M,scripts/verificar-proximidad-f.mjs,,diff Git
+M,scripts/verificar-sesion-g1.mjs,,diff Git
+M,scripts/verificar_gps_http.py,,diff Git
+M,src/api/requestCache.ts,,diff Git
+D,src/components/NoticeUI.tsx,,diff Git
+D,src/components/noticeMarkerImages.ts,,diff Git
+D,src/data/noticeSamples.ts,,diff Git
+R093,src/components/AdminModules.tsx,src/features/admin/AdminModules.tsx,diff Git
+R090,src/components/LocationEditor.tsx,src/features/admin/LocationEditor.tsx,diff Git
+R091,src/api/admin.ts,src/features/admin/admin.ts,diff Git
+R081,src/data/accountLabels.ts,src/features/auth/accountLabels.ts,diff Git
+R098,src/data/authSession.ts,src/features/auth/authSession.ts,diff Git
+R094,src/data/session.tsx,src/features/auth/session.tsx,diff Git
+R078,src/components/CatalogUI.tsx,src/features/catalog/CatalogUI.tsx,diff Git
+R097,src/components/FilterSheet.tsx,src/features/catalog/FilterSheet.tsx,diff Git
+R094,src/components/GeographicPlace.tsx,src/features/catalog/GeographicPlace.tsx,diff Git
+R094,src/components/NearbyExplorer.tsx,src/features/catalog/NearbyExplorer.tsx,diff Git
+R100,src/data/campus.ts,src/features/catalog/campus.ts,diff Git
+R096,src/data/campusCategories.ts,src/features/catalog/campusCategories.ts,diff Git
+R096,src/data/catalogEntry.ts,src/features/catalog/catalogEntry.ts,diff Git
+R088,src/data/nearbyFilters.ts,src/features/catalog/nearbyFilters.ts,diff Git
+R087,src/data/roomInventory.ts,src/features/catalog/roomInventory.ts,diff Git
+R072,src/api/useCampusSearch.ts,src/features/catalog/useCampusSearch.ts,diff Git
+R095,src/components/GeographicMap.tsx,src/features/map/GeographicMap.tsx,diff Git
+R090,src/data/mapSearch.ts,src/features/map/mapSearch.ts,diff Git
+R091,src/data/markerClusters.ts,src/features/map/markerClusters.ts,diff Git
+R030,src/components/markerImages.ts,src/features/map/markerImages.ts,diff Git
+A,src/features/map/noticeMarkerImages.ts,,diff Git
+R091,src/components/MimiAvatar.tsx,src/features/mimi/MimiAvatar.tsx,diff Git
+A,src/features/mimi/MimiChat.tsx,,diff Git
+R095,src/components/GeographicRoute.tsx,src/features/navigation/GeographicRoute.tsx,diff Git
+R099,src/data/GpsProvider.tsx,src/features/navigation/GpsProvider.tsx,diff Git
+R098,src/data/NavigationProvider.tsx,src/features/navigation/NavigationProvider.tsx,diff Git
+R096,src/components/NavigationUI.tsx,src/features/navigation/NavigationUI.tsx,diff Git
+R090,src/components/OriginPicker.tsx,src/features/navigation/OriginPicker.tsx,diff Git
+R097,src/data/gpsModel.ts,src/features/navigation/gpsModel.ts,diff Git
+R099,src/data/navigationModel.ts,src/features/navigation/navigationModel.ts,diff Git
+R094,src/data/CampusNotices.tsx,src/features/notices/CampusNotices.tsx,diff Git
+R097,src/components/NoticeCard.tsx,src/features/notices/NoticeCard.tsx,diff Git
+R088,src/components/NoticeDetails.tsx,src/features/notices/NoticeDetails.tsx,diff Git
+R092,src/components/NoticePreviewSheet.tsx,src/features/notices/NoticePreviewSheet.tsx,diff Git
+R096,src/data/ProximityAlerts.tsx,src/features/notices/ProximityAlerts.tsx,diff Git
+R053,src/data/mapNotices.ts,src/features/notices/mapNotices.ts,diff Git
+R100,src/api/noticeEvents.ts,src/features/notices/noticeEvents.ts,diff Git
+R092,src/data/noticePresentation.ts,src/features/notices/noticePresentation.ts,diff Git
+R100,src/data/proximityModel.ts,src/features/notices/proximityModel.ts,diff Git
+A,src/features/notices/types.ts,,diff Git
+R076,src/components/ActivityFeedback.tsx,src/features/profile/ActivityFeedback.tsx,diff Git
+R098,src/data/activity.ts,src/features/profile/activity.ts,diff Git
+R100,src/components/CampusCards.tsx,src/shared/components/CampusCards.tsx,diff Git
+R095,src/components/CampusUI.tsx,src/shared/components/CampusUI.tsx,diff Git
+R100,src/components/KeyboardViewport.tsx,src/shared/components/KeyboardViewport.tsx,diff Git
+R096,src/components/LimaDatePicker.tsx,src/shared/components/LimaDatePicker.tsx,diff Git
+R100,src/components/WorkspaceUI.tsx,src/shared/components/WorkspaceUI.tsx,diff Git
+R096,src/api/useCampusResource.ts,src/shared/hooks/useCampusResource.ts,diff Git
+R100,src/api/useScreenTiming.ts,src/shared/hooks/useScreenTiming.ts,diff Git
+R089,src/api/account.ts,src/shared/services/account.ts,diff Git
+R097,src/api/campus.ts,src/shared/services/campus.ts,diff Git
+A,src/shared/services/requestCache.ts,,diff Git
+A,src/shared/theme/palette.ts,,diff Git
+A,src/shared/types/geography.ts,,diff Git
+R100,src/data/limaTime.ts,src/shared/utils/limaTime.ts,diff Git
+M,tsconfig.json,,diff Git
+compatibilidad,scripts/administrador_inicial_h.py,scripts/administracion/administrador_inicial_h.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/contratos_h62.py,scripts/pruebas/contratos_h62.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/corpus_campusia.py,scripts/evaluacion/corpus_campusia.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/corpus_mimi_h5.py,scripts/evaluacion/corpus_mimi_h5.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/cuentas-validacion-h4.ps1,scripts/administracion/cuentas-validacion-h4.ps1,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/cuentas_validacion_h4.py,scripts/administracion/cuentas_validacion_h4.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_campusia.py,scripts/evaluacion/evaluar_campusia.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_groq_h.py,scripts/evaluacion/evaluar_groq_h.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_mimi_g.py,scripts/evaluacion/evaluar_mimi_g.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_mimi_g1.py,scripts/evaluacion/evaluar_mimi_g1.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_mimi_g2.py,scripts/evaluacion/evaluar_mimi_g2.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_mimi_h5.py,scripts/evaluacion/evaluar_mimi_h5.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/evaluar_neuronal_g1.py,scripts/evaluacion/evaluar_neuronal_g1.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/generar-indicadores-avisos.ps1,scripts/recursos/generar-indicadores-avisos.ps1,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/generar_marcadores.py,scripts/recursos/generar_marcadores.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/preparar_catalogo_h.py,scripts/migracion/preparar_catalogo_h.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/preparar_cuota_mimi.py,scripts/migracion/preparar_cuota_mimi.py,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-avisos-c6.mjs,scripts/pruebas/verificar-avisos-c6.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-c7-2.mjs,scripts/pruebas/verificar-c7-2.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-calendario-c4.mjs,scripts/pruebas/verificar-calendario-c4.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-cuentas-http.mjs,scripts/pruebas/verificar-cuentas-http.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-etiquetas-c7-1.mjs,scripts/pruebas/verificar-etiquetas-c7-1.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-gps-d.mjs,scripts/pruebas/verificar-gps-d.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-integracion.mjs,scripts/pruebas/verificar-integracion.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-interfaz-f1.mjs,scripts/pruebas/verificar-interfaz-f1.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-navegacion-e.mjs,scripts/pruebas/verificar-navegacion-e.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-presentacion-c7.mjs,scripts/pruebas/verificar-presentacion-c7.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-proximidad-f.mjs,scripts/pruebas/verificar-proximidad-f.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar-sesion-g1.mjs,scripts/pruebas/verificar-sesion-g1.mjs,entrada anterior delega al archivo trasladado
+compatibilidad,scripts/verificar_gps_http.py,scripts/pruebas/verificar_gps_http.py,entrada anterior delega al archivo trasladado
+retirado,src/components/NoticeUI.tsx,,prototipo sin consumidores; revertir c197f65 si se necesita
+retirado,src/data/noticeSamples.ts,,usado solo por NoticeUI; revertir c197f65 si se necesita
+archivado,dist/mimi-local/qwen.gguf,respaldo externo/modelo-experimental/qwen.gguf,copia con SHA-256 coincidente; original conservado

@@ -2,6 +2,26 @@
 
 Aplicación Expo SDK 58 para explorar el Campus I de la Universidad Nacional del Santa. Mapa, búsqueda, fichas y rutas consultan la API FastAPI conectada a `uns_campusia_dev`.
 
+## Inicio reproducible
+
+Usa Node.js **24.23.0**, npm **11.21.3** y Python **3.11**. Desde la raíz del repositorio:
+
+```powershell
+npm ci
+py -3.11 -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt
+./.venv/Scripts/python.exe -m pip check
+npx tsc --noEmit
+npx expo-doctor
+./.venv/Scripts/python.exe -m pytest backend/tests --collect-only -q
+```
+
+`requirements.txt` define la ejecución local, `requirements-dev.txt` las pruebas y el lanzador, `requirements-eval.txt` los evaluadores y `requirements-resources.txt` la generación opcional de recursos. Render sigue usando `requirements-hosted.txt` y `uvicorn backend.main:app`.
+
+Las pruebas funcionales requieren un catálogo CampusIA restaurado en PostgreSQL local con PostGIS y pgRouting y, en algunas pruebas, credenciales de QA para crear bases aisladas. Consulta [backend/README.md](backend/README.md) y el [informe de reproducibilidad](documentacion/h62/informe_h62.md). Mantén `backend/.env` local, partiendo de `backend/.env.example`. Para Expo Go contra el backend existente, configura `EXPO_PUBLIC_API_URL=https://uns-campusia-validation.onrender.com` en tu terminal y ejecuta `npx expo start --lan`.
+
+Los comandos históricos de `scripts/` siguen funcionando y delegan en sus nuevos directorios. [Índice de documentación](documentacion/indice.md).
+
 ## Fase G · Mimi
 
 La [Fase G.1](documentacion/mimi_sesion_fase_g1.md) corrige el acceso como visitante, amplía el español conversacional de Mimi y deja los pisos cerrados al entrar a una ficha de edificio.
@@ -90,7 +110,7 @@ El SDK incluye `react-native-maps` en Expo Go para Android e iOS. El mapa base u
 | Asistente | FastAPI resuelve consultas y conversaciones cortas con el catálogo y pgRouting. |
 | Acceso, gestión y avisos | Los perfiles, borradores del administrador y avisos de ejemplo son locales. Los ejemplos de avisos pueden enlazar a una ubicación real. |
 
-`src/api/` centraliza el cliente REST, sus tipos y los estados de las peticiones. `src/components/GeographicMap.tsx` representa el GeoJSON de la API. El perfil guarda los identificadores geográficos y de inventario en la sesión. El prototipo HTML conserva la referencia del diseño original.
+`src/shared/services/` centraliza el transporte REST y la caché. `src/shared/types/` contiene los tipos geográficos transversales. `src/features/map/GeographicMap.tsx` representa el GeoJSON de la API. El perfil guarda los identificadores geográficos y de inventario en la sesión. El prototipo HTML conserva la referencia del diseño original.
 
 ## Fase C.1 · Experiencia móvil y trazabilidad
 
