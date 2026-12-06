@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, PropsWithChildren, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardViewport } from './KeyboardViewport';
 
@@ -71,20 +71,25 @@ export function Row({ title, detail, icon, tone, onPress, end }: {
     : <View style={styles.row}>{content}</View>;
 }
 
-export function Button({ label, icon, onPress, secondary = false, disabled = false, compact = false }: {
+export function Button({ label, icon, onPress, secondary = false, disabled = false, compact = false,
+  busy = false, destructive = false }: {
   label: string;
   icon?: IconName;
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  busy?: boolean;
+  destructive?: boolean;
 }) {
+  const ink = disabled && !busy ? colors.muted : destructive ? colors.darkRed : secondary ? colors.navy : colors.white;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} onPress={onPress} disabled={disabled}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }} onPress={onPress} disabled={disabled || busy}
       style={({ pressed }) => [styles.button, compact && styles.compactButton, secondary && styles.secondary,
-        pressed && styles.pressed, disabled && { backgroundColor: colors.border, borderColor: colors.border }]}>
-      {icon && <Ionicons name={icon} size={19} color={disabled ? colors.muted : secondary ? colors.navy : colors.white} />}
-      <Text style={[styles.buttonText, (secondary || disabled) && { color: disabled ? colors.muted : colors.navy }]}>{label}</Text>
+        destructive && { backgroundColor: tones.red[1], borderColor: tones.red[1] },
+        pressed && styles.pressed, disabled && !busy && { backgroundColor: colors.border, borderColor: colors.border }]}>
+      {busy ? <ActivityIndicator size="small" color={ink} /> : icon && <Ionicons name={icon} size={19} color={ink} />}
+      <Text style={[styles.buttonText, { color: ink }]}>{label}</Text>
     </Pressable>
   );
 }

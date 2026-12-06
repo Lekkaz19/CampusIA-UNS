@@ -38,6 +38,16 @@ def test_inventory_and_context(client):
     assert room['fuentes'][0]['tipo'] == 'ambiente'
 
 
+def test_inventory_clarification_preserves_count_and_followup_floor(client):
+    clarification = ask(client, 'Necesito el número de pisos')
+    assert clarification['contexto']['pendiente'] == 'edificio_inventario'
+    count = ask(client, 'Pool de Aulas', clarification['contexto'])
+    assert '5 pisos registrados' in count['texto']
+    floor = ask(client, 'Y qué aulas hay en el tercero', count['contexto'])
+    assert 'para el piso 3' in floor['texto']
+    assert ask(client, 'Nos encontramos Mimi')['intencion'] == 'despedida'
+
+
 def test_route_direction_and_steps_match_real_service(client):
     forward = ask(client, 'Desde Sistemas hasta la puerta dos')
     assert (forward['contexto']['origen'], forward['contexto']['destino']) == (10, 30)

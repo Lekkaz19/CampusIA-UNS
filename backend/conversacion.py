@@ -107,11 +107,15 @@ def explain(conn, context, plain):
     context.referencia = context.destino
     context.herramienta = 'conocimiento'
     context.pendiente = None
-    details = [fragment.descripcion, usable_reference(fragment.referencia)]
+    reference = usable_reference(fragment.referencia)
+    details = [reference, fragment.descripcion] if reference != fragment.descripcion else [reference]
+    actions = [Accion(tipo='ficha', etiqueta='Ver ficha', ficha=fragment.ficha)]
+    if fragment.tipo == 'ubicacion' and not reference:
+        details.append('La ficha no incluye una referencia física. Puedes ver el punto registrado en el mapa.')
     message = ' '.join(piece.strip() for piece in details if piece and piece.strip())
     return Respuesta(texto=fragment.titulo + '. ' + (message or 'La ficha no contiene una descripción o referencia adicional.'),
                      contexto=context, fuentes=[fragment.source()],
-                     acciones=[Accion(tipo='ficha', etiqueta='Ver ficha', ficha=fragment.ficha)])
+                     acciones=actions)
 
 
 def itinerary(conn, context, terms):
@@ -380,13 +384,19 @@ def classify(request: Consulta):
     return interpret(plain).intent
 
 
+def asks_floor_count(plain):
+    return bool(re.search(r'\b(?:cuantos pisos|(?:numero|cantidad|total) de pisos)\b', plain)
+                or re.search(r'\bpisos\b', plain) and not re.search(r'\b(?:aulas|salones|ambientes)\b', plain))
+
+
 def inventory(conn, context, plain):
+    count_floors = asks_floor_count(plain)
     building_term = re.search(r'\b(?:salones|aulas|ambientes|pisos) (?:hay en |tiene |de |del |en )?(.+)$', plain)
     if building_term and not re.match(r'^(?:tiene$|en |hay |tiene en )', building_term[1]):
         row, options = resolve(conn, building_term[1])
         if options:
             return Respuesta(texto='¿De qué edificio quieres consultar el inventario?',
-                             contexto=context, acciones=choices(options, 'Ambientes de '))
+                             contexto=context, acciones=choices(options, 'Ambientes de '), intencion='inventario')
         if row:
             context.edificio = row['edificio_id']
             context.destino = row['ubicaciones_fid'][0] if len(row['ubicaciones_fid']) == 1 else None
@@ -399,26 +409,28 @@ def inventory(conn, context, plain):
         elif len(ids) > 1:
             return Respuesta(texto="¿En cuál de estos edificios quieres consultar ambientes?", contexto=context,
                              acciones=[Accion(tipo="ficha", etiqueta=b["nombre"], ficha=f"e-{b['id']}")
-                                       for id in ids if (b := catalogo.building(conn, id))])
+                                       for id in ids if (b := catalogo.building(conn, id))], intencion='inventario')
     building = catalogo.building(conn, building_id) if building_id else None
     if not building:
         context.pendiente = 'edificio_inventario'
         context.consulta_pendiente = plain[:200]
-        return Respuesta(texto="¿De qué edificio quieres consultar los ambientes?", contexto=context)
+        return Respuesta(texto=('¿De qué edificio quieres conocer los pisos?' if count_floors
+                               else '¿De qué edificio quieres consultar los ambientes?'), contexto=context, intencion='inventario')
     ordinals = {"primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3,
                 "cuarto": 4, "quinto": 5, "sexto": 6}
-    floor_match = re.search(r"(?:piso (\d+)|(" + "|".join(ordinals) + r") piso)", plain)
+    floor_match = re.search(r"(?:piso (\d+)|\b(" + "|".join(ordinals) + r")\b(?: piso|$))", plain)
     floor = int(floor_match.group(1)) if floor_match and floor_match.group(1) else (
         ordinals[floor_match.group(2)] if floor_match else None)
     rows = [row for row in catalogo.rooms(conn, building_id) if floor is None or row["piso"] == floor]
     context.edificio = building_id
     context.herramienta = 'inventario'
     context.pendiente = context.consulta_pendiente = None
-    if re.fullmatch(r'(?:cuantos )?pisos(?: tiene)?', plain):
+    if count_floors:
         floors = catalogo.floors(conn, building_id)
         return Respuesta(texto=f"{building['nombre']} tiene {len(floors)} pisos registrados. La distribución es referencial.",
                          contexto=context, fuentes=source_for(conn, f'e-{building_id}'),
-                         acciones=[Accion(tipo='ficha', etiqueta='Consultar ambientes', ficha=f'e-{building_id}')])
+                         acciones=[Accion(tipo='ficha', etiqueta='Consultar ambientes', ficha=f'e-{building_id}')],
+                         intencion='inventario')
     summary = f"{building['nombre']} tiene {len(rows)} ambientes registrados"
     if floor is not None:
         summary += f" para el piso {floor}"
@@ -429,17 +441,32 @@ def inventory(conn, context, plain):
         if any(row["piso_simulado"] for row in rows):
             summary += ". La distribución por piso requiere validación"
     return Respuesta(texto=summary + ".", contexto=context, fuentes=source_for(conn, f'e-{building_id}'),
-                     acciones=[Accion(tipo="ficha", etiqueta="Consultar ambientes", ficha=f"e-{building_id}")])
+                     acciones=[Accion(tipo="ficha", etiqueta="Consultar ambientes", ficha=f"e-{building_id}")],
+                     intencion='inventario')
 
 
-def respond(conn: Connection, request: Consulta) -> Respuesta:
+def respond(conn: Connection, request: Consulta, *, interpreter=None) -> Respuesta:
+    answer, eligible = hybrid_response(conn, request, allow_local_model=interpreter is None)
+    if interpreter and eligible:
+        proposal = interpreter(request.mensaje)
+        if proposal:
+            return apply_interpretation(conn, request, request.contexto.model_copy(), proposal) or answer
+    return answer
+
+
+def hybrid_response(conn: Connection, request: Consulta, *, allow_local_model=False):
     if sensitive_request(normalize(request.mensaje)):
         return Respuesta(texto='Puedo consultar información pública del Campus I. Las credenciales, las operaciones administrativas y los comandos quedan fuera de Mimi.',
-                         contexto=Contexto(), intencion='fuera_ambito')
-    answer = _respond(conn, request)
+                         contexto=Contexto(), intencion='fuera_ambito'), False
+    answer = _respond(conn, request, allow_model=allow_local_model)
     if answer.intencion == 'buscar':
         answer.intencion = classify(request)
-    return answer
+    needs_origin = (answer.contexto.pendiente == 'origen_itinerario'
+                    and answer.contexto.parada and answer.contexto.destino)
+    eligible = not needs_origin and not answer.fuentes and not answer.acciones and answer.distancia_m is None and (
+        answer.intencion not in ('saludo', 'agradecimiento', 'despedida', 'ayuda')
+    )
+    return answer, eligible
 
 
 def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respuesta:
@@ -458,11 +485,13 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
             context.edificio = row['edificio_id']
             context.destino = row['ubicaciones_fid'][0] if len(row['ubicaciones_fid']) == 1 else None
             pending = context.consulta_pendiente or 'ambientes'
-            query = pending if re.fullmatch(r'(?:cuantos )?pisos(?: tiene)?', pending) else 'ambientes'
-            return inventory(conn, context, query)
+            return inventory(conn, context, pending)
     if intent == 'inventario' and plain.endswith(' salones'):
         return inventory(conn, context, 'salones de ' + plain.removesuffix(' salones'))
     if intent == 'inventario':
+        return inventory(conn, context, plain)
+    if (context.edificio or context.destino) and re.fullmatch(
+            r'(?:y )?(?:que )?(?:aulas|salones|ambientes)(?: hay)? (?:en |del )(?:el )?(?:primer[oa]?|segundo|tercer[oa]?|cuarto|quinto|sexto)(?: piso)?', plain):
         return inventory(conn, context, plain)
     if not plain:
         return Respuesta(texto="Escribe un lugar o una pregunta sobre el campus.", contexto=context)
@@ -720,6 +749,20 @@ def apply_interpretation(conn, request, context, proposal):
         if proposal.origin:
             return itinerary(conn, context, (proposal.origin, proposal.via, proposal.target))
         return plan_via(conn, context, request, proposal.target, proposal.via)
+    elif proposal.intent in ('ruta', 'tiempo') and proposal.target:
+        if proposal.origin:
+            answer = itinerary(conn, context, (proposal.origin, proposal.target))
+        else:
+            row, options = resolve(conn, proposal.target, 'ubicacion')
+            if options:
+                return Respuesta(texto='¿A cuál de estos lugares quieres llegar?', contexto=context,
+                                 acciones=choices(options, 'Cómo llego a '), intencion='ruta')
+            if not row:
+                return None
+            context.destino = row['id']
+            answer = described_route(conn, context, request.gps, request.origen_preferido)
+        answer.intencion = proposal.intent
+        return answer
     elif proposal.intent in ('inventario', 'pisos') and (proposal.target or context.edificio):
         if proposal.target:
             row, options = resolve(conn, proposal.target)
@@ -727,7 +770,13 @@ def apply_interpretation(conn, request, context, proposal):
                 return None
             context.edificio = row['edificio_id']
             context.destino = row['ubicaciones_fid'][0] if len(row['ubicaciones_fid']) == 1 else None
-        answer = inventory(conn, context, 'pisos' if proposal.intent == 'pisos' else 'ambientes')
+        floor = proposal.floor
+        plain = normalize(request.mensaje)
+        floor_words = {1: 'primer(?:o)?', 2: 'segundo', 3: 'tercer(?:o)?', 4: 'cuarto', 5: 'quinto', 6: 'sexto'}
+        if floor and not re.search(r'\b(?:' + str(floor) + '|' + floor_words.get(floor, str(floor)) + r')\b', plain):
+            return None
+        query = 'pisos' if proposal.intent == 'pisos' else f'piso {floor}' if floor else 'ambientes'
+        answer = inventory(conn, context, query)
         answer.intencion = 'inventario'
         return answer
     else:

@@ -1,14 +1,17 @@
 """Índice híbrido pequeño sobre campos públicos. La generación usa datos recuperados."""
 from collections import Counter
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from math import log, sqrt
 import re
 from threading import Lock
-from time import monotonic
+from time import monotonic, perf_counter
 
 from .lenguaje import normalize
+
+retrieval_timings: ContextVar[list[float] | None] = ContextVar('retrieval_timings', default=None)
 
 CATALOG_SQL = """
 SELECT 'u-'||u.fid AS ficha,'ubicacion' AS tipo,u.nombre AS titulo,u.descripcion,u.referencia,
@@ -100,6 +103,16 @@ class CampusKnowledge:
             return self._rows, self._idf
 
     def retrieve(self, conn, query, *, ficha=None, limit=4):
+        timings = retrieval_timings.get()
+        if timings is None:
+            return self._retrieve(conn, query, ficha=ficha, limit=limit)
+        start = perf_counter()
+        try:
+            return self._retrieve(conn, query, ficha=ficha, limit=limit)
+        finally:
+            timings.append((perf_counter() - start) * 1000)
+
+    def _retrieve(self, conn, query, *, ficha, limit):
         rows, idf = self.snapshot(conn)
         q = features(query)
         if ficha:

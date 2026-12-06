@@ -7,7 +7,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from .config import Settings
+from .config import Settings, configuration
 
 
 def hosted_session(conn, *, read_only):
@@ -45,6 +45,10 @@ async def lifespan(app: FastAPI):
         app.state.environment = settings.environment
         pool.open(wait=settings.environment == 'development', timeout=10)
         app.state.pool = pool
+        app.state.mimi = None
+        if hosted:
+            from .mimi_hosted import configure
+            configure(app, configuration())
         yield
     finally:
         if write_pool:

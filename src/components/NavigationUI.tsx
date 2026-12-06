@@ -25,23 +25,37 @@ export function SearchBar({ children }: PropsWithChildren) {
   </View>;
 }
 
-export function BottomSheet({ visible, title, onClose, children, fullScreen = false, footer }: PropsWithChildren<{
-  visible: boolean; title: string; onClose: () => void; fullScreen?: boolean; footer?: ReactNode;
+export function BottomSheet({ visible, title, subtitle, onClose, children, fullScreen = false, footer, compact = false,
+  dismissDisabled = false, closeLabel = 'Cerrar acciones' }: PropsWithChildren<{
+  visible: boolean; title: string; subtitle?: string; onClose: () => void; fullScreen?: boolean; footer?: ReactNode;
+  compact?: boolean; dismissDisabled?: boolean; closeLabel?: string;
 }>) {
   const insets = useSafeAreaInsets();
-  return <Modal transparent={!fullScreen} visible={visible} animationType="slide" onRequestClose={onClose}>
-    <KeyboardViewport><View style={[styles.overlay, fullScreen ? { backgroundColor: colors.background } : { paddingTop: insets.top + 8 }]}>
+  function dismiss() {
+    if (!dismissDisabled) onClose();
+  }
+  return <Modal transparent={!fullScreen} visible={visible} animationType="slide" onRequestClose={dismiss}>
+    <KeyboardViewport><View style={[styles.overlay, compact && styles.compactOverlay,
+      fullScreen ? { backgroundColor: colors.background } : { paddingTop: insets.top + 8 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" style={StyleSheet.absoluteFill}
-        onPress={onClose} />
-      <View accessibilityViewIsModal style={[styles.sheet, fullScreen && { flex: 1, maxHeight: '100%', borderRadius: 0 },
+        disabled={dismissDisabled} onPress={dismiss} />
+      <View accessibilityViewIsModal style={[styles.sheet, compact && styles.compactSheet,
+        fullScreen && { flex: 1, maxHeight: '100%', borderRadius: 0 },
         { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.handle} />
-        <View style={styles.sheetHeading}>
-          <Text accessibilityRole="header" style={styles.sheetTitle}>{title}</Text>
-          <IconAction label="Cerrar" icon="close" onPress={onClose} />
+        <View style={[styles.sheetHeading, compact && styles.compactHeading]}>
+          {subtitle ? <View style={styles.headingCopy}>
+            <Text accessibilityRole="header" style={[styles.sheetTitleText, compact && styles.compactTitle]}>{title}</Text>
+            <Text style={styles.sheetSubtitle}>{subtitle}</Text>
+          </View> : <Text accessibilityRole="header" numberOfLines={compact ? 3 : undefined}
+            style={[styles.sheetTitle, compact && styles.compactTitle]}>{title}</Text>}
+          {compact ? <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} accessibilityState={{ disabled: dismissDisabled }}
+            disabled={dismissDisabled} onPress={dismiss} style={({ pressed }) => [styles.close, pressed && styles.muted]}>
+            <Ionicons name="close" size={20} color={colors.muted} />
+          </Pressable> : <IconAction label="Cerrar" icon="close" disabled={dismissDisabled} onPress={dismiss} />}
         </View>
         <ScrollView style={fullScreen ? undefined : styles.adaptiveScroll} keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.sheetContent}>
+          contentContainerStyle={[styles.sheetContent, compact && styles.compactContent]}>
           {children}
         </ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}
@@ -65,5 +79,14 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 35, height: 4, backgroundColor: colors.border, borderRadius: 4 },
   sheetHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, paddingBottom: 8 },
   sheetTitle: { flex: 1, color: colors.text, fontSize: 21, fontWeight: '800' },
+  headingCopy: { flex: 1, gap: 4, paddingVertical: 5 },
+  sheetTitleText: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  sheetSubtitle: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   sheetContent: { gap: 9, paddingBottom: 5 },
+  compactOverlay: { backgroundColor: '#14243852' },
+  compactSheet: { maxHeight: '78%', backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  compactHeading: { paddingBottom: 3, marginTop: 2 },
+  compactTitle: { fontSize: 18, lineHeight: 23 },
+  close: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  compactContent: { gap: 10, paddingBottom: 10 },
 });

@@ -152,6 +152,11 @@ def audit(conn, author, operation, record):
                  (uuid4(), author, operation, str(record)))
 
 
+@router.get("/auth/capacidades")
+def account_capabilities(request: Request):
+    return {"registro_publico": request.app.state.environment == 'development'}
+
+
 @router.post("/auth/registro", status_code=201)
 def register(data: Register, request: Request, conn: DB):
     if request.app.state.environment != 'development':

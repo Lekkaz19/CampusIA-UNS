@@ -1,25 +1,49 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, colors, Page, styles } from '../src/components/CampusUI';
 import { FieldLabel, Surface, TextAction } from '../src/components/WorkspaceUI';
 import { useCampus } from '../src/data/session';
+import { accountApi } from '../src/api/account';
+import { apiBase, CampusApiError } from '../src/api/campus';
+import { useCampusResource } from '../src/api/useCampusResource';
+
+async function loadCapabilities(_: string, signal: AbortSignal) {
+  try {
+    return await accountApi.capabilities(signal);
+  } catch (error) {
+    if (error instanceof CampusApiError && error.status === 404) return { registro_publico: false };
+    throw error;
+  }
+}
 
 export default function Access() {
   const { signIn, ready, authPhase, enterGuest, retrySession, sessionError } = useCampus();
   const submitting = useRef(false);
   const enteringGuest = useRef(false);
-  const [register, setRegister] = useState(false);
+  const [registrationRequested, setRegister] = useState(false);
+  const capabilities = useCampusResource(ready && authPhase !== 'authenticated' ? 'capacidades' : undefined, loadCapabilities);
+  const canRegister = capabilities.status === 'success' && capabilities.data.registro_publico;
+  const register = canRegister && registrationRequested;
   const [show, setShow] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
+  const [slowHosted, setSlowHosted] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    setSlowHosted(false);
+    if (!busy || !/^https:\/\/[^/]+\.onrender\.com(?:\/|$)/i.test(apiBase() ?? '')) return;
+    const timer = setTimeout(() => setSlowHosted(true), 3500);
+    return () => clearTimeout(timer);
+  }, [busy]);
+
   async function submit() {
-    if (!ready || submitting.current) return;
+    if (!ready || submitting.current || enteringGuest.current) return;
     if (!email.includes('@') || !password || (register && (name.trim().length < 2 || password.length < 12))) {
       setError(register ? 'Completa el nombre y un correo válido. Usa 12 caracteres o más en la contraseña.' :
         'Ingresa tu correo y contraseña.');
@@ -38,20 +62,22 @@ export default function Access() {
   }
 
   async function guest() {
-    if (enteringGuest.current) return;
+    if (enteringGuest.current || submitting.current) return;
     enteringGuest.current = true;
+    setGuestBusy(true);
     Keyboard.dismiss();
     setPassword('');
     setError('');
     try { if (await enterGuest()) router.replace('/(tabs)'); }
     catch { setError('No se pudo limpiar la sesión local. Vuelve a intentarlo.'); }
-    finally { enteringGuest.current = false; }
+    finally { enteringGuest.current = false; setGuestBusy(false); }
   }
 
   if (authPhase === 'authenticated') return <Redirect href="/(tabs)" />;
   if (!ready) return <Page header title={authPhase === 'closing' ? 'Cerrando sesión…' : 'Comprobando sesión…'}>
     <ActivityIndicator accessibilityLabel="Comprobando sesión" color={colors.red} />
-    {authPhase === 'initializing' && <TextAction label="Ingresar como visitante" onPress={() => { void guest(); }} />}
+    {authPhase === 'initializing' && <TextAction label="Ingresar como visitante" disabled={guestBusy}
+      onPress={() => { void guest(); }} />}
   </Page>;
 
   return <Page header>
@@ -62,13 +88,13 @@ export default function Access() {
       <Text style={access.subtitle}>{register ? 'Guarda tus lugares y recorridos en tu cuenta.' : 'Inicia sesión para recuperar tu actividad.'}</Text>
     </View>
     <Surface>
-      {register && <View style={{ gap: 5 }}><FieldLabel>Nombres</FieldLabel><TextInput autoComplete="name" value={name} onChangeText={setName} maxLength={100}
+      {register && <View style={{ gap: 5 }}><FieldLabel>Nombres</FieldLabel><TextInput autoComplete="name" value={name} onChangeText={setName} maxLength={100} editable={!busy && !guestBusy}
         placeholder="Nombres" accessibilityLabel="Nombres" placeholderTextColor={colors.muted} style={styles.input} /></View>}
       <FieldLabel>Correo electrónico</FieldLabel>
       <View style={access.field}>
         <Ionicons name="mail-outline" size={19} color={colors.navy} />
         <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address"
-          value={email} onChangeText={setEmail} maxLength={254} placeholder="Correo" accessibilityLabel="Correo"
+          value={email} onChangeText={setEmail} maxLength={254} placeholder="Correo" accessibilityLabel="Correo" editable={!busy && !guestBusy}
           placeholderTextColor={colors.muted} style={access.input} />
       </View>
       <FieldLabel>Contraseña</FieldLabel>
@@ -76,24 +102,33 @@ export default function Access() {
         <Ionicons name="lock-closed-outline" size={19} color={colors.navy} />
         <TextInput autoCapitalize="none" autoCorrect={false} secureTextEntry={!show} maxLength={128}
           autoComplete={register ? 'new-password' : 'current-password'} value={password} onChangeText={setPassword}
-          placeholder="Contraseña" accessibilityLabel="Contraseña" placeholderTextColor={colors.muted}
+          placeholder="Contraseña" accessibilityLabel="Contraseña" placeholderTextColor={colors.muted} editable={!busy && !guestBusy}
           style={access.input} onSubmitEditing={() => { void submit(); }} />
         <Pressable accessibilityRole="button" accessibilityLabel={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-          onPress={() => setShow(value => !value)} style={access.eye}>
+          disabled={busy || guestBusy} onPress={() => setShow(value => !value)} style={access.eye}>
           <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.navy} />
         </Pressable>
       </View>
       {register && <Text style={styles.meta}>El correo queda pendiente de verificación institucional.</Text>}
       {!!error && <Text accessibilityLiveRegion="polite" style={{ color: colors.red }}>{error}</Text>}
       {!!sessionError && <Text accessibilityLiveRegion="polite" style={styles.meta}>{sessionError}</Text>}
-      {(busy || !ready) && <ActivityIndicator color={colors.red} accessibilityLabel="Procesando acceso" />}
-      <Button label={busy ? 'Procesando…' : register ? 'Crear cuenta' : 'Ingresar'} disabled={busy || !ready}
+      {busy && slowHosted && <Text accessibilityLiveRegion="polite" style={styles.meta}>
+        Conectando con el servicio. La primera carga puede tardar unos segundos.
+      </Text>}
+      <Button label={busy ? register ? 'Creando cuenta…' : 'Iniciando sesión…' : register ? 'Crear cuenta' : 'Ingresar'}
+        busy={busy} disabled={guestBusy}
         icon="log-in-outline" onPress={() => { void submit(); }} />
     </Surface>
-    <TextAction disabled={busy} label={register ? 'Ya tengo una cuenta' : 'Crear una cuenta'}
-      onPress={() => { setRegister(!register); setError(''); }} />
-    {sessionError && authPhase === 'signedOut' && <TextAction label="Reintentar sesión guardada" onPress={retrySession} />}
-    <TextAction label="Ingresar como visitante" onPress={() => { void guest(); }} />
+    {canRegister ? <TextAction disabled={busy || guestBusy} label={register ? 'Ya tengo una cuenta' : 'Crear una cuenta'}
+      onPress={() => { setRegister(!register); setError(''); }} /> :
+      <Text style={styles.meta} accessibilityLiveRegion="polite">
+        {capabilities.status === 'loading' ? 'Comprobando disponibilidad del registro…' :
+          capabilities.status === 'error' ? 'No se pudo comprobar el registro. Puedes iniciar sesión o entrar como visitante.' :
+          'El registro público está cerrado. Las cuentas de validación se gestionan por administración.'}
+      </Text>}
+    {sessionError && authPhase === 'signedOut' && <TextAction label="Reintentar sesión guardada" disabled={busy || guestBusy} onPress={retrySession} />}
+    <TextAction label={guestBusy ? 'Abriendo modo visitante…' : 'Ingresar como visitante'} disabled={busy || guestBusy}
+      onPress={() => { void guest(); }} />
   </Page>;
 }
 

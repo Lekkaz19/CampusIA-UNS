@@ -1,13 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { accountApi } from '../src/api/account';
 import { adminApi, type ManagedNotice } from '../src/api/admin';
 import { useCampusResource } from '../src/api/useCampusResource';
 import { RequestFeedback } from '../src/components/CatalogUI';
 import { Button, colors, Empty, Page, Section, styles } from '../src/components/CampusUI';
 import { FilterOptions, FilterSheet } from '../src/components/FilterSheet';
-import { NoticeCard, NoticeTestLabel } from '../src/components/NoticeCard';
+import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from '../src/components/NoticeCard';
 import { Surface, WorkspaceHeading } from '../src/components/WorkspaceUI';
 import { BottomSheet, SearchBar } from '../src/components/NavigationUI';
 import { limaLabel } from '../src/data/limaTime';
@@ -22,6 +22,8 @@ const managed = (key: string, signal: AbortSignal) => {
   return adminApi.notices(params, token, signal);
 };
 
+type NoticeAction = 'publicado' | 'retirado';
+
 export default function ManageNotices() {
   const router = useRouter();
   const { token, role } = useCampus();
@@ -31,38 +33,61 @@ export default function ManageNotices() {
   const [status, setStatus] = useState('Todos');
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<ManagedNotice>();
-  const [busy, setBusy] = useState(false);
+  const operation = useRef<NoticeAction | 'confirmando' | undefined>(undefined);
+  const openingEditor = useRef(false);
+  const [pending, setPending] = useState<NoticeAction>();
   const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
   const list = useCampusResource(allowed ? JSON.stringify([
     allowed, search.trim(), category === 'Todos' ? '' : category, status === 'Todos' ? '' : status, String(offset),
-  ]) : undefined, managed, search ? 240 : 0);
+  ]) : undefined, managed, search ? 240 : 0, true);
   const onlyTests = list.status === 'success' && list.data.length > 0 && list.data.every(item => item.prueba);
   const retry = useRef(list.retry);
   retry.current = list.retry;
-  useFocusEffect(useCallback(() => { retry.current(); }, []));
+  const visited = useRef(false);
+  useFocusEffect(useCallback(() => {
+    openingEditor.current = false;
+    if (visited.current) retry.current();
+    visited.current = true;
+  }, []));
 
   if (!allowed) return <Page header><Empty title="Gestión de avisos" detail="Se requiere una cuenta autorizada." /></Page>;
 
-  function confirm(notice: ManagedNotice, next: 'publicado' | 'retirado') {
-    if (!allowed || busy) return;
+  function openEditor(id?: string) {
+    if (operation.current || openingEditor.current) return;
+    openingEditor.current = true;
+    setSelected(undefined);
+    if (id) router.push({ pathname: '/notice-editor', params: { id } });
+    else router.push('/notice-editor');
+  }
+
+  function confirm(notice: ManagedNotice, next: NoticeAction) {
+    if (!allowed || operation.current) return;
+    operation.current = 'confirmando';
     const action = next === 'publicado' ? 'Publicar' : 'Retirar';
+    const cancel = () => { if (operation.current === 'confirmando') operation.current = undefined; };
     Alert.alert(action + ' aviso', notice.titulo, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: action, onPress: async () => {
-        setError(''); setBusy(true);
+      { text: 'Cancelar', style: 'cancel', onPress: cancel },
+      { text: action, style: next === 'retirado' ? 'destructive' : 'default', onPress: async () => {
+        if (operation.current !== 'confirmando') return;
+        operation.current = next;
+        setError(''); setFeedback(''); setPending(next);
         try {
-          await accountApi.noticeStatus(allowed, notice.id, next);
+          const updated = await accountApi.noticeStatus(allowed, notice.id, next);
+          setFeedback(next === 'retirado' ? 'Aviso retirado.' :
+            updated.inicio && Date.parse(updated.inicio) > Date.now() ? 'Aviso programado.' : 'Aviso publicado.');
           setSelected(undefined); list.retry();
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : 'No se pudo cambiar el estado.');
-        } finally { setBusy(false); }
+        } finally { operation.current = undefined; setPending(undefined); }
       } },
-    ]);
+    ], { cancelable: true, onDismiss: cancel });
   }
 
   return <Page header>
     <WorkspaceHeading title="Gestión de avisos" detail="Publicaciones y borradores del campus" icon="notifications-outline" />
-    <Button icon="add-outline" label="Nuevo aviso" onPress={() => router.push('/notice-editor')} />
+    {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
+    <Button icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} />
     <Surface>
       <SearchBar><TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
         placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.navy }} maxLength={120} /></SearchBar>
@@ -80,34 +105,68 @@ export default function ManageNotices() {
       </FilterSheet>
     </Surface>
     <RequestFeedback resource={list} label="Cargando avisos…" />
+    {list.refreshing && <View style={sheetStyles.refresh} accessibilityLiveRegion="polite">
+      <ActivityIndicator size="small" color={colors.red} />
+      <Text style={styles.meta}>Actualizando avisos…</Text>
+    </View>}
     {list.status === 'success' && !list.data.length && <Empty title="Sin avisos" detail="No hay resultados para estos filtros." />}
     {list.status === 'success' && <Text style={styles.meta}>{list.data.length} resultados en esta página</Text>}
     {onlyTests && <NoticeTestLabel plural />}
     {list.status === 'success' && list.data.map(notice => <NoticeCard key={notice.id} notice={notice} showTest={!onlyTests}
       visibleState={notice.estado_visible} author={role === 'Administrador' ? notice.autor_nombre : undefined}
-      onPress={() => { setError(''); setSelected(notice); }} />)}
+      disabled={list.refreshing} onPress={() => { setError(''); setSelected(notice); }} />)}
     {list.status === 'success' && <View style={styles.wrap}>
       {offset > 0 && <Button label="Anterior" compact secondary onPress={() => setOffset(offset - 24)} />}
       {list.data.length === 24 && <Button label="Siguiente" compact secondary onPress={() => setOffset(offset + 24)} />}
     </View>}
-    <BottomSheet visible={!!selected} title={selected?.titulo ?? 'Aviso'} onClose={() => { if (!busy) setSelected(undefined); }}>
+    <BottomSheet compact visible={!!selected} title={selected?.titulo ?? 'Aviso'} dismissDisabled={!!pending}
+      onClose={() => { if (!operation.current) setSelected(undefined); }}
+      footer={selected && selected.estado_visible !== 'retirado' ? <View style={sheetStyles.actions}>
+        <View style={sheetStyles.action}><Button label="Editar" icon="create-outline" disabled={!!pending}
+          onPress={() => openEditor(selected.id)} /></View>
+        {selected.estado_visible === 'borrador' && <View style={sheetStyles.action}>
+          <Button label={pending === 'publicado' ? 'Publicando…' : 'Publicar'} icon="send-outline" secondary
+            busy={pending === 'publicado'} disabled={!!pending} onPress={() => confirm(selected, 'publicado')} />
+        </View>}
+        {selected.estado === 'publicado' && <View style={sheetStyles.action}>
+          <Button label={pending === 'retirado' ? 'Retirando…' : 'Retirar'} icon="archive-outline" secondary destructive
+            busy={pending === 'retirado'} disabled={!!pending} onPress={() => confirm(selected, 'retirado')} />
+        </View>}
+      </View> : undefined}>
       {selected && <>
+        <View style={sheetStyles.tags}>
+          <NoticeTag label={noticeLabels[selected.estado_visible]} {...noticeStateOption(selected.estado_visible)} />
+          <NoticeTag label={noticeLabels[selected.categoria]} {...noticeCategoryOption(selected.categoria)} />
+          <NoticeTag label={selected.importancia === 2 ? 'Prioridad alta' : selected.importancia === 1 ? 'Destacada' : 'Prioridad normal'}
+            icon="flag-outline" tone={selected.importancia === 2 ? 'red' : selected.importancia === 1 ? 'amber' : 'navy'} />
+          {selected.prueba && <NoticeTestLabel />}
+        </View>
         <Text style={styles.subtitle}>{selected.descripcion}</Text>
-        <Text style={styles.subtitle}>{noticeLabels[selected.estado_visible]} · {noticeLabels[selected.categoria]}</Text>
-        {selected.prueba && <NoticeTestLabel />}
-        <Text style={styles.subtitle}>Autor · {selected.autor_nombre}</Text>
-        {selected.lugar_nombre && <Text style={styles.subtitle}>Lugar · {selected.lugar_nombre}</Text>}
-        {selected.inicio && <Text style={styles.subtitle}>Inicio · {limaLabel(new Date(selected.inicio))}</Text>}
-        {selected.vence && <Text style={styles.subtitle}>Vence · {limaLabel(new Date(selected.vence))}</Text>}
+        <View style={sheetStyles.metadata}>
+          <View style={sheetStyles.fact}><NoticeMeta icon="person-outline" label="Autor">{selected.autor_nombre}</NoticeMeta></View>
+          <View style={sheetStyles.fact}><NoticeMeta icon="location-outline" label="Lugar">
+            {selected.lugar_nombre ?? (selected.fid ? 'Ubicación vinculada' : 'Sin ubicación vinculada')}
+          </NoticeMeta></View>
+          {selected.inicio && <View style={sheetStyles.fact}><NoticeMeta icon="calendar-outline" label="Inicio · hora de Lima">
+            {limaLabel(new Date(selected.inicio))}
+          </NoticeMeta></View>}
+          {selected.vence && <View style={sheetStyles.fact}><NoticeMeta icon="time-outline" label="Vence">
+            {limaLabel(new Date(selected.vence))}
+          </NoticeMeta></View>}
+        </View>
         {!!error && <Text accessibilityLiveRegion="polite" style={{ color: colors.red }}>{error}</Text>}
-        {selected.estado_visible !== 'retirado' && <Button label="Editar" disabled={busy} onPress={() => {
-          setSelected(undefined); router.push({ pathname: '/notice-editor', params: { id: selected.id } });
-        }} />}
-        {selected.estado_visible === 'borrador' && <Button label="Publicar" disabled={busy}
-          onPress={() => confirm(selected, 'publicado')} />}
-        {selected.estado === 'publicado' && <Button label="Retirar" secondary disabled={busy}
-          onPress={() => confirm(selected, 'retirado')} />}
       </>}
     </BottomSheet>
   </Page>;
 }
+
+const sheetStyles = StyleSheet.create({
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  metadata: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2,
+    paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.background, borderRadius: 12 },
+  fact: { flexGrow: 1, flexBasis: '46%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  action: { flex: 1, minWidth: 120 },
+  success: { color: colors.green, fontSize: 13, fontWeight: '700' },
+  refresh: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

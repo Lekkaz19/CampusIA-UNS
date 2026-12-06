@@ -12,7 +12,7 @@ export function useCampusResource<K, T>(
   delay = 0,
   retainOnRetry = false,
   enabled = true,
-): State<T> & { retry: () => void } {
+): State<T> & { retry: () => void; refreshing?: boolean } {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: K; attempt: number; state: State<T> }>();
 
@@ -36,7 +36,8 @@ export function useCampusResource<K, T>(
 
   let state: State<T> = { status: key === undefined ? 'idle' : 'loading' };
   if (result && Object.is(result.key, key) && (result.attempt === attempt || (retainOnRetry && result.state.status === 'success'))) state = result.state;
-  return { ...state, retry: () => setAttempt(value => value + 1) };
+  const refreshing = enabled && state.status === 'success' && result?.attempt !== attempt;
+  return { ...state, refreshing, retry: () => setAttempt(value => value + 1) };
 }
 
 export type ResourceState<T> = ReturnType<typeof useCampusResource<unknown, T>>;

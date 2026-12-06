@@ -8,6 +8,18 @@ services:
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log --log-level info
     healthCheckPath: /api/v1/health
     envVars:
+      - key: UNS_MIMI_OPENROUTER
+        value: '0'
+      - key: UNS_MIMI_MODE
+        value: A
+      - key: UNS_MIMI_MODEL
+        value: scaledown/toolcall:free
+      - key: UNS_MIMI_DAILY_LIMIT
+        value: '36'
+      - key: UNS_MIMI_TIMEOUT
+        value: '8'
+      - key: UNS_MIMI_CONCURRENCY
+        value: '1'
       - key: PYTHON_VERSION
         value: 3.11.14
       - key: UNS_ENV

@@ -17,7 +17,7 @@ def social_intent(plain):
         return 'saludo'
     if re.fullmatch(r'(?:muchas |mil )?gracias(?: mimi| por (?:todo|la ayuda|ayudarme))?', plain):
         return 'agradecimiento'
-    if re.fullmatch(r'(?:adios|chau|chao|hasta (?:luego|pronto|manana)|nos vemos)(?: mimi)?', plain):
+    if re.fullmatch(r'(?:adios|chau|chao|hasta (?:luego|pronto|manana|la proxima)|nos (?:vemos|estamos viendo|encontramos))(?: mimi)?', plain):
         return 'despedida'
     return None
 

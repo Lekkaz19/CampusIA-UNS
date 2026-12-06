@@ -10,7 +10,7 @@ type NoticeContent = NoticeIdentity & Partial<Pick<Notice, 'descripcion' | 'venc
 const priority = (item: NoticeIdentity) => item.categoria === 'importante' || item.importancia === 2;
 const appearanceFor = (item: NoticeIdentity) => ({ ...noticeVisual[item.categoria], tone: priority(item) ? 'red' as const : noticeVisual[item.categoria].tone });
 
-function NoticeTag({ label, icon, tone = 'navy' }: { label: string; icon: IconName; tone?: keyof typeof tones }) {
+export function NoticeTag({ label, icon, tone = 'navy' }: { label: string; icon: IconName; tone?: keyof typeof tones }) {
   const [ink, tint] = tones[tone];
   return <View style={[styles.tag, { backgroundColor: tint }]}>
     <Ionicons name={icon} size={13} color={ink} />
@@ -59,10 +59,11 @@ export function NoticeMeta({ icon, label, children }: { icon: IconName; label?: 
   </View>;
 }
 
-export function NoticeCard({ notice, visibleState, author, onPress, variant = 'list', count, showTest = true, distance }: {
+export function NoticeCard({ notice, visibleState, author, onPress, variant = 'list', count, showTest = true, distance, disabled }: {
   notice: NoticeContent; visibleState?: NoticeVisibleState; author?: string; onPress: () => void;
   variant?: 'list' | 'place' | 'map'; count?: number; showTest?: boolean;
   distance?: number;
+  disabled?: boolean;
 }) {
   const appearance = appearanceFor(notice);
   const [ink, tint] = tones[appearance.tone];
@@ -95,7 +96,8 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
       {distance !== undefined && <NoticeMeta icon="locate-outline">{distance + ' m en línea recta'}</NoticeMeta>}
       {!visibleState && !!notice.vence && <NoticeMeta icon="time-outline">{'Vigente hasta ' + limaLabel(new Date(notice.vence))}</NoticeMeta>}
       {author && <NoticeMeta icon="person-outline">{author}</NoticeMeta>}
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={action + '. ' + notice.titulo} style={styles.action}>
+      <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled }}
+        accessibilityRole="button" accessibilityLabel={action + '. ' + notice.titulo} style={[styles.action, disabled && { opacity: 0.55 }]}>
         <Text style={styles.link}>{action}</Text>
         <Ionicons name={visibleState ? 'ellipsis-horizontal' : 'chevron-forward'} size={18} color={colors.navy} />
       </Pressable>

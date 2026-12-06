@@ -99,6 +99,9 @@ export type AssistantReply = {
   acciones: AssistantAction[];
   distancia_m: number | null;
   fuentes?: { ficha: string; titulo: string; tipo: EntityType; revision: string }[];
+  prueba?: { caso: number; modo: 'A' | 'hibrido'; servidor_ms: number; hibrido_ms: number;
+    interpretacion_externa_ms: number; recuperacion_ms: number; validacion_y_herramientas_ms: number;
+    solicitud_ms?: number };
 };
 
 export class CampusApiError extends Error {
@@ -139,6 +142,23 @@ async function request<T>(pathname: string, signal: AbortSignal, ttl = 0, body?:
 }
 
 const get = request;
+
+export function assistantValidationCase(message: string): { caso: number; local: boolean } | undefined {
+  if (typeof __DEV__ === 'undefined' || !__DEV__ || !process.env.EXPO_PUBLIC_MIMI_TEST_URL) return;
+  const match = /^prueba mimi ([1-5])( local)?$/i.exec(message);
+  return match ? { caso: Number(match[1]), local: Boolean(match[2]) } : undefined;
+}
+
+async function requestAssistantValidation(test: { caso: number; local: boolean }, signal: AbortSignal): Promise<AssistantReply> {
+  const base = process.env.EXPO_PUBLIC_MIMI_TEST_URL?.trim();
+  if (!base || !/^http:\/\/100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}:8091$/.test(base)) {
+    throw new CampusApiError('Configura la dirección Tailscale del servicio de prueba de Mimi.');
+  }
+  const started = performance.now();
+  const reply = await fetchJson<AssistantReply>(base + (test.local ? '/caso/hibrido' : '/caso'), signal, { caso: test.caso });
+  if (reply.prueba) reply.prueba.solicitud_ms = performance.now() - started;
+  return reply;
+}
 
 let privateSession: { token?: string; controller: AbortController; expired: (token: string) => void } | undefined;
 
@@ -222,8 +242,9 @@ export const campusApi = {
     request<GpsValidation>('/geolocalizacion/validar', signal, 0, data, 'POST'),
   coordinateRoute: (data: GpsMeasurement, destino: number, signal: AbortSignal) =>
     request<GpsRoute>('/rutas/coordenadas', signal, 0, { ...data, destino }, 'POST'),
-  assistant: (mensaje: string, contexto: AssistantContext, signal: AbortSignal, origin?: { gps?: GpsMeasurement; origen_preferido?: number }) =>
-    request<AssistantReply>('/asistente', signal, 0, { mensaje, contexto, ...origin }),
+  assistant: (mensaje: string, contexto: AssistantContext, signal: AbortSignal, origin?: { gps?: GpsMeasurement; origen_preferido?: number }, token?: string) =>
+    accountRequest<AssistantReply>('/asistente', 'POST', { mensaje, contexto, ...origin }, token, signal),
+  assistantValidation: requestAssistantValidation,
   health: (signal: AbortSignal) => get<{ estado: 'ok'; base_de_datos: 'disponible' }>('/health', signal),
   locations: (signal: AbortSignal) => get<Location[]>('/ubicaciones', signal, CATALOG_TTL),
   freshLocation: (fid: number, signal: AbortSignal) => get<Location>('/ubicaciones/' + fid, signal),

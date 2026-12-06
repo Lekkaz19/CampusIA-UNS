@@ -1,11 +1,12 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 from psycopg import Connection
 
 from . import catalogo, geografia
 from .db import connection
-from .conversacion import Consulta, Respuesta, respond
+from .conversacion import Consulta, Respuesta
+from .mimi_hosted import answer as assistant_answer
 from .modelos import (
     AmbientesEdificio, Categoria, Edificio, FeatureCollection,
     ResultadoBusqueda, Ruta, Salud, Ubicacion,
@@ -70,8 +71,8 @@ def search(
 
 
 @router.post("/asistente", tags=["Asistente"], response_model=Respuesta)
-def assistant(request: Consulta, conn: DB):
-    return respond(conn, request)
+def assistant(data: Consulta, request: Request, authorization: Annotated[str | None, Header()] = None):
+    return assistant_answer(request.app, data, authorization)
 
 
 @router.get("/mapa", tags=["Geografía"], response_model=FeatureCollection)

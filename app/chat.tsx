@@ -7,7 +7,7 @@ import type { ScrollViewInstance } from 'react-native';
 import { KeyboardViewport } from '../src/components/KeyboardViewport';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { normalize } from '../src/data/campus';
-import { campusApi } from '../src/api/campus';
+import { assistantValidationCase, campusApi } from '../src/api/campus';
 import type { AssistantAction, AssistantContext } from '../src/api/campus';
 import { placeHref } from '../src/components/CampusCards';
 import { MimiAvatar } from '../src/components/MimiAvatar';
@@ -32,7 +32,7 @@ function Conversation() {
   const { question } = useLocalSearchParams<{ question?: string }>();
   const gps = useGps();
   useGpsWhileFocused();
-  const { manualOrigin, assistantThread } = useCampus();
+  const { manualOrigin, assistantThread, token } = useCampus();
   const [input, setInput] = useState(() => assistantThread.current?.input ?? '');
   const [turns, setTurns] = useState(() => (assistantThread.current?.turns ?? []).map(turn =>
     turn.reply || turn.error ? turn : { ...turn, error: 'Consulta interrumpida. Puedes volver a enviarla.' }));
@@ -42,6 +42,7 @@ function Conversation() {
   const context = useRef<AssistantContext>(Date.now() - lastContext.current < contextTimeToLive ? assistantThread.current?.context ?? {} : {});
   const request = useRef<AbortController>(null);
   const activeTurn = useRef<number | undefined>(undefined);
+  const validationStarted = useRef<{ id: number; at: number }>(undefined);
   const nextId = useRef(assistantThread.current?.nextId ?? 0);
   const composer = useRef<ComponentRef<typeof View>>(null);
   const chat = useRef<ScrollViewInstance>(null);
@@ -85,6 +86,13 @@ function Conversation() {
       setTurns(items => items.map(item => item.id === id ? { id, question: clean } : item));
     }
     try {
+      const testCase = assistantValidationCase(clean);
+      if (testCase !== undefined) {
+        validationStarted.current = { id, at: performance.now() };
+        const reply = await campusApi.assistantValidation(testCase, controller.signal);
+        if (!controller.signal.aborted) setTurns(items => items.map(item => item.id === id ? { ...item, reply } : item));
+        return;
+      }
       if (Date.now() - lastContext.current >= contextTimeToLive) context.current = {};
       const routeQuestion = /\b(?:ruta|llego|llegar|llevame|ir|distancia|demoro|tardo|camino|me falta)\b/.test(normalize(clean))
         || context.current.pendiente === 'destino_ruta' || context.current.pendiente === 'origen_ruta';
@@ -96,15 +104,18 @@ function Conversation() {
         origen_preferido: manualOrigin,
         gps: proximity || /\bme falta\b/.test(normalize(clean)) ||
           (routeQuestion && !explicitOrigin && !manualOrigin && !context.current.origen) ? measurement : undefined,
-      });
+      }, token);
       if (controller.signal.aborted) return;
       context.current = reply.contexto;
       lastContext.current = Date.now();
       setTurns(items => items.map(item => item.id === id ? { ...item, reply } : item));
     } catch (error) {
-      if (!controller.signal.aborted) setTurns(items => items.map(item => item.id === id ? {
-        ...item, error: error instanceof Error ? error.message : 'No se pudo consultar el asistente.',
-      } : item));
+      if (!controller.signal.aborted) {
+        if (retryId === undefined) setInput(current => current || clean);
+        setTurns(items => items.map(item => item.id === id ? {
+          ...item, error: error instanceof Error ? error.message : 'No se pudo consultar el asistente.',
+        } : item));
+      }
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -112,6 +123,18 @@ function Conversation() {
         if (!controller.signal.aborted) setBusy(false);
       }
     }
+  }
+
+  function recordValidationLayout(id: number, timing: NonNullable<import('../src/api/campus').AssistantReply['prueba']>) {
+    const started = validationStarted.current;
+    if (started?.id !== id) return;
+    validationStarted.current = undefined;
+    requestAnimationFrame(() => console.info('Mimi prueba', {
+      ...timing,
+      red_y_cliente_ms: timing.solicitud_ms === undefined ? undefined
+        : Math.max(0, timing.solicitud_ms - timing.servidor_ms),
+      hasta_presentacion_ms: performance.now() - started.at,
+    }));
   }
 
   function cancel() {
@@ -185,6 +208,9 @@ function Conversation() {
               <Text style={styles.sender}>Mimi</Text>
               {turn.reply ? <>
                 <Text style={styles.text}>{turn.reply.texto}</Text>
+                {turn.reply.prueba && <Text style={ui.meta} onLayout={() => recordValidationLayout(turn.id, turn.reply!.prueba!)}>
+                  {turn.reply.prueba.modo === 'A' ? 'Prueba sintética · OpenRouter A' : 'Prueba sintética · motor híbrido'}
+                </Text>}
                 {turn.reply.contexto.pendiente === 'origen_cercania' && !turn.reply.acciones.length &&
                   <Chip label="Elegir referencia en Cerca de mí" icon="locate-outline" onPress={() => router.push('/nearby')} />}
                 {turn.reply.acciones.length > 0 && <View style={ui.wrap}>

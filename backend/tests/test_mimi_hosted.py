@@ -1,0 +1,116 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
+import os
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+from psycopg import connect, sql
+import pytest
+
+from backend.config import Settings
+from backend.conversacion import Consulta
+from backend.mimi_hosted import HostedMimi, configure
+from backend.mimi_nlu import Interpretation
+from backend.mimi_quota import PostgresBudget
+from psycopg.rows import dict_row
+
+
+def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
+    calls = []
+    authorization_checks = []
+    hosted = HostedMimi.__new__(HostedMimi)
+    hosted.account = ContextVar('account', default=None)
+
+    def permit(_, auth):
+        authorization_checks.append(auth)
+        return 'a' * 64 if auth == 'approved' else None
+
+    def provider(text):
+        assert hosted.account.get() == 'a' * 64
+        calls.append(text)
+        return Interpretation(intent='ubicacion', target='comedor')
+
+    hosted.authorized = permit
+    hosted.provider = provider
+    app = SimpleNamespace(state=SimpleNamespace(pool=SimpleNamespace(
+        connection=lambda: connect(Settings.load().conninfo, row_factory=dict_row))))
+    synthetic = '¿En qué zona queda el comedor de la UNS?'
+    assert hosted.answer(app, Consulta(mensaje=synthetic), 'guest').contexto.destino is None
+    assert hosted.answer(app, Consulta(mensaje=synthetic + ' usuario@example.test'), 'approved').contexto.destino is None
+    assert hosted.answer(app, Consulta(mensaje='Nos estamos viendo.'), 'approved').intencion == 'despedida'
+    answer = hosted.answer(app, Consulta(mensaje=synthetic), 'approved')
+    assert answer.contexto.destino == 1
+    assert calls == [synthetic]
+    assert authorization_checks == ['guest', 'approved']
+    assert hosted.account.get() is None
+
+
+def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):
+    uid = uuid4()
+    hosted = HostedMimi.__new__(HostedMimi)
+    hosted.admins = {uid}
+    app = SimpleNamespace(state=SimpleNamespace(writer=True))
+
+    @contextmanager
+    def writer(_):
+        yield None
+
+    hosted.writer = writer
+    current = {'id': uid, 'rol': 'empleado'}
+    monkeypatch.setattr('backend.mimi_hosted.session', lambda *_: current)
+    assert hosted.authorized(app, None) is None
+    assert hosted.authorized(app, 'session') is None
+    current['rol'] = 'administrador'
+    assert hosted.authorized(app, 'session')
+    current['id'] = uuid4()
+    assert hosted.authorized(app, 'session') is None
+
+
+def test_invalid_hosted_setup_keeps_hybrid():
+    app = SimpleNamespace(state=SimpleNamespace(mimi=None))
+    configure(app, {'UNS_MIMI_OPENROUTER': '1', 'UNS_MIMI_ADMIN_IDS': 'invalid'})
+    assert app.state.mimi is None
+
+
+def test_postgres_migration_persists_budget_and_limits_concurrency():
+    password = os.getenv('UNS_QA_PG_ADMIN')
+    if not password:
+        pytest.skip('Se requiere PostgreSQL de QA local para esta prueba aislada.')
+    options = {'host': '127.0.0.1', 'user': 'postgres', 'password': password}
+    name = 'campusia_quota_qa_' + uuid4().hex[:8]
+    migration = Path(__file__).parents[1] / 'migrations/009_mimi_quota.sql'
+    with connect(**options, dbname='postgres', autocommit=True) as admin:
+        admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
+        try:
+            with connect(**options, dbname=name) as conn:
+                conn.execute('CREATE SCHEMA campusia')
+                conn.execute(migration.read_text(encoding='utf8'))
+                conn.execute(migration.read_text(encoding='utf8'))
+                assert conn.execute("""
+                    SELECT has_table_privilege('uns_campusia_api', 'campusia.mimi_intentos', 'SELECT'),
+                           has_table_privilege('uns_campusia_writer', 'campusia.mimi_intentos', 'INSERT'),
+                           has_table_privilege('uns_campusia_writer', 'campusia.mimi_intentos', 'DELETE')
+                    """).fetchone() == (False, True, False)
+
+            @contextmanager
+            def writer():
+                with connect(**options, dbname=name) as conn:
+                    conn.execute('SET LOCAL ROLE uns_campusia_writer')
+                    yield conn
+
+            with connect(**options, dbname=name) as conn:
+                conn.execute('GRANT USAGE ON SCHEMA campusia TO uns_campusia_writer')
+            budgets = [PostgresBudget(writer, daily=2) for _ in range(5)]
+            first = budgets[0]
+            assert first.reserve()
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                assert not any(workers.map(lambda budget: budget.reserve(), budgets[1:]))
+            first.finish()
+            second = PostgresBudget(writer, daily=2)
+            assert second.reserve()
+            second.finish()
+            assert not PostgresBudget(writer, daily=2).reserve()
+        finally:
+            admin.execute(sql.SQL('DROP DATABASE {}').format(sql.Identifier(name)))

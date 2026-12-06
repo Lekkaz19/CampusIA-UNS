@@ -24,6 +24,8 @@ export type NavigationHistory = {
 export type CatalogText = Pick<Location, 'descripcion' | 'referencia'>;
 
 export const accountApi = {
+  capabilities: (signal: AbortSignal) =>
+    accountRequest<{ registro_publico: boolean }>('/auth/capacidades', 'GET', undefined, undefined, signal),
   login: (correo: string, clave: string, nombre?: string) => accountRequest<Credentials>(
     nombre ? '/auth/registro' : '/auth/login', 'POST', { correo, clave, ...(nombre ? { nombre } : {}) }),
   renew: (token: string) => accountRequest<Credentials>('/auth/renovar', 'POST', undefined, token),
