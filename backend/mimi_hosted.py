@@ -10,10 +10,11 @@ from psycopg import Error
 from psycopg_pool import PoolTimeout
 
 from .auth import digest, session
-from .conversacion import apply_interpretation, hybrid_response, respond
+from .conversacion import Consulta, apply_interpretation, hybrid_response, respond
 from .lenguaje import normalize
 from .mimi_openrouter import OpenRouter
 from .mimi_quota import PostgresBudget
+from .mimi_review import Reviews, reviewable
 
 LOGGER = logging.getLogger(__name__)
 MODEL = 'scaledown/toolcall:free'
@@ -39,6 +40,7 @@ class HostedMimi:
         if not self.admins or env.get('UNS_MIMI_MODE') != 'A' or env.get('UNS_MIMI_MODEL') != MODEL:
             raise ValueError('Configuración de validación privada incompleta.')
         self.account = ContextVar('mimi_account', default=None)
+        self.reviews = Reviews() if env.get('UNS_MIMI_REVIEW') == '1' else None
         quota = PostgresBudget(lambda: self.writer(app), account=self.account.get,
                                daily=int(env.get('UNS_MIMI_DAILY_LIMIT', '36')),
                                concurrent=int(env.get('UNS_MIMI_CONCURRENCY', '1')))
@@ -72,10 +74,14 @@ class HostedMimi:
         if not eligible or not canonical or not (account := self.authorized(app, authorization)):
             return baseline
 
+        external = self.interpret(app, query, canonical, account)
+        return external or baseline
+
+    def interpret(self, app, query, canonical, account, *, reviewed=False):
         token = self.account.set(account)
         started = perf_counter()
         try:
-            proposal = self.provider(canonical)
+            proposal = (self.provider.interpret_reviewed(canonical) if reviewed else self.provider(canonical))
         finally:
             self.account.reset(token)
         if proposal:
@@ -88,7 +94,31 @@ class HostedMimi:
             except (Error, PoolTimeout):
                 pass
         LOGGER.info('mimi respaldo=hibrido ms=%.1f', (perf_counter() - started) * 1000)
-        return baseline
+        return None
+
+    def preview(self, account, message):
+        text = reviewable(message)
+        if not text:
+            raise HTTPException(422, 'No se puede revisar este texto como pregunta sintética del campus.')
+        key = self.reviews.preview(account, text)
+        if not key:
+            raise HTTPException(429, 'Espera antes de solicitar otra revisión.')
+        return {'revision': key, 'texto': text, 'vence_en_s': 120}
+
+    def confirm(self, app, account, revision):
+        message = self.reviews.consume(account, revision)
+        if not message:
+            raise HTTPException(404, 'La revisión no está disponible o venció.')
+        query = Consulta(mensaje=message)
+        with app.state.pool.connection() as conn:
+            baseline, _ = hybrid_response(conn, query)
+        result = self.interpret(app, query, message, account, reviewed=True)
+        return {
+            'modo': 'A' if result else 'hibrido',
+            'estado': 'propuesta_aplicada' if result else 'validacion_externa_sin_resultado_verificable',
+            'respuesta': result or baseline,
+            'comparacion_hibrida': baseline if result else None,
+        }
 
 
 def configure(app, env):

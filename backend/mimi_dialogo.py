@@ -23,6 +23,10 @@ def social_intent(plain):
 
 
 def measured_trip(plain):
+    plain = re.sub(r'^(?:dime|indicame|calcula|mide|quisiera saber|quiero saber) (?:la |el )?', '', plain)
+    # La flexión/interrogativo defectuoso solo se corrige delante de un verbo de medida.
+    plain = re.sub(r'^(y )?cuan[a-z]{1,4}(?= (?:demoro|tardo|tarde|camino|hay|se demora)\b)',
+                   lambda m: (m[1] or '') + 'cuanto', plain)
     prefix = re.match(r'(?:(?:y )?cuanto(?:s metros)?(?: (?:demoro|tardo|tarde|camino|hay|me falta|se demora))?(?: (?:caminando|a pie))?|distancia|tiempo)\b', plain)
     if not prefix:
         return None
@@ -32,7 +36,21 @@ def measured_trip(plain):
         return intent, ()
     suffix = re.sub(r'^de (?:ir|llegar) (?:al|a) ', 'de ', suffix)
     pair = re.fullmatch(r'(?:desde|de) (?!aqui\b)(.+?) (?:hasta|hacia|a|al) (.+)', suffix)
-    return (intent, pair.groups()) if pair else None
+    pair = pair or re.fullmatch(r'entre (.+?) y (.+)', suffix)
+    if pair:
+        return intent, pair.groups()
+    if destination := re.fullmatch(r'(?:hasta|hacia|a|al) (.+)', suffix):
+        return intent, ('', destination[1])
+    if origin := re.fullmatch(r'desde (?!aqui\b)(.+)', suffix):
+        return intent, (origin[1], '')
+    return None
+
+
+def location_subject(plain):
+    lead = (r'(?:(?:oye )?mimi |(?:dime|indicame|sabes) )*'
+            r'(?:en que (?:zona|sector|parte|sitio|punto|lugar)|donde)'
+            r'(?: (?:esta|queda|se ubica|se encuentra))? ')
+    return re.sub('^' + lead, '', plain)
 
 
 def sensitive_request(plain):

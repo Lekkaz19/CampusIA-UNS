@@ -42,7 +42,7 @@ class HostedProtection:
         request_id = uuid4().hex
         started = monotonic()
         status = 500
-        group = 'mimi' if path == '/api/v1/asistente' else 'gis' if path.startswith((
+        group = 'mimi' if path.startswith('/api/v1/asistente') else 'gis' if path.startswith((
             '/api/v1/geolocalizacion/', '/api/v1/rutas', '/api/v1/ubicaciones/cercanas',
             '/api/v1/avisos/cercanos')) else 'general'
 

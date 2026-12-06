@@ -164,6 +164,9 @@ class OpenRouter:
     def __call__(self, message):
         if message not in self.synthetic:
             return None
+        return self.interpret_reviewed(message)
+
+    def interpret_reviewed(self, message):
         try:
             result = self._complete(PROMPT, message, 'interpretacion', INTENT_SCHEMA)
             return validated_interpretation(message, result) if result else None

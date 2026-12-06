@@ -22,6 +22,41 @@ def ask(client, message, context=None):
     return reply
 
 
+@pytest.mark.parametrize(('question', 'origin', 'destination', 'intent'), [
+    ('Dime la distancia entre sistemas y la segunda puerta.', 10, 30, 'distancia'),
+    ('Cuandi demoro caminando de sistemas a la puerta uno.', 10, 2, 'tiempo'),
+    ('Calcula la distancia entre la Biblioteca Central y la primera puerta.', 8, 2, 'distancia'),
+    ('Cuantp tardo a pie de la segunda puerta hasta la biblioteca.', 30, 8, 'tiempo'),
+])
+def test_measurement_paraphrases_use_real_routes(client, question, origin, destination, intent):
+    official = client.get('/api/v1/rutas', params={'origen': origin, 'destino': destination}).json()
+    reply = ask(client, question)
+    assert reply['intencion'] == intent
+    assert (reply['contexto']['origen'], reply['contexto']['destino']) == (origin, destination)
+    assert reply['distancia_m'] == official['distancia_m']
+
+
+@pytest.mark.parametrize(('question', 'destination'), [
+    ('En que zona queda el. Comedor.', 1),
+    ('Onta la bibluo.', 8),
+    ('Indícame en qué sector se encuentra el comedr.', 1),
+    ('Dime dónde queda la biblip.', 8),
+])
+def test_location_paraphrases_recover_catalog_entities(client, question, destination):
+    reply = ask(client, question)
+    assert reply['contexto']['destino'] == destination
+    assert reply['fuentes'][0]['ficha'] == f'u-{destination}'
+
+
+def test_missing_information_is_distinguished_from_missing_entities(client):
+    destination = ask(client, '¿Cuánto demoro?')
+    assert destination['contexto']['pendiente'] == 'destino_ruta'
+    origin = ask(client, 'Distancia hasta la Biblioteca Central')
+    assert origin['contexto']['destino'] == 8 and origin['contexto']['pendiente'] == 'origen_ruta'
+    assert ask(client, '¿Dónde queda el edificio intergaláctico?')['intencion'] == 'ubicacion'
+    assert ask(client, 'Dibuja un ajedrez intergaláctico')['intencion'] == 'no_comprendida'
+
+
 @pytest.mark.parametrize(("query", "destination"), [
     ("Oe donde queda sistemas", 10),
     ("Donde esta episi", 10),

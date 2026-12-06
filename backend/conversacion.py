@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from . import catalogo, geografia
 from .gps import CoordinateRouteRequest, Measurement, coordinate_route
 from .lenguaje import interpret, normalize
-from .mimi_dialogo import compound_origin, legs_from_text, measured_trip, normalize_dialogue, sensitive_request, social_intent
+from .mimi_dialogo import compound_origin, legs_from_text, location_subject, measured_trip, normalize_dialogue, sensitive_request, social_intent
 from .mimi_nlu import interpret_local
 from .mimi_modelo import choose_public_fragment
 from .mimi_recuperacion import features, knowledge
@@ -83,6 +83,16 @@ def usable_reference(reference):
     return reference.strip() if reference and not re.search(r'\b(?:e|y|o|de|con)\s*$', reference, re.I) else None
 
 
+def readable_name(name):
+    if not name or not name.isupper() or re.search(r'\b[A-Z]{1,8}-\d+\b', name):
+        return name or ''
+    connectors = {'A', 'AL', 'CON', 'DE', 'DEL', 'EL', 'EN', 'LA', 'LAS', 'LOS', 'Y'}
+    acronyms = {'UNS', 'EPISI', 'CEPUNS', 'CEIDUNS', 'CCSS'}
+    return ' '.join(word.lower() if index and word in connectors else
+                    word if word in acronyms or len(word) == 1 or not word.isalpha() else word.capitalize()
+                    for index, word in enumerate(name.split()))
+
+
 def explain(conn, context, plain):
     term = re.sub(r'\b(?:que|cual|dime|dame|info|informacion|descripcion|referencia|sobre|del|de|el|la|es|ofrece|tiene)\b', ' ', plain)
     term = ' '.join(term.split())
@@ -132,7 +142,9 @@ def itinerary(conn, context, terms):
                                     if len(resolved) == 3 else f"Desde {resolved[0]} hasta {resolved[1]}")
                     actions.append(Accion(tipo='elegir', etiqueta=candidate['nombre'], mensaje=continuation))
                 return Respuesta(texto='¿Cuál de estos lugares corresponde a ese tramo?', contexto=context, acciones=actions)
-            return Respuesta(texto='Falta identificar uno de los lugares. Usa un nombre o alias del catálogo.', contexto=context)
+            missing = 'el origen' if index == 0 else 'el destino' if index == len(terms) - 1 else 'la parada'
+            return Respuesta(texto=f'No pude identificar {missing} de la ruta. ¿Puedes indicar su nombre o alias del campus?',
+                             contexto=context)
         places.append(row)
     origin, target = places[0]['id'], places[-1]['id']
     context.origen = origin
@@ -435,7 +447,7 @@ def inventory(conn, context, plain):
     if floor is not None:
         summary += f" para el piso {floor}"
     if rows:
-        summary += ": " + ", ".join(row["nombre"] for row in rows[:4])
+        summary += ": " + ", ".join(readable_name(row["nombre"]) for row in rows[:4])
         if len(rows) > 4:
             summary += " y otros"
         if any(row["piso_simulado"] for row in rows):
@@ -475,7 +487,8 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
     parsed = interpret(plain)
     intent = classify(request)
     if intent in ('saludo', 'ayuda'):
-        return Respuesta(texto='Puedo encontrar lugares, aulas, rutas y avisos del Campus I. ¿Qué necesitas?', contexto=context)
+        welcome = '¡Hola! Soy Mimi. ' if intent == 'saludo' else ''
+        return Respuesta(texto=welcome + 'Puedo encontrar lugares, aulas, rutas y avisos del Campus I. ¿Qué necesitas?', contexto=context)
     if intent in ('agradecimiento', 'despedida'):
         return Respuesta(texto='¡De nada! Si necesitas orientarte en el campus, aquí estoy.' if intent == 'agradecimiento' else
                          '¡Hasta luego! Que tengas un buen día.', contexto=context)
@@ -507,8 +520,24 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
             return itinerary(conn, context, (first, middle['nombre'], last['nombre']))
     trip = measured_trip(plain)
     if trip:
-        if trip[1]:
-            return itinerary(conn, context, trip[1])
+        measure, places = trip
+        if places and all(places):
+            answer = itinerary(conn, context, places)
+            answer.intencion = measure
+            return answer
+        if places:
+            origin, destination = places
+            term = origin or destination
+            row, options = resolve(conn, term, 'ubicacion')
+            if not row:
+                return Respuesta(texto='¿A qué lugar del campus te refieres?', contexto=context,
+                                 acciones=choices(options, 'Distancia desde ' if origin else 'Distancia hasta '),
+                                 intencion=measure)
+            if origin:
+                context.origen = row['id']
+            else:
+                context.destino = row['id']
+            return described_route(conn, context, request.gps, request.origen_preferido)
         if context.destino:
             if 'me falta' in plain and request.gps:
                 return described_route(conn, context.model_copy(update={'origen': None}), request.gps)
@@ -575,7 +604,7 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
         return Respuesta(texto="¿Tienes el código o el nombre de tu salón?", contexto=context)
 
     origin_match = re.fullmatch(r"(?:(?:estoy|toy) (?:en|por)|(?:y )?desde(?! aqui\b)|(?:parto|salgo) de) (.+)", plain)
-    target = plain
+    target = location_subject(plain)
     origin_term = parsed.origin
     explicit_route = re.fullmatch(r'(?:(?:como (?:llego|llegar)|(?:muestrame )?(?:la )?ruta) )desde (?!aqui\b)(.+?) (?:hasta|hacia|a) (.+)', plain)
     if explicit_route:
@@ -642,8 +671,11 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
         proposal = interpret_local(request.mensaje) if allow_model else None
         if proposal and (answer := apply_interpretation(conn, request, context, proposal)):
             return answer
-        return Respuesta(texto="No encontré ese lugar en el catálogo. Prueba con otro nombre, alias o código.",
-                         contexto=context)
+        if target != plain or parsed.intent == 'ubicacion':
+            return Respuesta(texto="No encontré una coincidencia en el catálogo. ¿Puedes indicar otro nombre, alias o código?",
+                             contexto=context, intencion='ubicacion')
+        return Respuesta(texto="No pude identificar qué necesitas consultar. ¿Buscas un lugar, una ruta o información de un edificio?",
+                         contexto=context, intencion='no_comprendida')
     fids = row["ubicaciones_fid"]
     detail = Accion(tipo="ficha", etiqueta="Ver ficha", ficha=ficha(row))
     context.destino = fids[0] if len(fids) == 1 else None
@@ -667,14 +699,17 @@ def _respond(conn: Connection, request: Consulta, *, allow_model=True) -> Respue
         reply.acciones.insert(0, detail)
         return reply
     if row["tipo"] == "ambiente":
-        text = f"{row['nombre']} figura en {row['edificio_nombre']}."
+        text = f"{readable_name(row['nombre'])} figura en {readable_name(row['edificio_nombre'])}."
         if row['piso'] is not None:
             text += f" Piso {row['piso']} del inventario" + (' (referencial).' if row['piso_simulado'] else '.')
     else:
         place = catalogo.location(conn, context.destino) if context.destino else None
-        reference = (usable_reference(place.get('referencia')) or place.get('descripcion')) if place else None
-        text = f"{row['nombre']}. {reference.strip()}" if reference and reference.strip() else (
-            f"{row['nombre']} figura en el catálogo del Campus I. La ficha no tiene una referencia textual registrada.")
+        reference = usable_reference(place.get('referencia')) if place else None
+        notes = (reference or (place.get('descripcion') or '').strip()) if place else ''
+        text = f"{readable_name(row['nombre'])}. {notes}".strip()
+        if not reference:
+            text += (' La ficha no incluye una referencia física. Puedes verla en el mapa desde la ficha.'
+                     if place else ' El catálogo no registra una ubicación en el mapa para este edificio.')
     if context.destino:
         return Respuesta(intencion='ambiente' if row['tipo'] == 'ambiente' else 'buscar', texto=text, contexto=context, fuentes=source_for(conn, detail.ficha), acciones=[detail, route_action(context)])
     return Respuesta(texto=text + " Aún no tiene un punto de llegada registrado.",

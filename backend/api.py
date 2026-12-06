@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 from psycopg import Connection
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import catalogo, geografia
 from .db import connection
@@ -73,6 +74,38 @@ def search(
 @router.post("/asistente", tags=["Asistente"], response_model=Respuesta)
 def assistant(data: Consulta, request: Request, authorization: Annotated[str | None, Header()] = None):
     return assistant_answer(request.app, data, authorization)
+
+
+class ReviewText(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    mensaje: str = Field(min_length=8, max_length=180)
+
+
+class ConfirmReview(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    revision: str = Field(pattern=r'^[a-zA-Z0-9_-]{32}$')
+
+
+def private_review(request, authorization):
+    mimi = getattr(request.app.state, 'mimi', None)
+    if mimi is None or mimi.reviews is None:
+        raise HTTPException(404, 'Revisión privada deshabilitada.')
+    account = mimi.authorized(request.app, authorization)
+    if not account:
+        raise HTTPException(403, 'Revisión reservada a administradores autorizados.')
+    return mimi, account
+
+
+@router.post('/asistente/revision', include_in_schema=False)
+def preview_assistant(data: ReviewText, request: Request, authorization: Annotated[str | None, Header()] = None):
+    mimi, account = private_review(request, authorization)
+    return mimi.preview(account, data.mensaje)
+
+
+@router.post('/asistente/revision/confirmar', include_in_schema=False)
+def confirm_assistant(data: ConfirmReview, request: Request, authorization: Annotated[str | None, Header()] = None):
+    mimi, account = private_review(request, authorization)
+    return mimi.confirm(request.app, account, data.revision)
 
 
 @router.get("/mapa", tags=["Geografía"], response_model=FeatureCollection)

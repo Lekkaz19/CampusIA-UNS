@@ -1,0 +1,69 @@
+"""Revisión privada por turno. El texto revisado se conserva brevemente en memoria."""
+from secrets import token_urlsafe
+from threading import Lock
+from time import monotonic
+import re
+
+from .lenguaje import normalize
+from .mimi_dialogo import sensitive_request
+
+PUBLIC_PLACES = (
+    'biblioteca central', 'biblioteca', 'biblio', 'episi', 'sistemas', 'informatica',
+    'comedor universitario', 'comedor', 'pool de aulas', 'pool',
+    'laboratorio de redes', 'salon de redes', 'laboratorio', 'plaza central',
+    'puerta 1', 'puerta 2', 'puerta uno', 'puerta dos', 'primera puerta', 'segunda puerta',
+    'puerta primera', 'puerta segunda', 'centro de idiomas', 'enfermeria', 'auditorio',
+)
+GRAMMAR = frozenset("""
+    a acerca al alguna algun aqui aula aulas ambiente ambientes antes ayuda busca buscar
+    calcula caminar caminando camino cerca como con consulta consultar cuanto cuantos cual cuales
+    da de del demora demoro desde destino dime distancia distancias donde el en encuentra
+    entre edificio entrada es esta estan este existe hay hasta hacia hola indica indicame
+    informacion ir la las lejos llegada llegar llego los mapa mas me metros mimi minutos muestra
+    necesito numero oye para parada pasar pasando peatonal pie piso pisos planta plantas
+    poco por porque primero primera proxima proximo punto que queda quedan quiero rapido referencia
+    ruta rutas saber sabes sala salon se sector segunda segundo sitio sobre tarda tardo tercero
+    tercer termina tiempo tiene total trayecto ubi ubica ubicacion universidad usa ver veces voy y zona
+    onta onde puedes decir mencionar orientar orientarme recorrido tramo paso
+    """.split())
+VOCABULARY = GRAMMAR | {word for entity in PUBLIC_PLACES for word in entity.split()}
+
+
+def reviewable(text):
+    if not 8 <= len(text) <= 180 or not re.fullmatch(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ¿?¡!.,\-12]+', text):
+        return None
+    normalized = normalize(text)
+    if sensitive_request(normalized) or any(word not in VOCABULARY for word in normalized.split()):
+        return None
+    # Un número aislado no puede atravesar el filtro, aun cuando aparezca en una consulta válida.
+    without_gates = re.sub(r'\bpuerta [12]\b', '', normalized)
+    if re.search(r'\d', without_gates):
+        return None
+    if not any(re.search(r'\b' + entity + r'\b', normalized) for entity in PUBLIC_PLACES):
+        return None
+    return text.strip()
+
+
+class Reviews:
+    def __init__(self):
+        self.lock = Lock()
+        self.pending = {}
+
+    def preview(self, account, text):
+        with self.lock:
+            now = monotonic()
+            self.pending = {key: item for key, item in self.pending.items()
+                            if item[2] > now and item[0] != account}
+            if len(self.pending) >= 32:
+                return None
+            key = token_urlsafe(24)
+            self.pending[key] = (account, text, now + 120)
+            return key
+
+    def consume(self, account, key):
+        with self.lock:
+            item = self.pending.get(key)
+            if not item or item[0] != account:
+                return None
+            del self.pending[key]
+            return item[1] if item[2] > monotonic() else None

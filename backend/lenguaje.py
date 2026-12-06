@@ -53,7 +53,13 @@ def tokens(value: str) -> tuple[str, ...]:
 
 def query_forms(value: str) -> tuple[tuple[str, ...], ...]:
     original = tokens(value)
-    expanded = " ".join(original)
+    # Recupera abreviaturas registradas con una errata, sin corregir códigos ni nombres ambiguos.
+    words = []
+    for word in original:
+        nearby = {alias for alias in EQUIVALENCES if alias.isalpha() and
+                  len(alias) >= 4 and len(word) >= 4 and token_score(word, alias) == 5}
+        words.append(next(iter(nearby)) if word not in EQUIVALENCES and len(nearby) == 1 else word)
+    expanded = " ".join(words)
     for phrase, target in EQUIVALENCES.items():
         expanded = re.sub(r"(?<!\S)" + phrase + r"(?!\S)", target, expanded)
     return tuple(dict.fromkeys((tokens(expanded), original))) if original else ()
@@ -63,6 +69,10 @@ def query_forms(value: str) -> tuple[tuple[str, ...], ...]:
 def token_score(query: str, word: str) -> int:
     if query == word:
         return 12
+    if query.isalpha() and word.isalpha() and min(len(query), len(word)) >= 4:
+        short, long = sorted((query, word), key=len)
+        if long in (short + 's', short + 'es'):
+            return 10
     if len(query) >= 2 and word.startswith(query):
         return 8
     if len(query) < 4 or len(word) < 4 or abs(len(query) - len(word)) > 2:
