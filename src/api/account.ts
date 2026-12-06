@@ -1,17 +1,11 @@
 import { announceNoticeChange } from './noticeEvents.ts';
-import type { NoticeMap } from '../data/mapNotices.ts';
+import type { Notice, NoticeDraft, NoticeMap } from '../features/notices/types.ts';
+export type { Notice, NoticeCategory, NoticeDraft } from '../features/notices/types.ts';
 import { accountRequest, invalidateLocationCatalog, type Location } from './campus.ts';
 export type AccountRole = 'miembro' | 'empleado' | 'administrador';
 export type Account = { id: string; nombre: string; correo: string; rol: AccountRole; activo: boolean;
   verificado: boolean; preferencias: { mapa_satelital?: boolean } };
 export type Credentials = { token: string; vence: string; perfil: Account };
-export type NoticeCategory = 'evento' | 'mantenimiento' | 'comunicado' | 'importante';
-export type NoticeDraft = { titulo: string; descripcion: string; categoria: NoticeCategory; fid?: number | null;
-  inicio?: string; vence?: string | null; importancia?: number; inicio_al_publicar?: boolean;
-  duracion?: 'hour' | 'end' | 'day' | 'week' | null };
-export type Notice = NoticeDraft & { id: string; autor: string; publicado: string | null;
-  estado: 'borrador' | 'publicado' | 'retirado'; prueba: boolean; creado: string; lugar_nombre?: string | null };
-
 export type ActivityRoute = { origen: number | null; modo?: 'manual' | 'gps'; destino: number; nombre: string | null; origen_nombre: string | null;
   usado: string; distancia_m: number | null; tipo: 'consulta' | 'vista_previa' };
 

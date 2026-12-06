@@ -1,12 +1,11 @@
 import type { GpsMeasurement, GpsRoute, GpsValidation } from '../data/gpsModel';
 import type { SearchGroup } from '../data/campusCategories';
-import { cachedRequest, invalidateCachedRequest } from './requestCache.ts';
+import { cachedRequest, invalidateCachedRequest } from '../shared/services/requestCache.ts';
+import type { LineString, Point } from '../shared/types/geography.ts';
+export type { LineString, Point, Position } from '../shared/types/geography.ts';
 
 const CATALOG_TTL = 5 * 60 * 1000;
 
-export type Position = [longitude: number, latitude: number];
-export type Point = { type: 'Point'; coordinates: Position };
-export type LineString = { type: 'LineString'; coordinates: Position[] };
 export type Category = { id: number; nombre: string };
 export type Location = {
   fid: number;

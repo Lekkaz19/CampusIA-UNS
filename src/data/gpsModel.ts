@@ -1,4 +1,4 @@
-import type { LineString, Point, Position } from '../api/campus';
+import type { LineString, Point, Position } from '../shared/types/geography.ts';
 
 export type GpsMeasurement = { latitud: number; longitud: number; precision_m: number; medido: string };
 export type GpsFix = {
