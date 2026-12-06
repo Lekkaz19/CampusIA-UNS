@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { campusApi } from '../../src/shared/services/campus.ts';
+import { advance, buildTrack, currentNavigationReply, emptyProgress, meters, NAV, navigationMetrics,
+  pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
+
+const { signal } = new AbortController();
+const timestamp = Date.now();
+const sample = (position, index, accuracy = 3, speed = 1.4) =>
+  ({ position, accuracy, speed, timestamp: timestamp + index * 3500 });
+const locations = await campusApi.locations(signal);
+const name = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const find = text => {
+  const item = locations.find(item => name(item.nombre).includes(name(text)));
+  assert.ok(item, text);
+  return item.fid;
+};
+const testRoutes = [
+  [2, 10, 'Puerta 1 → EPISI'],
+  [find('Puerta 2'), find('Biblioteca Central'), 'Puerta 2 → Biblioteca Central'],
+  [find('Plaza Central'), find('Pool de Aulas'), 'Plaza Central → Pool de Aulas'],
+  [find('Comedor Universitario'), 10, 'Comedor Universitario → EPISI'],
+];
+const durations = [];
+let reference;
+for (const [origin, destination, label] of testRoutes) {
+  const route = await campusApi.route(origin, destination, signal);
+  assert.equal(route.estado, 'ok', label);
+  if (origin === 2 && destination === 10) {
+    assert.equal(route.distancia_m, 325.31);
+    assert.equal(route.tramos, 20);
+  }
+  const track = buildTrack(route.geometria.coordinates);
+  if (origin === 2) reference = track;
+  assert.ok(Math.abs(track.total - route.distancia_m) < route.distancia_m * .02, label);
+  const target = pointAt(track, track.total);
+  let result = { progress: emptyProgress() };
+  for (let index = 0; index <= Math.ceil(track.total / 5) + 3; index++) {
+    const position = pointAt(track, index * 5);
+    const start = performance.now();
+    result = advance(track, result.progress, sample(position, index), target);
+    durations.push(performance.now() - start);
+    if (result.status === 'arrived') {
+      assert.ok(meters(position, target) + 3 <= NAV.arrivalM);
+      break;
+    }
+    assert.notEqual(result.status, 'deviated', label);
+  }
+  assert.equal(result.status, 'arrived', label);
+  assert.ok(result.progress.travelled >= track.total - NAV.arrivalM, label);
+  assert.equal(navigationMetrics(track, track.total / 2).percent, 50);
+  assert.equal(navigationMetrics(track, track.total / 2).minutes, Math.ceil(track.total / 156));
+  assert.equal(navigationMetrics(track, track.total).remaining, 0);
+  assert.ok(track.turns.every((turn, index) => !index || turn.at - track.turns[index - 1].at >= NAV.maneuverSpacingM));
+  assert.deepEqual(splitTrack(track, track.total / 2).walked.at(-1), pointAt(track, track.total / 2));
+  console.log(`${label}: ${route.distancia_m} m, ${track.turns.length} giros sugeridos, llegada sintética`);
+}
+
+const target = pointAt(reference, reference.total);
+const origin = pointAt(reference, 0);
+let impreciseArrival = { ...emptyProgress(), at: reference.total };
+for (let i = 0; i < 4; i++) {
+  const outcome = advance(reference, impreciseArrival, sample(target, i, 12, 0), target);
+  assert.notEqual(outcome.status, 'arrived');
+  impreciseArrival = outcome.progress;
+}
+let confirmedArrival = false;
+for (let i = 4; i < 7; i++) {
+  const outcome = advance(reference, impreciseArrival, sample(target, i, 3, 0), target);
+  confirmedArrival = outcome.status === 'arrived';
+  impreciseArrival = outcome.progress;
+}
+assert.ok(confirmedArrival);
+let stationary = emptyProgress();
+for (let i = 0; i < 12; i++) {
+  stationary = advance(reference, stationary, sample(pointAt(reference, i % 3), i, 6, 0), target).progress;
+}
+assert.equal(stationary.travelled, 0);
+assert.equal(stationary.at, 0);
+assert.equal(usableFix(sample(origin, 0, 25), timestamp), false);
+assert.equal(usableFix(sample(origin, 0), timestamp + NAV.maxAgeMs + 1), false);
+assert.equal(advance(reference, stationary, sample(origin, 11), target).status, 'unchanged');
+const jumped = advance(reference, stationary, sample(target, 12), target);
+assert.equal(jumped.status, 'unstable');
+const afterGap = advance(reference, stationary, sample(pointAt(reference, 15), 19), target);
+assert.equal(afterGap.progress.travelled, 0);
+assert.ok(afterGap.progress.at > 10);
+let reversing = emptyProgress();
+for (const [index, at] of [0, 5, 10, 15, 20, 25, 30, 25, 20, 15].entries()) {
+  reversing = advance(reference, reversing, sample(pointAt(reference, at), index), target).progress;
+}
+assert.ok(reversing.at < 25);
+assert.ok(reversing.travelled > 30);
+
+const active = { id: 'ruta-a', owner: 'cuenta-a' };
+assert.equal(currentNavigationReply(active, active, 'cuenta-a', signal), true);
+assert.equal(currentNavigationReply(active, active, 'cuenta-b', signal), false);
+assert.equal(currentNavigationReply({ ...active, id: 'ruta-b' }, active, 'cuenta-a', signal), false);
+assert.equal(currentNavigationReply(active, active, 'cuenta-a', AbortSignal.abort()), false);
+assert.equal(recalculationAvailable(true, undefined, timestamp), false);
+assert.equal(recalculationAvailable(false, timestamp - NAV.retryMs + 1, timestamp), false);
+assert.equal(recalculationAvailable(false, timestamp - NAV.retryMs, timestamp), true);
+
+// Se elige un desvío reproducible en otro camino del grafo, no un punto inventado.
+let diversion;
+for (const location of locations) {
+  if ([2, 10].includes(location.fid)) continue;
+  const alternate = await campusApi.route(2, location.fid, signal);
+  if (!alternate.geometria) continue;
+  const track = buildTrack(alternate.geometria.coordinates);
+  let state = emptyProgress();
+  let detected = 0;
+  for (let index = 0; index * 5 <= track.total; index++) {
+    const fix = sample(pointAt(track, index * 5), index);
+    const result = advance(reference, state, fix, target);
+    state = result.progress;
+    if (result.status === 'checking') detected++;
+    if (result.status !== 'deviated') continue;
+    assert.ok(detected >= 2);
+    const [longitud, latitud] = fix.position;
+    const start = performance.now();
+    const measurement = { longitud, latitud, precision_m: 3, medido: new Date().toISOString() };
+    const reply = await campusApi.coordinateRoute(measurement, 10, signal);
+    if (reply.estado !== 'ok') continue;
+    const rerouted = buildTrack(reply.geometria.coordinates);
+    assert.equal(reply.destino, 10);
+    assert.ok(meters(rerouted.points[0], reply.validacion.conexion.punto.coordinates) < 1);
+    assert.ok(meters(rerouted.points.at(-1), reply.llegada.coordinates) < 1);
+    assert.ok(project(reference, fix.position, 0, 25).nearest.separation >= NAV.deviationM);
+    await assert.rejects(campusApi.coordinateRoute(measurement, 2147483647, signal), { status: 404 });
+    const lowAccuracy = await campusApi.coordinateRoute({ ...measurement, precision_m: 60 }, 10, signal);
+    assert.equal(lowAccuracy.estado, 'origen_no_apto');
+    assert.ok(!('geometria' in lowAccuracy));
+    diversion = { path: location.nombre, duration: performance.now() - start, distance: reply.distancia_red_m };
+    break;
+  }
+  if (diversion) break;
+}
+assert.ok(diversion, 'La red real debe proporcionar un desvío enrutable');
+durations.sort((a, b) => a - b);
+console.log(`Desvío sostenido y recálculo HTTP por ${diversion.path}: ${diversion.distance} m en ${diversion.duration.toFixed(1)} ms`);
+console.log(`Proyección y avance: p95 ${durations[Math.ceil(durations.length * .95) - 1].toFixed(3)} ms, ${durations.length} muestras`);
+console.log('También se verificaron inmovilidad, precisión, caducidad, duplicación, salto, reanudación, retroceso y respuestas obsoletas.');
