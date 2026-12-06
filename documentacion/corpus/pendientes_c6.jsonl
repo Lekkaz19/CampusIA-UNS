@@ -1,0 +1,4 @@
+{"pregunta":"Desde sistemas hasta la puerta dos","esperado":"Identificar EPISI como origen y Puerta 2 como destino. Consultar el catálogo y el grafo antes de ofrecer una ruta."}
+{"pregunta":"Sistemas y segunda puerta","esperado":"Reconocer EPISI y Puerta 2. Si el contexto no define la dirección, preguntar cuál es el punto de partida."}
+{"pregunta":"Dime los salones de EPISI","esperado":"Identificar el edificio asociado a EPISI y consultar el inventario real de ambientes de aula. Indicar qué datos interiores requieren confirmación."}
+{"pregunta":"Dónde está el salón sistemas 1 o S1 de EPISI","esperado":"Buscar la denominación y el código en el inventario real de EPISI. Ofrecer la ficha solo cuando exista una coincidencia verificable o pedir aclaración."}

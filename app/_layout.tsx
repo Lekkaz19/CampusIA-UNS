@@ -1,0 +1,60 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { CampusNotices } from '../src/data/CampusNotices';
+import { GpsProvider } from '../src/data/GpsProvider';
+import { NavigationProvider } from '../src/data/NavigationProvider';
+import { ProximityAlerts } from '../src/data/ProximityAlerts';
+import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/data/session';
+import { colors } from '../src/components/CampusUI';
+
+export default function RootLayout() {
+  return (
+    <CampusSession>
+      <GpsProvider>
+        <NavigationProvider>
+        <CampusNotices>
+        <ProximityAlerts>
+          <StatusBar style="dark" />
+          <SessionStack />
+        </ProximityAlerts>
+        </CampusNotices>
+        </NavigationProvider>
+      </GpsProvider>
+    </CampusSession>
+  );
+}
+
+function SessionStack() {
+  const { authPhase, role } = useCampus();
+  const entered = authPhase === 'guest' || authPhase === 'authenticated';
+  return (
+          <Stack screenOptions={{
+            headerStyle: { backgroundColor: colors.white }, headerTintColor: colors.red,
+            headerTitleStyle: { fontWeight: '800' }, contentStyle: { backgroundColor: colors.background },
+          }}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="access" options={{ title: 'Cuenta' }} />
+            <Stack.Screen name="login/[role]" options={{ title: 'Iniciar sesión' }} />
+            <Stack.Protected guard={entered}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="chat" options={{ title: 'Mimi' }} />
+            <Stack.Screen name="nearby" options={{ title: 'Cerca de mí' }} />
+            <Stack.Screen name="place/[id]" options={{ title: 'Detalle del lugar' }} />
+            <Stack.Screen name="route/[id]" options={{ title: 'Ruta peatonal' }} />
+          <Stack.Screen name="navigation" options={{ title: 'Navegación peatonal' }} />
+            <Stack.Screen name="activity/[section]" options={{ title: 'Actividad' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={authPhase === 'authenticated'}>
+            <Stack.Screen name="password" options={{ title: 'Seguridad' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={authPhase === 'authenticated' && canManagePlaces(role)}>
+            <Stack.Screen name="admin" options={{ title: 'Panel de administración' }} />
+            <Stack.Screen name="admin-module/[section]" options={{ title: 'Administración' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={authPhase === 'authenticated' && canManageNotices(role)}>
+            <Stack.Screen name="manage-notices" options={{ title: 'Gestión de avisos' }} />
+            <Stack.Screen name="notice-editor" options={{ title: 'Editor de avisos' }} />
+            </Stack.Protected>
+          </Stack>
+  );
+}

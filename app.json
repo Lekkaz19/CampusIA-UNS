@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "UNS CampusIA",
+    "slug": "uns-campusia",
+    "scheme": "unscampusia",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-location", {
+        "locationWhenInUsePermission": "CampusIA usa tu ubicación para orientarte y calcular rutas en el Campus I.",
+        "locationAlwaysAndWhenInUsePermission": false,
+        "locationAlwaysPermission": false,
+        "locationFullAccuracyPermission": false,
+        "motionUsagePermission": false,
+        "isAndroidMotionActivityEnabled": false,
+        "isIosBackgroundLocationEnabled": false,
+        "isAndroidBackgroundLocationEnabled": false,
+        "isAndroidForegroundServiceEnabled": false
+      }]
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "pe.edu.uns.campusia",
+      "softwareKeyboardLayoutMode": "resize"
+    }
+  }
+}

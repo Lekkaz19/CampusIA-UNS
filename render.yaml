@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: uns-campusia-validation
+    runtime: python
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: pip install -r backend/requirements-hosted.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log --log-level info
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.14
+      - key: UNS_ENV
+        value: validation
+      - key: UNS_DB_SSLROOTCERT
+        value: /etc/secrets/uns-db.crt
+      - key: UNS_DB_HOST
+        sync: false
+      - key: UNS_DB_PORT
+        sync: false
+      - key: UNS_DB_NAME
+        sync: false
+      - key: UNS_DB_USER
+        sync: false
+      - key: UNS_DB_PASSWORD
+        sync: false
+      - key: UNS_WRITE_HOST
+        sync: false
+      - key: UNS_WRITE_PORT
+        sync: false
+      - key: UNS_WRITE_NAME
+        sync: false
+      - key: UNS_WRITE_USER
+        sync: false
+      - key: UNS_WRITE_PASSWORD
+        sync: false

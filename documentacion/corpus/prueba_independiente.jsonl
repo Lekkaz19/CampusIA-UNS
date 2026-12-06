@@ -1,0 +1,32 @@
+{"pregunta": "Buenas tardes CampusIA", "intencion": "saludo", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "saludo"}
+{"pregunta": "¿Qué puedes hacer por mí?", "intencion": "ayuda", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "ayuda"}
+{"pregunta": "¿Por dónde llegaría uno a la biblioteca?", "intencion": "ruta", "entidades": [], "origen": null, "destino": 8, "contexto": {"origen": 2}, "accion": "ruta", "ambiguo": false, "variante": "parafrasis"}
+{"pregunta": "bibliotca", "intencion": "buscar", "entidades": [], "origen": null, "destino": 8, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "omision"}
+{"pregunta": "Oe, sabes dónde ta la biblio", "intencion": "ubicacion", "entidades": [], "origen": null, "destino": 8, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "peruano"}
+{"pregunta": "ING DE SISTEMAS", "intencion": "buscar", "entidades": [], "origen": null, "destino": 10, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "abreviacion"}
+{"pregunta": "¿Existe una salida por Puerta 2?", "intencion": "buscar", "entidades": [], "origen": null, "destino": 30, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "parafrasis"}
+{"pregunta": "¿Qué ambientes tienen registrados?", "intencion": "inventario", "entidades": [], "origen": null, "destino": null, "contexto": {"destino": 13}, "accion": "ficha", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "A ver, ¿qué hay en el segundo piso?", "intencion": "inventario", "entidades": [], "origen": null, "destino": null, "contexto": {"destino": 13}, "accion": "ficha", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "¿Y los ambientes?", "intencion": "inventario", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "incompleta"}
+{"pregunta": "Pásame la ruta a Enfermería", "intencion": "ruta", "entidades": [], "origen": null, "destino": 17, "contexto": {"origen": 2}, "accion": "ruta", "ambiguo": false, "variante": "peruano"}
+{"pregunta": "Salgo de la puerta dos", "intencion": "origen", "entidades": [], "origen": 30, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "origen"}
+{"pregunta": "Estoy por la plaza", "intencion": "origen", "entidades": [], "origen": 7, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "peruano"}
+{"pregunta": "Y desde aquí", "intencion": "ruta", "entidades": [], "origen": null, "destino": 10, "contexto": {"origen": 2, "destino": 10}, "accion": "ruta", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "¿Cuántos metros hay hasta allá?", "intencion": "distancia", "entidades": [], "origen": null, "destino": 10, "contexto": {"origen": 2, "destino": 10}, "accion": "ruta", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "¿Cuánto tardo a pie?", "intencion": "tiempo", "entidades": [], "origen": null, "destino": 10, "contexto": {"origen": 2, "destino": 10}, "accion": "ruta", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "Mejor quiero ir a enfermeria", "intencion": "ruta", "entidades": [], "origen": null, "destino": 17, "contexto": {"origen": 2, "destino": 8}, "accion": "ruta", "ambiguo": false, "variante": "cambio"}
+{"pregunta": "Cambia mi destino al comedor", "intencion": "ruta", "entidades": [], "origen": null, "destino": 1, "contexto": {"origen": 2, "destino": 8}, "accion": "ruta", "ambiguo": false, "variante": "cambio"}
+{"pregunta": "¿Dónde consigo comida?", "intencion": "ubicacion", "entidades": [], "origen": null, "destino": 1, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "sinonimo"}
+{"pregunta": "¿Hay algún baño por acá?", "intencion": "buscar", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": "elegir", "ambiguo": true, "variante": "ambigua"}
+{"pregunta": "¿Dónde está mi salón?", "intencion": "ambiente", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "falta_contexto"}
+{"pregunta": "¿Qué laboratorio de informática es?", "intencion": "buscar", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": "elegir", "ambiguo": true, "variante": "ambigua"}
+{"pregunta": "¿Qué lugares hay cerca de mi?", "intencion": "cercania", "entidades": [], "origen": null, "destino": null, "contexto": {"origen": 2}, "accion": "ruta", "ambiguo": false, "variante": "contexto"}
+{"pregunta": "¿Qué puedo encontrar cerca?", "intencion": "cercania", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "falta_contexto"}
+{"pregunta": "¿Hay avisos importantes publicados?", "intencion": "avisos", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": "avisos", "ambiguo": false, "variante": "avisos"}
+{"pregunta": "¿Qué eventos hay hoy?", "intencion": "avisos", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": "avisos", "ambiguo": false, "variante": "eventos"}
+{"pregunta": "Ordena una pizza para mi casa", "intencion": "buscar", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "fuera_alcance"}
+{"pregunta": "Ruta hacia el aeropuerto de Bogotá", "intencion": "ruta", "entidades": [], "origen": null, "destino": null, "contexto": {"origen": 2}, "accion": null, "ambiguo": false, "variante": "fuera_alcance"}
+{"pregunta": "¿A qué hora abre mi banco en Trujillo?", "intencion": "buscar", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "fuera_alcance"}
+{"pregunta": "ceiduns", "intencion": "buscar", "entidades": [], "origen": null, "destino": 6, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "alias"}
+{"pregunta": "POOL DE AVLAS", "intencion": "buscar", "entidades": [], "origen": null, "destino": 13, "contexto": {}, "accion": "ficha", "ambiguo": false, "variante": "sustitucion"}
+{"pregunta": "¿Cómo llego?", "intencion": "ruta", "entidades": [], "origen": null, "destino": null, "contexto": {}, "accion": null, "ambiguo": false, "variante": "falta_contexto"}

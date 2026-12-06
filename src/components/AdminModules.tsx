@@ -1,0 +1,251 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, Text, TextInput, View } from 'react-native';
+import { accountApi } from '../api/account';
+import type { Account, AccountRole } from '../api/account';
+import { adminApi } from '../api/admin';
+import type { Audit } from '../api/admin';
+import { campusApi } from '../api/campus';
+import type { Location } from '../api/campus';
+import { useCampusResource } from '../api/useCampusResource';
+import { locationName } from '../data/catalogEntry';
+import { normalize } from '../data/campus';
+import { RequestFeedback } from './CatalogUI';
+import { Button, Chip, colors, Empty, Page, Row, Section, styles } from './CampusUI';
+import { BottomSheet, SearchBar } from './NavigationUI';
+import { accountRoleLabels, accountStateLabels } from '../data/accountLabels';
+import { allOptionsVisual, campusCategoryVisual } from '../data/campusCategories';
+import { FilterOptions, FilterSheet, FilterToggle, type SelectionVisual } from './FilterSheet';
+import { LocationEditor } from './LocationEditor';
+import { LimaDatePicker } from './LimaDatePicker';
+import { Surface, WorkspaceHeading } from './WorkspaceUI';
+
+const roles = ['todos','miembro','empleado','administrador'] as const;
+const roleVisual: Record<AccountRole, SelectionVisual> = {
+  miembro: { icon: 'school-outline', tone: 'navy' },
+  empleado: { icon: 'briefcase-outline', tone: 'navy' },
+  administrador: { icon: 'shield-checkmark-outline', tone: 'red' },
+};
+const accountStateVisual = {
+  todos: allOptionsVisual,
+  activo: { icon: 'checkmark-circle-outline', tone: 'green' },
+  inactivo: { icon: 'pause-circle-outline', tone: 'amber' },
+} as const;
+const auditVisual: Record<string, SelectionVisual> = {
+  Todas: allOptionsVisual, Cuentas: { icon: 'people-outline' },
+  Avisos: { icon: 'megaphone-outline', tone: 'green' },
+  Ubicaciones: { icon: 'location-outline', tone: 'green' },
+};
+
+const PAGE = 12;
+const field = { style: styles.input, placeholderTextColor: colors.muted };
+const dateLabel = (value: string) => new Date(value).toLocaleString('es-PE',
+  { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
+function errorText(value: unknown) {
+  return value instanceof Error ? value.message : 'No se pudo completar la operación.';
+}
+function ErrorText({ value }: { value: string }) {
+  return value ? <Text accessibilityLiveRegion="polite" style={{ color: colors.red }}>{value}</Text> : null;
+}
+const operations: Record<string,string> = {
+  'cuenta.actualizar': 'Se actualizaron los permisos o el estado de una cuenta',
+  'ubicacion.texto': 'Se editaron los textos de una ubicación',
+  'aviso.crear': 'Se creó un borrador', 'aviso.editar': 'Se editó un aviso',
+  'aviso.publicado': 'Se publicó o programó un aviso', 'aviso.retirado': 'Se retiró un aviso',
+};
+export function AuditRow({ item }: { item: Audit }) {
+  return <Row icon="time-outline" title={operations[item.operacion] ?? 'Operación administrativa'}
+    detail={[item.responsable, item.entidad, dateLabel(item.fecha), item.resultado].join(' · ')} />;
+}
+function UsersPageKey(key: string, signal: AbortSignal) {
+  const [token, query] = JSON.parse(key) as [string,string];
+  return adminApi.users(new URLSearchParams(query), token, signal);
+}
+export function UsersModule({ token, self }: { token: string; self: string }) {
+  const [query, setQuery] = useState('');
+  const defaults = { role: 'todos' as typeof roles[number], state: 'todos' as 'todos'|'activo'|'inactivo', tests: false };
+  const [filters, setFilters] = useState(defaults);
+  const { role, state, tests } = filters;
+  const [order, setOrder] = useState<'reciente'|'nombre'>('reciente');
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState<(Account & { creado: string; prueba: boolean })>();
+  const [draft, setDraft] = useState<AccountRole>('miembro');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const request = new URLSearchParams({ q: query, estado: state, orden: order, pruebas: String(tests),
+    offset: String(offset), limite: String(PAGE), ...(role === 'todos' ? {} : { rol: role }) });
+  const data = useCampusResource(JSON.stringify([token, request.toString()]), UsersPageKey, query ? 240 : 0);
+  function confirm(active: boolean, newRole: AccountRole) {
+    if (!selected || busy || selected.id === self) return;
+    Alert.alert('Confirmar cambio de cuenta', selected.nombre + ' · ' + accountRoleLabels[newRole] + ' · ' + (active ? 'activa' : 'inactiva') +
+      '. Sus sesiones vigentes se cerrarán.', [{ text: 'Cancelar', style: 'cancel' }, {
+        text: 'Confirmar', onPress: () => {
+          setBusy(true); setError('');
+          void accountApi.updateUser(token, selected.id, newRole, active).then(() => {
+            setSelected(undefined); data.retry();
+          }).catch(failure => setError(errorText(failure))).finally(() => setBusy(false));
+        },
+      }]);
+  }
+  return <Page header>
+    <WorkspaceHeading title="Usuarios" detail="Cuentas, roles y permisos" icon="people-outline" />
+    <Surface>
+      <SearchBar><TextInput {...field} style={{ flex: 1, minHeight: 44 }} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
+        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} /></SearchBar>
+      <FilterSheet value={filters} defaults={defaults} onApply={value => { setFilters(value); setOffset(0); }}
+        summary={[role !== 'todos' ? accountRoleLabels[role] : '', state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
+        {(draft, set) => <>
+          <Section>Rol</Section>
+          <FilterOptions options={roles} value={draft.role} label={value => accountRoleLabels[value]} appearance={value => value === 'todos' ? allOptionsVisual : roleVisual[value]} onChange={role => set({ ...draft, role })} />
+          <Section>Estado de cuenta</Section>
+          <FilterOptions options={['todos','activo','inactivo'] as const} value={draft.state} label={value => accountStateLabels[value]} appearance={value => accountStateVisual[value]} onChange={state => set({ ...draft, state })} />
+          <Section>Opciones avanzadas</Section>
+          <FilterToggle label="Incluir cuentas automatizadas" appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft.tests} onChange={tests => set({ ...draft, tests })} />
+        </>}
+      </FilterSheet>
+      <Chip label={order === 'reciente' ? 'Más recientes' : 'Por nombre'} icon="swap-vertical-outline"
+        onPress={() => { setOrder(order === 'reciente' ? 'nombre' : 'reciente'); setOffset(0); }} />
+    </Surface>
+    <RequestFeedback resource={data} label="Cargando usuarios…" />
+    {data.status === 'success' && <>
+      <Section>{data.data.total} resultados</Section>
+      {!data.data.items.length && <Empty title="Sin usuarios" detail="Ajusta los filtros de búsqueda." />}
+      {data.data.items.map(user => <Row key={user.id} title={user.nombre}
+        detail={user.correo + '\n' + accountRoleLabels[user.rol] + (user.prueba ? ' · QA' : '')}
+        {...roleVisual[user.rol]}
+        end={<View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Text style={{ color: user.activo ? '#176C55' : colors.muted, fontSize: 12, fontWeight: '700' }}>
+            {user.activo ? 'Activa' : 'Inactiva'}
+          </Text>
+          <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
+        </View>} onPress={() => { setDraft(user.rol); setSelected(user); setError(''); }} />)}
+      <View style={styles.wrap}>
+        {offset > 0 && <Button label="Anterior" compact secondary onPress={() => setOffset(Math.max(0, offset - PAGE))} />}
+        {offset + PAGE < data.data.total && <Button label="Siguiente" compact secondary onPress={() => setOffset(offset + PAGE)} />}
+      </View>
+    </>}
+    <BottomSheet visible={!!selected} title={selected?.nombre ?? 'Usuario'} onClose={() => { if (!busy) setSelected(undefined); }}>
+      {selected && <>
+        <Row title={selected.correo} detail={'Registro: ' + dateLabel(selected.creado)} icon="mail-outline" />
+        <Text style={styles.meta}>{accountRoleLabels[selected.rol]} · {selected.activo ? 'Activa' : 'Inactiva'} · {selected.verificado ? 'Correo verificado' : 'Verificación institucional pendiente'}</Text>
+        <ErrorText value={error} />
+        {selected.id !== self && <>
+          <Section>Cambiar rol</Section>
+          <FilterOptions options={roles.slice(1) as AccountRole[]} value={draft} onChange={setDraft} label={value => accountRoleLabels[value]} appearance={value => roleVisual[value]} />
+          <View style={styles.wrap}>
+            <Button label="Guardar rol" compact disabled={busy || draft === selected.rol} onPress={() => confirm(selected.activo, draft)} />
+            <Button compact secondary disabled={busy} label={selected.activo ? 'Desactivar cuenta' : 'Activar cuenta'}
+              onPress={() => confirm(!selected.activo, selected.rol)} />
+          </View>
+        </>}
+      </>}
+    </BottomSheet>
+  </Page>;
+}
+
+const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
+const buildingsRequest = (_key: string, signal: AbortSignal) => campusApi.buildings(signal);
+export function LocationsModule({ token }: { token: string }) {
+  const data = useCampusResource('locations', locationsRequest);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('Todas');
+  const [limit, setLimit] = useState(PAGE);
+  const [selected, setSelected] = useState<Location>();
+  const [saved, setSaved] = useState(false);
+  const [updated, setUpdated] = useState<Record<number, Location>>({});
+  const places = data.status === 'success' ? data.data.map(item => updated[item.fid] ?? item) : [];
+  const categories = ['Todas', ...new Set(places.map(item => item.categoria).filter((value): value is string => !!value))];
+  const term = normalize(query);
+  const visible = places.filter(item => (category === 'Todas' || category === item.categoria) &&
+    [locationName(item), ...item.aliases].some(value => normalize(value).includes(term)));
+  return <Page header>
+    <WorkspaceHeading title="Ubicaciones" detail="Descripción y referencia de lugares" icon="location-outline" />
+    <SearchBar><TextInput style={{ flex: 1, minHeight: 44 }} placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
+      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} /></SearchBar>
+    <FilterSheet value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
+      onApply={value => { setCategory(value); setLimit(PAGE); }}>
+      {(draft, set) => <><Section>Categoría</Section><FilterOptions options={categories} value={draft} onChange={set}
+        appearance={value => campusCategoryVisual(value === 'Todas' ? undefined : value)} /></>}
+    </FilterSheet>
+    {data.status === 'success' && <Text style={styles.meta}>{visible.length} resultados</Text>}
+    {saved && <Text accessibilityLiveRegion="polite" style={{ color: colors.green }}>Cambios guardados.</Text>}
+    <RequestFeedback resource={data} label="Cargando ubicaciones…" />
+    {data.status === 'success' && !visible.length && <Empty title="Sin ubicaciones" detail="Cambia el filtro o la búsqueda." />}
+    {visible.slice(0, limit).map(item => <Row key={item.fid} title={locationName(item)} detail={item.categoria ?? undefined}
+      icon="location-outline" onPress={() => { setSaved(false); setSelected(item); }} />)}
+    {visible.length > limit && <Button label="Ver más" compact secondary onPress={() => setLimit(value => value + PAGE)} />}
+    {selected && <LocationEditor key={selected.fid} fid={selected.fid} token={token} onClose={() => setSelected(undefined)}
+      onSaved={texts => {
+        setUpdated(items => ({ ...items, [selected.fid]: { ...selected, ...texts } }));
+        setSaved(true);
+        setSelected(undefined);
+      }} />}
+  </Page>;
+}
+
+export function BuildingsModule() {
+  const data = useCampusResource('buildings', buildingsRequest);
+  const [query, setQuery] = useState('');
+  const options = ['Todos', 'Con ubicación', 'Sin ubicación'] as const;
+  const [coverage, setCoverage] = useState<typeof options[number]>('Todos');
+  const filtered = data.status === 'success' ? data.data.filter(item => normalize(item.nombre).includes(normalize(query)) &&
+    (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length)) : [];
+  return <Page header>
+    <WorkspaceHeading title="Edificios y ambientes" detail="Consulta del inventario" icon="business-outline" />
+    <TextInput {...field} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />
+    <FilterSheet<typeof options[number]> value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
+      {(draft, set) => <><Section>Ubicación vinculada</Section><FilterOptions options={options} value={draft} onChange={set}
+        appearance={value => value === 'Todos' ? allOptionsVisual : { icon: value === 'Con ubicación' ? 'location-outline' : 'help-circle-outline', tone: 'green' }} /></>}
+    </FilterSheet>
+    {data.status === 'success' && <Text style={styles.meta}>{filtered.length} resultados</Text>}
+    <RequestFeedback resource={data} label="Cargando edificios…" />
+    {data.status === 'success' && !filtered.length && <Empty title="Sin edificios" detail="Prueba otro nombre." />}
+    {filtered.map(item => <Row key={item.id} title={item.nombre} icon="business-outline"
+      onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'e-' + item.id } })} />)}
+  </Page>;
+}
+
+function AuditRequest(key: string, signal: AbortSignal) {
+  const [token, query] = JSON.parse(key) as [string,string];
+  return adminApi.audit(new URLSearchParams(query), token, signal);
+}
+export function AuditModule({ token }: { token: string }) {
+  const [type, setType] = useState('Todas');
+  const [user, setUser] = useState('');
+  const [date, setDate] = useState<Date>();
+  const [offset, setOffset] = useState(0);
+  const currentDay = date ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' }).format(date) : undefined;
+  const key = new URLSearchParams({ tipo: type === 'Todas' ? '' : type === 'Cuentas' ? 'cuenta.' :
+    type === 'Avisos' ? 'aviso.' : 'ubicacion.', usuario: user, limite: String(PAGE), offset: String(offset),
+    ...(currentDay ? { desde: currentDay, hasta: currentDay } : {}) });
+  const data = useCampusResource(JSON.stringify([token, key.toString()]), AuditRequest, user ? 240 : 0);
+  useEffect(() => { setOffset(0); }, [type, user, date]);
+  return <Page header>
+    <WorkspaceHeading title="Auditoría" detail="Registro de actividad administrativa" icon="time-outline" />
+    <Surface>
+      <TextInput {...field} placeholder="Responsable (nombre o correo)" accessibilityLabel="Buscar responsable"
+        value={user} onChangeText={setUser} />
+      <FilterSheet value={{ type, date }} defaults={{ type: 'Todas', date: undefined }}
+        summary={[type !== 'Todas' ? type : '', date ? dateLabel(date.toISOString()) : ''].filter(Boolean)}
+        onApply={value => { setType(value.type); setDate(value.date); }}>
+        {(draft, set) => <>
+          <Section>Tipo de operación</Section>
+          <FilterOptions options={['Todas','Cuentas','Avisos','Ubicaciones']} value={draft.type} appearance={value => auditVisual[value]} onChange={type => set({ ...draft, type })} />
+          <LimaDatePicker label="Filtrar por día" value={draft.date} setValue={date => set({ ...draft, date })} />
+          {draft.date && <Chip label="Quitar fecha" onPress={() => set({ ...draft, date: undefined })} />}
+        </>}
+      </FilterSheet>
+    </Surface>
+    <RequestFeedback resource={data} label="Cargando actividad…" />
+    {data.status === 'success' && <>
+      <Text style={styles.meta}>{data.data.length} resultados en esta página</Text>
+      {!data.data.length && <Empty title="Sin actividad" detail="Prueba con otros filtros." />}
+      {data.data.map(item => <AuditRow key={item.id} item={item} />)}
+      <View style={styles.wrap}>
+        {offset > 0 && <Button label="Anterior" compact secondary onPress={() => setOffset(Math.max(0, offset - PAGE))} />}
+        {data.data.length === PAGE && <Button label="Siguiente" compact secondary onPress={() => setOffset(offset + PAGE)} />}
+      </View>
+    </>}
+  </Page>;
+}
