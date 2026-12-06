@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { createAuthSession } from '../src/data/authSession.ts';
-import { accountRequest, bindPrivateSession } from '../src/api/campus.ts';
+import { createAuthSession } from '../src/features/auth/authSession.ts';
+import { accountRequest, bindPrivateSession } from '../src/shared/services/campus.ts';
 
 const first = 'a'.repeat(43);
 const next = 'b'.repeat(43);

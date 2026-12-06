@@ -1,21 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Text, TextInput } from 'react-native';
-import type { ActivityRoute, NavigationHistory } from '../../src/api/account';
-import { campusApi } from '../../src/api/campus';
-import { useCampusResource } from '../../src/api/useCampusResource';
-import { ActivityFeedback } from '../../src/components/ActivityFeedback';
-import { placeHref } from '../../src/components/CampusCards';
-import { Button, colors, Empty, Page, Row, Section, styles } from '../../src/components/CampusUI';
-import { RequestFeedback } from '../../src/components/CatalogUI';
-import { FilterOptions, FilterSheet } from '../../src/components/FilterSheet';
-import { BottomSheet, SearchBar } from '../../src/components/NavigationUI';
-import { TextAction } from '../../src/components/WorkspaceUI';
-import { normalize } from '../../src/data/campus';
-import { allOptionsVisual } from '../../src/data/campusCategories';
-import { buildingIds, entryAppearance, locationId, locationName, type CatalogEntry } from '../../src/data/catalogEntry';
-import { limaLabel } from '../../src/data/limaTime';
-import { resolveEntry, useCampus } from '../../src/data/session';
+import type { ActivityRoute, NavigationHistory } from '../../src/shared/services/account';
+import { campusApi } from '../../src/shared/services/campus';
+import { useCampusResource } from '../../src/shared/hooks/useCampusResource';
+import { ActivityFeedback } from '../../src/features/profile/ActivityFeedback';
+import { placeHref } from '../../src/shared/components/CampusCards';
+import { Button, colors, Empty, Page, Row, Section, styles } from '../../src/shared/components/CampusUI';
+import { RequestFeedback } from '../../src/features/catalog/CatalogUI';
+import { FilterOptions, FilterSheet } from '../../src/features/catalog/FilterSheet';
+import { BottomSheet, SearchBar } from '../../src/features/navigation/NavigationUI';
+import { TextAction } from '../../src/shared/components/WorkspaceUI';
+import { normalize } from '../../src/features/catalog/campus';
+import { allOptionsVisual } from '../../src/features/catalog/campusCategories';
+import { buildingIds, entryAppearance, locationId, locationName, type CatalogEntry } from '../../src/features/catalog/catalogEntry';
+import { limaLabel } from '../../src/shared/utils/limaTime';
+import { resolveEntry, useCampus } from '../../src/features/auth/session';
 
 const navigationLabels = { iniciada:'Navegación iniciada', llegada_aproximada:'Navegación completada · Llegada aproximada',
   finalizada:'Finalizada manualmente', cancelada:'Navegación cancelada' } as const;

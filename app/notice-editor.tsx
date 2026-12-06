@@ -1,22 +1,22 @@
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import { accountApi, type Notice, type NoticeCategory, type NoticeDraft } from '../src/api/account';
-import { adminApi } from '../src/api/admin';
-import { campusApi } from '../src/api/campus';
-import { useCampusResource } from '../src/api/useCampusResource';
-import { RequestFeedback } from '../src/components/CatalogUI';
-import { Button, colors, Empty, Page, Row, styles } from '../src/components/CampusUI';
-import { LimaDatePicker } from '../src/components/LimaDatePicker';
-import { SelectionOption, type SelectionVisual } from '../src/components/FilterSheet';
-import { BottomSheet } from '../src/components/NavigationUI';
-import { NoticePreviewSheet } from '../src/components/NoticePreviewSheet';
-import { OriginPicker } from '../src/components/OriginPicker';
-import { FieldLabel, TextAction, WorkspaceHeading } from '../src/components/WorkspaceUI';
-import { limaExpiry, limaLabel } from '../src/data/limaTime';
-import { locationName } from '../src/data/catalogEntry';
-import { noticeCategories, noticeLabels, noticeVisual } from '../src/data/noticePresentation';
-import { canManageNotices, useCampus } from '../src/data/session';
+import { accountApi, type Notice, type NoticeCategory, type NoticeDraft } from '../src/shared/services/account';
+import { adminApi } from '../src/features/admin/admin';
+import { campusApi } from '../src/shared/services/campus';
+import { useCampusResource } from '../src/shared/hooks/useCampusResource';
+import { RequestFeedback } from '../src/features/catalog/CatalogUI';
+import { Button, colors, Empty, Page, Row, styles } from '../src/shared/components/CampusUI';
+import { LimaDatePicker } from '../src/shared/components/LimaDatePicker';
+import { SelectionOption, type SelectionVisual } from '../src/features/catalog/FilterSheet';
+import { BottomSheet } from '../src/features/navigation/NavigationUI';
+import { NoticePreviewSheet } from '../src/features/notices/NoticePreviewSheet';
+import { OriginPicker } from '../src/features/navigation/OriginPicker';
+import { FieldLabel, TextAction, WorkspaceHeading } from '../src/shared/components/WorkspaceUI';
+import { limaExpiry, limaLabel } from '../src/shared/utils/limaTime';
+import { locationName } from '../src/features/catalog/catalogEntry';
+import { noticeCategories, noticeLabels, noticeVisual } from '../src/features/notices/noticePresentation';
+import { canManageNotices, useCampus } from '../src/features/auth/session';
 
 const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
 const detail = (key: string, signal: AbortSignal) => {

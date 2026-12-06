@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { floorInventory } from '../src/data/roomInventory.ts';
-import { roomVisual } from '../src/data/campusCategories.ts';
+import { floorInventory } from '../src/features/catalog/roomInventory.ts';
+import { roomVisual } from '../src/features/catalog/campusCategories.ts';
 import { cachedRequest, invalidateCachedRequest } from '../src/api/requestCache.ts';
 
 const room = { id: 1, piso: 2, nombre: 'Laboratorio con un nombre extenso de referencia' };

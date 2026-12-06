@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { allOptionsVisual, campusCategoryVisual, campusIcon, categoryGroups, searchGroupVisual } from '../src/data/campusCategories.ts';
-import { noticeCategoryOption, noticeStateOption, noticeVisual } from '../src/data/noticePresentation.ts';
+import { allOptionsVisual, campusCategoryVisual, campusIcon, categoryGroups, searchGroupVisual } from '../src/features/catalog/campusCategories.ts';
+import { noticeCategoryOption, noticeStateOption, noticeVisual } from '../src/features/notices/noticePresentation.ts';
 
 const categories = ['Académico', 'Administrativo', 'Servicio', 'Sanitario', 'Deportivo', 'Cultural', 'Acceso', 'Religioso', 'Espacio común'];
 for (const name of categories) {

@@ -4,8 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../src/components/CampusUI';
-import { useCampus } from '../src/data/session';
+import { colors } from '../src/shared/components/CampusUI';
+import { useCampus } from '../src/features/auth/session';
 
 export default function Welcome() {
   const { authPhase } = useCampus();

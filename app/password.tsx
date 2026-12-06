@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { Button, Chip, colors, Empty, Page, styles } from '../src/components/CampusUI';
-import { useCampus } from '../src/data/session';
+import { Button, Chip, colors, Empty, Page, styles } from '../src/shared/components/CampusUI';
+import { useCampus } from '../src/features/auth/session';
 
 export default function PasswordScreen() {
   const { account, changePassword } = useCampus();

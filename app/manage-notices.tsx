@@ -1,18 +1,18 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
-import { accountApi } from '../src/api/account';
-import { adminApi, type ManagedNotice } from '../src/api/admin';
-import { useCampusResource } from '../src/api/useCampusResource';
-import { RequestFeedback } from '../src/components/CatalogUI';
-import { Button, colors, Empty, Page, Section, styles } from '../src/components/CampusUI';
-import { FilterOptions, FilterSheet } from '../src/components/FilterSheet';
-import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from '../src/components/NoticeCard';
-import { Surface, WorkspaceHeading } from '../src/components/WorkspaceUI';
-import { BottomSheet, SearchBar } from '../src/components/NavigationUI';
-import { limaLabel } from '../src/data/limaTime';
-import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from '../src/data/noticePresentation';
-import { canManageNotices, useCampus } from '../src/data/session';
+import { accountApi } from '../src/shared/services/account';
+import { adminApi, type ManagedNotice } from '../src/features/admin/admin';
+import { useCampusResource } from '../src/shared/hooks/useCampusResource';
+import { RequestFeedback } from '../src/features/catalog/CatalogUI';
+import { Button, colors, Empty, Page, Section, styles } from '../src/shared/components/CampusUI';
+import { FilterOptions, FilterSheet } from '../src/features/catalog/FilterSheet';
+import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from '../src/features/notices/NoticeCard';
+import { Surface, WorkspaceHeading } from '../src/shared/components/WorkspaceUI';
+import { BottomSheet, SearchBar } from '../src/features/navigation/NavigationUI';
+import { limaLabel } from '../src/shared/utils/limaTime';
+import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from '../src/features/notices/noticePresentation';
+import { canManageNotices, useCampus } from '../src/features/auth/session';
 
 const managed = (key: string, signal: AbortSignal) => {
   const [token, q, categoria, estado, offset] = JSON.parse(key) as string[];

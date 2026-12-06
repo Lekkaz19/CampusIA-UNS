@@ -4,19 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ComponentRef } from 'react';
 import type { ScrollViewInstance } from 'react-native';
-import { KeyboardViewport } from '../src/components/KeyboardViewport';
+import { KeyboardViewport } from '../src/shared/components/KeyboardViewport';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { normalize } from '../src/data/campus';
-import { assistantValidationCase, campusApi } from '../src/api/campus';
-import type { AssistantAction, AssistantContext } from '../src/api/campus';
-import { placeHref } from '../src/components/CampusCards';
-import { MimiAvatar } from '../src/components/MimiAvatar';
+import { normalize } from '../src/features/catalog/campus';
+import { assistantValidationCase, campusApi } from '../src/shared/services/campus';
+import type { AssistantAction, AssistantContext } from '../src/shared/services/campus';
+import { placeHref } from '../src/shared/components/CampusCards';
+import { MimiAvatar } from '../src/features/mimi/MimiAvatar';
 import type { ImageSourcePropType } from 'react-native';
-import { Chip, styles as ui, colors } from '../src/components/CampusUI';
-import { buildingIds, locationId } from '../src/data/catalogEntry';
-import { useGps, useGpsWhileFocused } from '../src/data/GpsProvider';
-import { GPS } from '../src/data/gpsModel';
-import { useCampus } from '../src/data/session';
+import { Chip, styles as ui, colors } from '../src/shared/components/CampusUI';
+import { buildingIds, locationId } from '../src/features/catalog/catalogEntry';
+import { useGps, useGpsWhileFocused } from '../src/features/navigation/GpsProvider';
+import { GPS } from '../src/features/navigation/gpsModel';
+import { useCampus } from '../src/features/auth/session';
 
 const avatarSource: ImageSourcePropType | undefined = undefined;
 const suggestions = ['¿Dónde está EPISI?', '¿Cómo llego al Pool de Aulas?', '¿Dónde puedo almorzar?', '¿Dónde hay baños?'];
@@ -125,7 +125,7 @@ function Conversation() {
     }
   }
 
-  function recordValidationLayout(id: number, timing: NonNullable<import('../src/api/campus').AssistantReply['prueba']>) {
+  function recordValidationLayout(id: number, timing: NonNullable<import('../src/shared/services/campus').AssistantReply['prueba']>) {
     const started = validationStarted.current;
     if (started?.id !== id) return;
     validationStarted.current = undefined;

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { campusApi } from '../src/api/campus.ts';
-import { canPresent, observePresence, proximityLimits } from '../src/data/proximityModel.ts';
-import { quality } from '../src/data/gpsModel.ts';
-import { canStartNavigation } from '../src/data/navigationModel.ts';
+import { campusApi } from '../src/shared/services/campus.ts';
+import { canPresent, observePresence, proximityLimits } from '../src/features/notices/proximityModel.ts';
+import { quality } from '../src/features/navigation/gpsModel.ts';
+import { canStartNavigation } from '../src/features/navigation/navigationModel.ts';
 
 const signal = new AbortController().signal;
 let previous;

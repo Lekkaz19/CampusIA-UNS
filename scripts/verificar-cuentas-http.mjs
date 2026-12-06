@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { accountApi } from '../src/api/account.ts';
-import { accountRequest, campusApi } from '../src/api/campus.ts';
-import { buildingIds, locationId } from '../src/data/catalogEntry.ts';
+import { accountApi } from '../src/shared/services/account.ts';
+import { accountRequest, campusApi } from '../src/shared/services/campus.ts';
+import { buildingIds, locationId } from '../src/features/catalog/catalogEntry.ts';
 
 const accounts = (await readFile(process.env.CAMPUSIA_TEST_ACCOUNTS_FILE ?? 'credentials/campusia-dev.txt', 'utf8')).trim().split(/\r?\n/)
   .map(line => line.split('\t'));

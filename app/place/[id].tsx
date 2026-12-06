@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Empty, Page } from '../../src/components/CampusUI';
-import { GeographicPlace } from '../../src/components/GeographicPlace';
-import { buildingIds, locationId } from '../../src/data/catalogEntry';
+import { Empty, Page } from '../../src/shared/components/CampusUI';
+import { GeographicPlace } from '../../src/features/catalog/GeographicPlace';
+import { buildingIds, locationId } from '../../src/features/catalog/catalogEntry';
 
 export default function PlaceDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();

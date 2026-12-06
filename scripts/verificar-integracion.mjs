@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { campusApi, CampusApiError } from '../src/api/campus.ts';
-import { buildingIds, floorLabel, locationEntry, locationId, roomEntry, searchEntry } from '../src/data/catalogEntry.ts';
+import { campusApi, CampusApiError } from '../src/shared/services/campus.ts';
+import { buildingIds, floorLabel, locationEntry, locationId, roomEntry, searchEntry } from '../src/features/catalog/catalogEntry.ts';
 
-import { clusterLocations, filterMapLocations } from '../src/data/markerClusters.ts';
+import { clusterLocations, filterMapLocations } from '../src/features/map/markerClusters.ts';
 
 const { signal } = new AbortController();
 const nativeFetch = globalThis.fetch;

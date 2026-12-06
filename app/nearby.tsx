@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Page } from '../src/components/CampusUI';
-import { NearbyExplorer } from '../src/components/NearbyExplorer';
+import { Page } from '../src/shared/components/CampusUI';
+import { NearbyExplorer } from '../src/features/catalog/NearbyExplorer';
 
 export default function NearbyScreen() {
   const { referencia, avisos, aviso } = useLocalSearchParams<{ referencia?: string; avisos?: string; aviso?: string }>();

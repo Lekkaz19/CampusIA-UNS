@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { accountApi } from '../../src/api/account';
-import { useNoticeResource } from '../../src/data/CampusNotices';
-import { NoticeDetails } from '../../src/components/NoticeDetails';
-import { RequestFeedback } from '../../src/components/CatalogUI';
-import { Chip, Empty, Page, Section, styles } from '../../src/components/CampusUI';
-import { noticeCategoryOption } from '../../src/data/noticePresentation';
-import { FilterOptions, FilterSheet } from '../../src/components/FilterSheet';
-import { NoticeCard, NoticeTestLabel } from '../../src/components/NoticeCard';
-import { NearbyExplorer } from '../../src/components/NearbyExplorer';
+import { accountApi } from '../../src/shared/services/account';
+import { useNoticeResource } from '../../src/features/notices/CampusNotices';
+import { NoticeDetails } from '../../src/features/notices/NoticeDetails';
+import { RequestFeedback } from '../../src/features/catalog/CatalogUI';
+import { Chip, Empty, Page, Section, styles } from '../../src/shared/components/CampusUI';
+import { noticeCategoryOption } from '../../src/features/notices/noticePresentation';
+import { FilterOptions, FilterSheet } from '../../src/features/catalog/FilterSheet';
+import { NoticeCard, NoticeTestLabel } from '../../src/features/notices/NoticeCard';
+import { NearbyExplorer } from '../../src/features/catalog/NearbyExplorer';
 
 const filters = ['todos', 'evento', 'mantenimiento', 'comunicado', 'importante'] as const;
 const labels = { todos: 'Todos', evento: 'Evento', mantenimiento: 'Mantenimiento', comunicado: 'Comunicado', importante: 'Importante' };

@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef } from 'react';
-import { adminApi } from '../src/api/admin';
-import { useCampusResource } from '../src/api/useCampusResource';
-import { RequestFeedback } from '../src/components/CatalogUI';
+import { adminApi } from '../src/features/admin/admin';
+import { useCampusResource } from '../src/shared/hooks/useCampusResource';
+import { RequestFeedback } from '../src/features/catalog/CatalogUI';
 import { Text, View } from 'react-native';
-import { ModuleCard, Surface, WorkspaceHeading, workspace } from '../src/components/WorkspaceUI';
-import { colors, Empty, Page, Section, styles } from '../src/components/CampusUI';
-import { AuditRow } from '../src/components/AdminModules';
-import { useCampus } from '../src/data/session';
+import { ModuleCard, Surface, WorkspaceHeading, workspace } from '../src/shared/components/WorkspaceUI';
+import { colors, Empty, Page, Section, styles } from '../src/shared/components/CampusUI';
+import { AuditRow } from '../src/features/admin/AdminModules';
+import { useCampus } from '../src/features/auth/session';
 
 export default function Admin() {
   const { token, account } = useCampus();

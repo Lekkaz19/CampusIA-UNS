@@ -1,11 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { CampusNotices } from '../src/data/CampusNotices';
-import { GpsProvider } from '../src/data/GpsProvider';
-import { NavigationProvider } from '../src/data/NavigationProvider';
-import { ProximityAlerts } from '../src/data/ProximityAlerts';
-import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/data/session';
-import { colors } from '../src/components/CampusUI';
+import { CampusNotices } from '../src/features/notices/CampusNotices';
+import { GpsProvider } from '../src/features/navigation/GpsProvider';
+import { NavigationProvider } from '../src/features/navigation/NavigationProvider';
+import { ProximityAlerts } from '../src/features/notices/ProximityAlerts';
+import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/features/auth/session';
+import { colors } from '../src/shared/components/CampusUI';
 
 export default function RootLayout() {
   return (

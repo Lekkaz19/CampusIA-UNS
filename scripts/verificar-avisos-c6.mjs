@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { groupNoticeBadge, noticeRefreshDelay } from '../src/data/mapNotices.ts';
-import { filterMapLocations } from '../src/data/markerClusters.ts';
+import { groupNoticeBadge, noticeRefreshDelay } from '../src/features/notices/mapNotices.ts';
+import { filterMapLocations } from '../src/features/map/markerClusters.ts';
 
 const points = [{ fid: 7, categoria_id: 2 }, { fid: 9, categoria_id: 3 }, { fid: 13, categoria_id: 2 }];
 const summaries = { '7': { total: 2, alta: false }, '9': { total: 1, alta: true } };

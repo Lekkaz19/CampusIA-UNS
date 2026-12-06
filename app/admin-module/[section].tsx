@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { AuditModule, BuildingsModule, LocationsModule, UsersModule } from '../../src/components/AdminModules';
-import { Empty, Page } from '../../src/components/CampusUI';
-import { useCampus } from '../../src/data/session';
+import { AuditModule, BuildingsModule, LocationsModule, UsersModule } from '../../src/features/admin/AdminModules';
+import { Empty, Page } from '../../src/shared/components/CampusUI';
+import { useCampus } from '../../src/features/auth/session';
 
 export default function AdminModule() {
   const { section } = useLocalSearchParams<{section: string}>();

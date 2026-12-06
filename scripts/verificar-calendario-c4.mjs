@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { limaExpiry, limaInstant, limaParts } from '../src/data/limaTime.ts';
+import { limaExpiry, limaInstant, limaParts } from '../src/shared/utils/limaTime.ts';
 
 const start = limaInstant(2026, 11, 31, 23, 30);
 assert.equal(start.toISOString(), '2027-01-01T04:30:00.000Z');

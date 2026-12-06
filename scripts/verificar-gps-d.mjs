@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { initialManualOrigin, permissionStage, quality, separation, toMeasurement, GPS } from '../src/data/gpsModel.ts';
+import { initialManualOrigin, permissionStage, quality, separation, toMeasurement, GPS } from '../src/features/navigation/gpsModel.ts';
 
 assert.equal(permissionStage('undetermined', false, true), 'unknown');
 assert.equal(permissionStage('denied', false, true), 'denied');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { campusApi } from '../src/api/campus.ts';
+import { campusApi } from '../src/shared/services/campus.ts';
 import { advance, buildTrack, currentNavigationReply, emptyProgress, meters, NAV, navigationMetrics,
-  pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../src/data/navigationModel.ts';
+  pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../src/features/navigation/navigationModel.ts';
 
 const { signal } = new AbortController();
 const timestamp = Date.now();

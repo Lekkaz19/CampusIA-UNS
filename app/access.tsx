@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, colors, Page, styles } from '../src/components/CampusUI';
-import { FieldLabel, Surface, TextAction } from '../src/components/WorkspaceUI';
-import { useCampus } from '../src/data/session';
-import { accountApi } from '../src/api/account';
-import { apiBase, CampusApiError } from '../src/api/campus';
-import { useCampusResource } from '../src/api/useCampusResource';
+import { Button, colors, Page, styles } from '../src/shared/components/CampusUI';
+import { FieldLabel, Surface, TextAction } from '../src/shared/components/WorkspaceUI';
+import { useCampus } from '../src/features/auth/session';
+import { accountApi } from '../src/shared/services/account';
+import { apiBase, CampusApiError } from '../src/shared/services/campus';
+import { useCampusResource } from '../src/shared/hooks/useCampusResource';
 
 async function loadCapabilities(_: string, signal: AbortSignal) {
   try {

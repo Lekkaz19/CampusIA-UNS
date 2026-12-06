@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Tabs } from 'expo-router';
-import type { IconName } from '../../src/components/CampusUI';
-import { colors } from '../../src/components/CampusUI';
+import type { IconName } from '../../src/shared/components/CampusUI';
+import { colors } from '../../src/shared/components/CampusUI';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Mapa', icon: 'map-outline' },

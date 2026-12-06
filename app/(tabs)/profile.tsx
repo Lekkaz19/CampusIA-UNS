@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
-import { ActivityFeedback } from '../../src/components/ActivityFeedback';
-import { Button, Chip, colors, Page, Row, Section, styles } from '../../src/components/CampusUI';
-import { useProximityPreferences } from '../../src/data/ProximityAlerts';
-import { BottomSheet } from '../../src/components/NavigationUI';
-import { ModuleCard, WorkspaceHeading, workspace } from '../../src/components/WorkspaceUI';
-import { useCampus } from '../../src/data/session';
+import { ActivityFeedback } from '../../src/features/profile/ActivityFeedback';
+import { Button, Chip, colors, Page, Row, Section, styles } from '../../src/shared/components/CampusUI';
+import { useProximityPreferences } from '../../src/features/notices/ProximityAlerts';
+import { BottomSheet } from '../../src/features/navigation/NavigationUI';
+import { ModuleCard, WorkspaceHeading, workspace } from '../../src/shared/components/WorkspaceUI';
+import { useCampus } from '../../src/features/auth/session';
 
 const alertOptions = [['high','Importancia alta'],['event','Eventos'],
   ['maintenance','Mantenimiento'],['statement','Comunicados']] as const;

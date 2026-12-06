@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { campusApi } from '../src/api/campus.ts';
-import { distinctCatalogResults, linkedSearchLocations } from '../src/data/mapSearch.ts';
-import { compatibleCategory, proximityCount } from '../src/data/nearbyFilters.ts';
+import { campusApi } from '../src/shared/services/campus.ts';
+import { distinctCatalogResults, linkedSearchLocations } from '../src/features/map/mapSearch.ts';
+import { compatibleCategory, proximityCount } from '../src/features/catalog/nearbyFilters.ts';
 
 const signal = new AbortController().signal;
 const catalog = await campusApi.locations(signal);

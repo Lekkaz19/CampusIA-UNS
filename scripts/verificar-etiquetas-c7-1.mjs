@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { accountRoleLabels, accountStateLabels } from '../src/data/accountLabels.ts';
+import { accountRoleLabels, accountStateLabels } from '../src/features/auth/accountLabels.ts';
 
 assert.deepEqual(accountRoleLabels, {
   todos: 'Todos', miembro: 'Miembro', empleado: 'Empleado', administrador: 'Administrador',
