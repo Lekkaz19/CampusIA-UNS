@@ -4,15 +4,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardViewport } from './KeyboardViewport';
 
-export const colors = { red:'#B3132B', darkRed:'#8A0F21', navy:'#183B63', green:'#21856A', background:'#F5F6F9', white:'#FFFFFF', text:'#1B2733', muted:'#657386', border:'#E3E7EE' };
+import { colors, tones } from '../theme/palette';
+export { colors, tones } from '../theme/palette';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
-export const tones = {
-  red: [colors.red, '#FBE9EC'],
-  green: [colors.green, '#E0F2EC'],
-  navy: [colors.navy, '#E4ECF5'],
-  amber: ['#9A5C0A', '#FCF0DC'],
-} as const;
+
 type Tone = keyof typeof tones;
 
 export function Page({ title, subtitle, children, header = false, scrollEnabled = true, keyboardAware = true }: PropsWithChildren<{
