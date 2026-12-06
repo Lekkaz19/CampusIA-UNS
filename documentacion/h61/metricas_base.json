@@ -1,0 +1,102 @@
+{
+  "referencia_desplegada": "07b982ed6f7c73d94920a14838d9ebdac5067e23",
+  "revision_local": "03b4566a986bd7d180248b46be9b4645f4bb85eb",
+  "archivos_versionados": 619,
+  "versionados_en_referencia": 615,
+  "directorios_versionados_sin_raiz": 19,
+  "directorios_locales_excluidos": 6188,
+  "por_area_incluye_local_no_ignorado": {
+    "(raíz)": 9,
+    "app": 21,
+    "assets": 429,
+    "backend": 54,
+    "documentacion": 22,
+    "scripts": 32,
+    "src": 53
+  },
+  "codigo": {
+    "TSX": {
+      "archivos": 47,
+      "lineas_fisicas": 5390,
+      "bytes": 319651
+    },
+    "Python": {
+      "archivos": 54,
+      "lineas_fisicas": 6774,
+      "bytes": 332825
+    },
+    "PowerShell": {
+      "archivos": 5,
+      "lineas_fisicas": 193,
+      "bytes": 10086
+    },
+    "SQL": {
+      "archivos": 10,
+      "lineas_fisicas": 208,
+      "bytes": 11133
+    },
+    "JavaScript": {
+      "archivos": 12,
+      "lineas_fisicas": 668,
+      "bytes": 37733
+    },
+    "TypeScript": {
+      "archivos": 27,
+      "lineas_fisicas": 1541,
+      "bytes": 82475
+    }
+  },
+  "recursos_assets": {
+    "archivos": 429,
+    "bytes": 1788328
+  },
+  "codigo_total": {
+    "archivos": 155,
+    "lineas_fisicas": 14774,
+    "bytes": 793903
+  },
+  "componentes_tsx_funciones_nombradas": 86,
+  "archivos_src_components": 23,
+  "pantallas_expo_sin_layout": 19,
+  "listado_pantallas": [
+    "app/(tabs)/assistant.tsx",
+    "app/(tabs)/index.tsx",
+    "app/(tabs)/notices.tsx",
+    "app/(tabs)/profile.tsx",
+    "app/(tabs)/search.tsx",
+    "app/access.tsx",
+    "app/activity/[section].tsx",
+    "app/admin-module/[section].tsx",
+    "app/admin.tsx",
+    "app/chat.tsx",
+    "app/index.tsx",
+    "app/login/[role].tsx",
+    "app/manage-notices.tsx",
+    "app/navigation.tsx",
+    "app/nearby.tsx",
+    "app/notice-editor.tsx",
+    "app/password.tsx",
+    "app/place/[id].tsx",
+    "app/route/[id].tsx"
+  ],
+  "modulos_python_backend_sin_tests": 25,
+  "endpoints_http_backend": 54,
+  "endpoints_http_herramientas": 3,
+  "dependencias_npm_directas": 16,
+  "dependencias_npm_dev": 2,
+  "dependencias_python_directas": 4,
+  "pruebas_pytest_colectadas": 126,
+  "pruebas_en_archivos_versionados": 123,
+  "modelos_locales": {
+    "archivos": 1,
+    "bytes": 491400032
+  },
+  "generados_dist": {
+    "archivos": 15583,
+    "bytes": 1046099105
+  },
+  "duplicados_binarios_assets": {
+    "grupos": 0,
+    "archivos": 0
+  }
+}
