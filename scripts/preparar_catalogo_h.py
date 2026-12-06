@@ -30,6 +30,7 @@ def main():
         raise SystemExit('El contenido no coincide con la lista autorizada. No se preparó el SQL.')
     (args.output / 'catalogo-toc.txt').write_text(index, encoding='utf8')
     script = subprocess.check_output([restore, '--no-owner', '--no-privileges', '--file=-', archive]).decode('utf8')
+    script = script.replace('\r\n', '\n')
     script = re.sub(r'^CREATE SCHEMA public;', '-- El esquema public ya existe en el destino.', script, flags=re.M)
     script = re.sub(r'^COMMENT ON SCHEMA public IS .*;$', '', script, flags=re.M)
     script = re.sub(r'\bpublic\.geometry\b', args.geometry_schema + '.geometry', script)

@@ -2,7 +2,7 @@
 
 ## Estado y arquitectura
 
-El flujo alojado previsto es Android → HTTPS → FastAPI en Render → PostgreSQL en Supabase por TLS verificado. Metro y Tailscale siguen disponibles para desarrollo. Groq queda fuera de las solicitudes de la aplicación. Aún faltan un proyecto Supabase autorizado, un repositorio privado elegido por el responsable y un servicio Render en ese repositorio. Esta guía corresponde a un entorno de validación, con catálogo público y cuentas ficticias nuevas.
+El flujo alojado previsto es Android → HTTPS → FastAPI en Render → PostgreSQL en Supabase por TLS verificado. Metro y Tailscale siguen disponibles para desarrollo. Groq queda fuera de las solicitudes de la aplicación. El catálogo y las cuentas de ejecución ya están preparados en el proyecto Supabase de validación. GitHub aloja el código en el repositorio privado `Lekkaz19/CampusIA-UNS`. Falta configurar el servicio Render. La [validación H.2](migracion_supabase_h2.md) documenta la migración real.
 
 La copia de trabajo es un ZIP sin metadatos Git. El respaldo anterior a los cambios está en `dist/recuperacion-h-20261205-233236` con ACL de acceso restringido. Contiene el código, la copia completa `uns_campusia_dev.backup` y su índice. El SHA-256 de la copia de base es `2B43743314A34C506383770037AEE49C36790B17E2FB4B6741F5A5429F5AE792`. La base local medía 18.626.227 bytes y usa PostgreSQL 17.11, PostGIS 3.6.2 y pgRouting 4.0.1. Las dos extensiones espaciales estaban instaladas en `public`.
 
@@ -110,6 +110,24 @@ Verifica cuentas, sesiones y avisos vacíos antes de cargar datos ficticios nuev
 ### Paso 3 · configurar el servicio Free
 
 Importa `render.yaml` desde el repositorio autorizado o crea el servicio manualmente con el mismo build y arranque. El Blueprint deja el despliegue automático desactivado. Carga el certificado como secret file `uns-db.crt`, y las variables `UNS_DB_*` y `UNS_WRITE_*` en Render. Usa los valores del pooler en modo sesión para ambos roles. Ninguna contraseña ni URL con credenciales va en Expo. Backend Linux usa Python 3.11, un worker, dependencias fijadas y los controles de red del alojamiento. Swagger y OpenAPI quedan ocultos y se puede omitir CORS si solo hay clientes móviles.
+
+El servicio de H.3 se crea como **Web Service Free**, con rama `main`, raíz del repositorio, despliegue manual y ruta de salud `/api/v1/health`. Para configurar todos los valores antes del primer arranque, usa el mismo build y comando de inicio del Blueprint desde la configuración manual. Autoriza a la integración de Render exclusivamente para el repositorio privado de CampusIA. El servicio se conecta a la base Supabase existente. [FastAPI en Render](https://render.com/docs/deploy-fastapi) · [Plan Free](https://render.com/docs/free)
+
+| Ajuste | Valor |
+| --- | --- |
+| `UNS_ENV` | `validation` |
+| `PYTHON_VERSION` | `3.11.14` |
+| `UNS_DB_HOST`, `UNS_WRITE_HOST` | `aws-0-sa-east-1.pooler.supabase.com` |
+| `UNS_DB_PORT`, `UNS_WRITE_PORT` | `5432` |
+| `UNS_DB_NAME`, `UNS_WRITE_NAME` | `postgres` |
+| `UNS_DB_USER` | `uns_campusia_api.<referencia>`, con la referencia del proyecto Supabase |
+| `UNS_WRITE_USER` | `uns_campusia_writer.<referencia>`, con la referencia del proyecto Supabase |
+| `UNS_DB_PASSWORD`, `UNS_WRITE_PASSWORD` | Secretos independientes de los dos roles, ingresados en Render |
+| `UNS_DB_SSLROOTCERT` | `/etc/secrets/uns-db.crt` |
+
+En **Environment → Secret Files** usa `uns-db.crt` como nombre y carga el certificado raíz que se validó con el pooler. Usa exclusivamente los roles de ejecución en Render. Los archivos DPAPI locales se descifran bajo la cuenta Windows que los creó. [Variables y archivos de Render](https://render.com/docs/configure-environment-variables)
+
+Después del primer despliegue verifica por HTTPS los endpoints `/api/v1/health` y `/api/v1/rutas?origen=2&destino=10`. Comprueba **325,31 m y 20 tramos**, más un 401 de `/api/v1/auth/perfil` sin sesión y un 404 de `/docs`. Mide el arranque en frío por separado. Solo entonces apunta `EXPO_PUBLIC_API_URL` a la URL HTTPS del servicio de validación.
 
 Antes de permitir uso general, valida HTTPS, el proxy, salud, autenticación, registro cerrado, límites, ausencia de avisos de prueba y todos los casos geográficos. Render entrega registros de API con identificador, grupo de operación, estado y tiempo; consulta la sección Logs. Supabase Logs muestra eventos PostgreSQL y gráficos de conexiones. Evita copiar consultas o cuerpos privados a informes. El limitador en RAM actúa por dirección de cliente y reinicia con el proceso. Comprueba si Render transmite una IP confiable bajo su configuración efectiva. No actives confianza de proxies arbitrarios.
 
