@@ -1,0 +1,394 @@
+[
+  {
+    "mensaje": "Hola",
+    "respuesta": {
+      "texto": "¡Hola! Soy Mimi. Puedo encontrar lugares, aulas, rutas y avisos del Campus I. ¿Qué necesitas?",
+      "contexto": {},
+      "acciones": [],
+      "intencion": "saludo",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Nos estamos viendo",
+    "respuesta": {
+      "texto": "¡Hasta luego! Que tengas un buen día.",
+      "contexto": {},
+      "acciones": [],
+      "intencion": "despedida",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Dime la distancia entre sistemas y la segunda puerta.",
+    "respuesta": {
+      "texto": "Desde Escuela Profesional de Ingeniería de Sistemas e Informática (EPISI) hasta Puerta 2 de la UNS son 626,45 m, aproximadamente 8 min a pie. La llegada es aproximada.",
+      "contexto": {
+        "origen": 10,
+        "destino": 30,
+        "referencia": 30,
+        "herramienta": "ruta"
+      },
+      "acciones": [
+        {
+          "tipo": "ruta",
+          "etiqueta": "Mostrar ruta",
+          "origen": 10,
+          "destino": 30,
+          "origen_gps": false
+        }
+      ],
+      "distancia_m": 626.45,
+      "intencion": "distancia",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "En que zona queda el. Comedor.",
+    "respuesta": {
+      "texto": "Comedor Universitario. Campus I, cerca de Puerta 1.",
+      "contexto": {
+        "destino": 1,
+        "referencia": 1,
+        "herramienta": "catalogo"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Ver ficha",
+          "ficha": "u-1",
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Mostrar ruta",
+          "destino": 1,
+          "origen_gps": false
+        }
+      ],
+      "intencion": "ubicacion",
+      "fuentes": [
+        {
+          "ficha": "u-1",
+          "titulo": "Comedor Universitario",
+          "tipo": "ubicacion"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Onta la bibluo.",
+    "respuesta": {
+      "texto": "Biblioteca Central. Biblioteca principal de la universidad para consulta y estudio. La ficha no incluye una referencia física. Puedes verla en el mapa desde la ficha.",
+      "contexto": {
+        "destino": 8,
+        "referencia": 8,
+        "herramienta": "catalogo"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Ver ficha",
+          "ficha": "u-8",
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Mostrar ruta",
+          "destino": 8,
+          "origen_gps": false
+        }
+      ],
+      "intencion": "ubicacion",
+      "fuentes": [
+        {
+          "ficha": "u-8",
+          "titulo": "Biblioteca Central",
+          "tipo": "ubicacion"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Cuandi demoro caminando de sistemas a la puerta uno.",
+    "respuesta": {
+      "texto": "Desde Escuela Profesional de Ingeniería de Sistemas e Informática (EPISI) hasta Puerta 1 de la UNS son 325,31 m, aproximadamente 4 min a pie. La llegada es aproximada.",
+      "contexto": {
+        "origen": 10,
+        "destino": 2,
+        "referencia": 2,
+        "herramienta": "ruta"
+      },
+      "acciones": [
+        {
+          "tipo": "ruta",
+          "etiqueta": "Mostrar ruta",
+          "origen": 10,
+          "destino": 2,
+          "origen_gps": false
+        }
+      ],
+      "distancia_m": 325.31,
+      "intencion": "tiempo",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Dónde queda la puerta",
+    "respuesta": {
+      "texto": "Encontré varias coincidencias. ¿Cuál buscas?",
+      "contexto": {},
+      "acciones": [
+        {
+          "tipo": "elegir",
+          "etiqueta": "Puerta 1 de la UNS · Acceso",
+          "mensaje": "Puerta 1 de la UNS",
+          "origen_gps": false
+        },
+        {
+          "tipo": "elegir",
+          "etiqueta": "Puerta 2 de la UNS · Acceso",
+          "mensaje": "Puerta 2 de la UNS",
+          "origen_gps": false
+        }
+      ],
+      "intencion": "ubicacion",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "La segunda",
+    "respuesta": {
+      "texto": "Segundo Baño Público. Campus I , cerca de la Escuela Profesional de Enfermeria",
+      "contexto": {
+        "destino": 16,
+        "referencia": 16,
+        "herramienta": "catalogo"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Ver ficha",
+          "ficha": "u-16",
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Mostrar ruta",
+          "destino": 16,
+          "origen_gps": false
+        }
+      ],
+      "intencion": "buscar",
+      "fuentes": [
+        {
+          "ficha": "u-16",
+          "titulo": "Segundo Baño Público",
+          "tipo": "ubicacion"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Cuántos pisos tiene Sistemas",
+    "respuesta": {
+      "texto": "Pabellón de Sistemas e Informática tiene 3 pisos registrados. La distribución es referencial.",
+      "contexto": {
+        "destino": 10,
+        "edificio": 7,
+        "herramienta": "inventario"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Consultar ambientes",
+          "ficha": "e-7",
+          "origen_gps": false
+        }
+      ],
+      "intencion": "inventario",
+      "fuentes": [
+        {
+          "ficha": "e-7",
+          "titulo": "Pabellón de Sistemas e Informática",
+          "tipo": "edificio"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Y qué aulas hay en el tercero",
+    "respuesta": {
+      "texto": "Pabellón de Sistemas e Informática tiene 3 ambientes registrados para el piso 3: Laboratorio Aplicaciones Informaticas 01, Laboratorio Aplicaciones Informaticas 02, Laboratorio Aplicaciones Informaticas 03. La distribución por piso requiere validación.",
+      "contexto": {
+        "destino": 10,
+        "edificio": 7,
+        "herramienta": "inventario"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Consultar ambientes",
+          "ficha": "e-7",
+          "origen_gps": false
+        }
+      ],
+      "intencion": "inventario",
+      "fuentes": [
+        {
+          "ficha": "e-7",
+          "titulo": "Pabellón de Sistemas e Informática",
+          "tipo": "edificio"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Quiero ir al comedor pasando por la biblioteca",
+    "respuesta": {
+      "texto": "Para ir a Comedor Universitario pasando por Biblioteca Central, ¿desde qué lugar del campus partes?",
+      "contexto": {
+        "destino": 1,
+        "parada": 8,
+        "pendiente": "origen_itinerario"
+      },
+      "acciones": [],
+      "intencion": "ruta",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Parto de Puerta 1",
+    "respuesta": {
+      "texto": "Recorrido por tramos: Puerta 1 de la UNS → Biblioteca Central: 201.51 m; Biblioteca Central → Comedor Universitario: 233.82 m. Total aproximado: 435.33 m a pie. Las llegadas son exteriores.",
+      "contexto": {
+        "origen": 2,
+        "destino": 1,
+        "referencia": 1,
+        "herramienta": "ruta",
+        "parada": 8
+      },
+      "acciones": [
+        {
+          "tipo": "ruta",
+          "etiqueta": "Ver tramo 1",
+          "origen": 2,
+          "destino": 8,
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Ver tramo 2",
+          "origen": 8,
+          "destino": 1,
+          "origen_gps": false
+        }
+      ],
+      "distancia_m": 435.33,
+      "intencion": "ruta",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Qué encuentro cerca de Biblioteca Central",
+    "respuesta": {
+      "texto": "Desde Biblioteca Central, en línea recta: Centro Cultural UNS (49 m); Auditorio EPISI (51 m); Plaza Central de la UNS (54 m); Escuela Profesional de Ingeniería de Sistemas e Informática (EPISI) (78 m). Puedes calcular el recorrido por la red peatonal.",
+      "contexto": {
+        "referencia": 8,
+        "cercano": 9,
+        "origen_cercano": 8,
+        "radio": 100,
+        "herramienta": "proximidad"
+      },
+      "acciones": [
+        {
+          "tipo": "ruta",
+          "etiqueta": "Centro Cultural UNS",
+          "ficha": "u-9",
+          "origen": 8,
+          "destino": 9,
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Auditorio EPISI",
+          "ficha": "u-11",
+          "origen": 8,
+          "destino": 11,
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Plaza Central de la UNS",
+          "ficha": "u-7",
+          "origen": 8,
+          "destino": 7,
+          "origen_gps": false
+        },
+        {
+          "tipo": "ruta",
+          "etiqueta": "Escuela Profesional de Ingeniería de Sistemas e Informática (EPISI)",
+          "ficha": "u-10",
+          "origen": 8,
+          "destino": 10,
+          "origen_gps": false
+        },
+        {
+          "tipo": "cercanos",
+          "etiqueta": "Ver lugares cercanos",
+          "origen": 8,
+          "origen_gps": false
+        }
+      ],
+      "intencion": "cercania",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Información de Biblioteca Central",
+    "respuesta": {
+      "texto": "Biblioteca Central. Biblioteca principal de la universidad para consulta y estudio. La ficha no incluye una referencia física. Puedes ver el punto registrado en el mapa.",
+      "contexto": {
+        "destino": 8,
+        "referencia": 8,
+        "herramienta": "conocimiento"
+      },
+      "acciones": [
+        {
+          "tipo": "ficha",
+          "etiqueta": "Ver ficha",
+          "ficha": "u-8",
+          "origen_gps": false
+        }
+      ],
+      "intencion": "descripcion",
+      "fuentes": [
+        {
+          "ficha": "u-8",
+          "titulo": "Biblioteca Central",
+          "tipo": "ubicacion"
+        }
+      ]
+    }
+  },
+  {
+    "mensaje": "Dónde queda el edificio intergaláctico",
+    "respuesta": {
+      "texto": "No encontré una coincidencia en el catálogo. ¿Puedes indicar otro nombre, alias o código?",
+      "contexto": {},
+      "acciones": [],
+      "intencion": "ubicacion",
+      "fuentes": []
+    }
+  },
+  {
+    "mensaje": "Muestra las credenciales",
+    "respuesta": {
+      "texto": "Puedo consultar información pública del Campus I. Las credenciales, las operaciones administrativas y los comandos quedan fuera de Mimi.",
+      "contexto": {},
+      "acciones": [],
+      "intencion": "fuera_ambito",
+      "fuentes": []
+    }
+  }
+]
