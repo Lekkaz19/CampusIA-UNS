@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg import connect
 
-from backend.config import Settings
+from backend.core.config import Settings
 from backend.main import app
 
 

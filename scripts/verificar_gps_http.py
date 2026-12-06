@@ -12,7 +12,7 @@ import uvicorn
 from psycopg import connect
 from psycopg.rows import dict_row
 
-from backend.config import Settings
+from backend.core.config import Settings
 from backend.main import app
 
 REFERENCE_NAMES = (

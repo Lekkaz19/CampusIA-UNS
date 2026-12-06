@@ -10,10 +10,10 @@ from time import perf_counter, sleep
 from psycopg import connect
 from psycopg.rows import dict_row
 
-from backend import conversacion
-from backend.config import Settings
-from backend.mimi_openrouter import Budget, CANDIDATES, OpenRouter
-from backend.mimi_quota import evaluation_budget
+from backend.modules.mimi import conversacion
+from backend.core.config import Settings
+from backend.modules.mimi.openrouter import Budget, CANDIDATES, OpenRouter
+from backend.modules.mimi.quota import evaluation_budget
 from scripts.corpus_mimi_h5 import INDEPENDENT_H5, SELECTION
 
 OUTPUT = Path('dist/fase-h/mimi-h5')

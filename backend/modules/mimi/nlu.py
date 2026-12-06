@@ -9,8 +9,8 @@ from urllib.request import ProxyHandler, Request, build_opener
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from typing import Literal
 
-from .lenguaje import normalize
-from .mimi_modelo import NoRedirect
+from backend.modules.catalogo.lenguaje import normalize
+from backend.modules.mimi.modelo_local import NoRedirect
 
 
 class Interpretation(BaseModel):

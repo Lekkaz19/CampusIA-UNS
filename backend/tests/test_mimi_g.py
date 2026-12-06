@@ -6,9 +6,9 @@ from urllib.error import URLError
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import mimi_modelo
+from backend.modules.mimi import modelo_local as mimi_modelo
 from backend.main import app
-from backend.mimi_recuperacion import CampusKnowledge, features, similarity
+from backend.modules.mimi.recuperacion import CampusKnowledge, features, similarity
 
 
 @pytest.fixture(scope='module')
@@ -99,7 +99,7 @@ def test_grounding_and_privileged_requests(client):
 def test_index_refresh_and_revisions(monkeypatch):
     index = CampusKnowledge()
     timestamp = [1.0]
-    monkeypatch.setattr('backend.mimi_recuperacion.monotonic', lambda: timestamp[0])
+    monkeypatch.setattr('backend.modules.mimi.recuperacion.monotonic', lambda: timestamp[0])
     row = {'ficha': 'u-1', 'tipo': 'ubicacion', 'titulo': 'Comedor', 'descripcion': 'Inicial',
            'referencia': None, 'claves': 'alimentación'}
     conn = SimpleNamespace(execute=lambda _: SimpleNamespace(fetchall=lambda: [row]))

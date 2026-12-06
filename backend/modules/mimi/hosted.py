@@ -9,12 +9,12 @@ from fastapi import HTTPException
 from psycopg import Error
 from psycopg_pool import PoolTimeout
 
-from .auth import digest, session
-from .conversacion import Consulta, apply_interpretation, hybrid_response, respond
-from .lenguaje import normalize
-from .mimi_openrouter import OpenRouter
-from .mimi_quota import PostgresBudget
-from .mimi_review import Reviews, reviewable
+from backend.modules.auth.router import digest, session
+from backend.modules.mimi.conversacion import Consulta, apply_interpretation, hybrid_response, respond
+from backend.modules.catalogo.lenguaje import normalize
+from backend.modules.mimi.openrouter import OpenRouter
+from backend.modules.mimi.quota import PostgresBudget
+from backend.modules.mimi.review import Reviews, reviewable
 
 LOGGER = logging.getLogger(__name__)
 MODEL = 'scaledown/toolcall:free'

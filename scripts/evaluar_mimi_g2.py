@@ -9,6 +9,7 @@ import sys
 from time import perf_counter
 
 from dotenv import dotenv_values
+from importlib.util import find_spec
 from psycopg import connect
 from psycopg.rows import dict_row
 
@@ -53,8 +54,12 @@ INDEPENDENT = [
 
 
 def evaluate():
-    from backend.config import Settings
-    from backend.conversacion import Consulta, respond
+    if find_spec('backend.modules'):
+        from backend.core.config import Settings
+        from backend.modules.mimi.conversacion import Consulta, respond
+    else:
+        from backend.config import Settings
+        from backend.conversacion import Consulta, respond
     with connect(Settings.load().conninfo, row_factory=dict_row) as conn:
         for name, groups in [('capturas', REGRESSION), ('independiente', INDEPENDENT)]:
             errors, times = [], []

@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field
 
-from .auth import DB, Session, audit, require
+from backend.modules.auth.router import DB, Session, audit, require
 
 router = APIRouter(prefix="/api/v1", tags=["Avisos"])
 FIELDS = "id,titulo,descripcion,categoria,fid,autor,creado,publicado,inicio,vence,estado,prueba,importancia,inicio_al_publicar,duracion"

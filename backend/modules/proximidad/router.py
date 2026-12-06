@@ -1,14 +1,16 @@
 """Proximidad geográfica sobre las ubicaciones públicas del campus."""
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .api import DB
-from .catalogo import LOCATIONS_SQL
-from .gps import Measurement, validate_position
+from backend.infrastructure.postgres import connection
+from backend.modules.catalogo.catalogo import LOCATIONS_SQL
+from backend.modules.navegacion.gps import Measurement, validate_position
 
 router = APIRouter(prefix='/api/v1', tags=['Proximidad'])
+DB = Annotated[Connection, Depends(connection)]
 Service = Literal['sanitarios', 'bibliotecas', 'laboratorios', 'comedor']
 SERVICES = {'bibliotecas': '%biblioteca%', 'comedor': '%comedor%'}
 

@@ -1,6 +1,6 @@
 from psycopg import Connection
 
-from .catalogo import locations
+from backend.modules.catalogo.catalogo import locations
 
 ROUTE_SQL = """
     WITH pasos AS MATERIALIZED (

@@ -9,7 +9,7 @@ from dotenv import dotenv_values
 from psycopg import Error, connect
 from psycopg_pool import PoolTimeout
 
-from .config import remote_connection
+from backend.core.config import remote_connection
 
 
 class QuotaUnavailable(RuntimeError):

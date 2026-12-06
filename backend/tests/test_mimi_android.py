@@ -3,8 +3,8 @@ from threading import Event
 
 from fastapi.testclient import TestClient
 
-from backend.config import Settings
-from backend.mimi_nlu import Interpretation
+from backend.core.config import Settings
+from backend.modules.mimi.nlu import Interpretation
 from scripts.validar_mimi_android import CASES, create_app
 
 PHONE = '100.64.0.2'

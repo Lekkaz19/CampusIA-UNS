@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from psycopg import connect
 from psycopg.rows import dict_row
 
-from backend.auth import digest, password_hash
-from backend.db import writer
-from backend.config import Settings
+from backend.modules.auth.router import digest, password_hash
+from backend.infrastructure.postgres import writer
+from backend.core.config import Settings
 from backend.main import app
 
 

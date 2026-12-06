@@ -1,4 +1,4 @@
-from backend.lenguaje import interpret, query_forms, token_score
+from backend.modules.catalogo.lenguaje import interpret, query_forms, token_score
 
 
 def test_intents_and_context_without_inference():

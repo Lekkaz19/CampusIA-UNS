@@ -7,13 +7,14 @@ from typing import Annotated, Literal
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from . import catalogo, geografia
-from .gps import CoordinateRouteRequest, Measurement, coordinate_route
-from .lenguaje import interpret, normalize
-from .mimi_dialogo import compound_origin, legs_from_text, location_subject, measured_trip, normalize_dialogue, sensitive_request, social_intent
-from .mimi_nlu import interpret_local
-from .mimi_modelo import choose_public_fragment
-from .mimi_recuperacion import features, knowledge
+from backend.modules.catalogo import catalogo
+from backend.modules.navegacion import geografia
+from backend.modules.navegacion.gps import CoordinateRouteRequest, Measurement, coordinate_route
+from backend.modules.catalogo.lenguaje import interpret, normalize
+from backend.modules.mimi.dialogo import compound_origin, legs_from_text, location_subject, measured_trip, normalize_dialogue, sensitive_request, social_intent
+from backend.modules.mimi.nlu import interpret_local
+from backend.modules.mimi.modelo_local import choose_public_fragment
+from backend.modules.mimi.recuperacion import features, knowledge
 
 Fid = Annotated[int, Field(gt=0, le=2**63 - 1)]
 
@@ -317,7 +318,7 @@ def described_route(conn, context, gps=None, preferred=None):
 
 
 def nearby(conn, context, *, gps=None, plain=''):
-    from .proximidad import NearbyNotices, nearby as spatial_nearby
+    from backend.modules.proximidad.router import NearbyNotices, nearby as spatial_nearby
 
     reference = context.origen
     term = re.search(r'\bcerca (?:de|del) (.+)$', plain)

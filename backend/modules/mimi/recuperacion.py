@@ -9,7 +9,7 @@ import re
 from threading import Lock
 from time import monotonic, perf_counter
 
-from .lenguaje import normalize
+from backend.modules.catalogo.lenguaje import normalize
 
 retrieval_timings: ContextVar[list[float] | None] = ContextVar('retrieval_timings', default=None)
 

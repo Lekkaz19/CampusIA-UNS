@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 from psycopg import OperationalError, connect
 from psycopg.rows import dict_row
 
-from backend.config import Settings
-from backend.gps import ROUTE_FROM_SNAP_SQL
+from backend.core.config import Settings
+from backend.modules.navegacion.gps import ROUTE_FROM_SNAP_SQL
 from backend.main import app
 
 
@@ -167,7 +167,7 @@ def test_partial_cost_and_reverse_restriction_in_isolated_graph():
 
 
 def test_postgres_failure_does_not_leak_contents(client, db, monkeypatch):
-    from backend import gps
+    from backend.modules.navegacion import gps
     def failed(*args):
         raise OperationalError('diagnostico interno de prueba')
     monkeypatch.setattr(gps, 'validate_position', failed)

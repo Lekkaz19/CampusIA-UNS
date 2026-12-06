@@ -1,6 +1,6 @@
 """Extracción composicional de referencias y recorridos. Sin acceso a datos privados."""
 import re
-from .lenguaje import normalize
+from backend.modules.catalogo.lenguaje import normalize
 
 
 def normalize_dialogue(text):

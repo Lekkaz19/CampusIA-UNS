@@ -1,0 +1,4109 @@
+{
+  "rutas": [
+    {
+      "ruta": "/api/v1/health",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "health",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "properties": {
+          "estado": {
+            "const": "ok",
+            "title": "Estado",
+            "type": "string"
+          },
+          "base_de_datos": {
+            "const": "disponible",
+            "title": "Base De Datos",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado",
+          "base_de_datos"
+        ],
+        "title": "Salud",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/ubicaciones",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "locations",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Point": {
+            "properties": {
+              "type": {
+                "const": "Point",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "Point",
+            "type": "object"
+          },
+          "Ubicacion": {
+            "properties": {
+              "fid": {
+                "title": "Fid",
+                "type": "integer"
+              },
+              "nombre": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Nombre"
+              },
+              "descripcion": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Descripcion"
+              },
+              "referencia": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Referencia"
+              },
+              "categoria_id": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Categoria Id"
+              },
+              "categoria": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Categoria"
+              },
+              "aliases": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Aliases",
+                "type": "array"
+              },
+              "edificios_ids": {
+                "items": {
+                  "type": "integer"
+                },
+                "title": "Edificios Ids",
+                "type": "array"
+              },
+              "geometria": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Point"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "precision_llegada": {
+                "const": "aproximada",
+                "title": "Precision Llegada",
+                "type": "string"
+              },
+              "ruta_disponible": {
+                "title": "Ruta Disponible",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "fid",
+              "nombre",
+              "descripcion",
+              "referencia",
+              "categoria_id",
+              "categoria",
+              "aliases",
+              "edificios_ids",
+              "geometria",
+              "precision_llegada",
+              "ruta_disponible"
+            ],
+            "title": "Ubicacion",
+            "type": "object"
+          }
+        },
+        "items": {
+          "$ref": "#/$defs/Ubicacion"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "ruta": "/api/v1/ubicaciones/{fid}",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "location",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Point": {
+            "properties": {
+              "type": {
+                "const": "Point",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "Point",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "fid": {
+            "title": "Fid",
+            "type": "integer"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencia"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "edificios_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Edificios Ids",
+            "type": "array"
+          },
+          "geometria": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Point"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "precision_llegada": {
+            "const": "aproximada",
+            "title": "Precision Llegada",
+            "type": "string"
+          },
+          "ruta_disponible": {
+            "title": "Ruta Disponible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fid",
+          "nombre",
+          "descripcion",
+          "referencia",
+          "categoria_id",
+          "categoria",
+          "aliases",
+          "edificios_ids",
+          "geometria",
+          "precision_llegada",
+          "ruta_disponible"
+        ],
+        "title": "Ubicacion",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/categorias",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "categories",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Categoria": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "integer"
+              },
+              "nombre": {
+                "title": "Nombre",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "nombre"
+            ],
+            "title": "Categoria",
+            "type": "object"
+          }
+        },
+        "items": {
+          "$ref": "#/$defs/Categoria"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "ruta": "/api/v1/edificios",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "buildings",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Edificio": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "integer"
+              },
+              "nombre": {
+                "title": "Nombre",
+                "type": "string"
+              },
+              "ubicaciones_fid": {
+                "items": {
+                  "type": "integer"
+                },
+                "title": "Ubicaciones Fid",
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "nombre",
+              "ubicaciones_fid"
+            ],
+            "title": "Edificio",
+            "type": "object"
+          }
+        },
+        "items": {
+          "$ref": "#/$defs/Edificio"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "ruta": "/api/v1/edificios/{id}/ambientes",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "rooms",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Ambiente": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "integer"
+              },
+              "nombre": {
+                "title": "Nombre",
+                "type": "string"
+              },
+              "tipo": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Tipo"
+              },
+              "estado": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Estado"
+              },
+              "capacidad": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Capacidad"
+              },
+              "piso": {
+                "title": "Piso",
+                "type": "integer"
+              },
+              "piso_simulado": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Piso Simulado"
+              }
+            },
+            "required": [
+              "id",
+              "nombre",
+              "tipo",
+              "estado",
+              "capacidad",
+              "piso",
+              "piso_simulado"
+            ],
+            "title": "Ambiente",
+            "type": "object"
+          },
+          "Edificio": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "integer"
+              },
+              "nombre": {
+                "title": "Nombre",
+                "type": "string"
+              },
+              "ubicaciones_fid": {
+                "items": {
+                  "type": "integer"
+                },
+                "title": "Ubicaciones Fid",
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "nombre",
+              "ubicaciones_fid"
+            ],
+            "title": "Edificio",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "edificio": {
+            "$ref": "#/$defs/Edificio"
+          },
+          "pisos": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pisos",
+            "type": "array"
+          },
+          "ambientes": {
+            "items": {
+              "$ref": "#/$defs/Ambiente"
+            },
+            "title": "Ambientes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "edificio",
+          "pisos",
+          "ambientes"
+        ],
+        "title": "AmbientesEdificio",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/buscar",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "search",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "ResultadoBusqueda": {
+            "properties": {
+              "tipo": {
+                "enum": [
+                  "ubicacion",
+                  "edificio",
+                  "ambiente"
+                ],
+                "title": "Tipo",
+                "type": "string"
+              },
+              "id": {
+                "title": "Id",
+                "type": "integer"
+              },
+              "nombre": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Nombre"
+              },
+              "ubicaciones_fid": {
+                "items": {
+                  "type": "integer"
+                },
+                "title": "Ubicaciones Fid",
+                "type": "array"
+              },
+              "edificio_id": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Edificio Id"
+              },
+              "edificio_nombre": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Edificio Nombre"
+              },
+              "categoria": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Categoria"
+              },
+              "piso": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Piso"
+              },
+              "piso_simulado": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Piso Simulado"
+              },
+              "estado": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Estado"
+              }
+            },
+            "required": [
+              "tipo",
+              "id",
+              "nombre",
+              "ubicaciones_fid",
+              "edificio_id",
+              "edificio_nombre",
+              "categoria",
+              "piso",
+              "piso_simulado",
+              "estado"
+            ],
+            "title": "ResultadoBusqueda",
+            "type": "object"
+          }
+        },
+        "items": {
+          "$ref": "#/$defs/ResultadoBusqueda"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "ruta": "/api/v1/asistente",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "assistant",
+      "estado": null,
+      "visible": true,
+      "dependencias": [],
+      "entrada": {
+        "$defs": {
+          "Contexto": {
+            "properties": {
+              "origen": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Origen"
+              },
+              "destino": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Destino"
+              },
+              "edificio": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Edificio"
+              },
+              "referencia": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Referencia"
+              },
+              "cercano": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Cercano"
+              },
+              "origen_cercano": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Origen Cercano"
+              },
+              "categoria": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Categoria"
+              },
+              "radio": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      50,
+                      100,
+                      200,
+                      300
+                    ],
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Radio"
+              },
+              "herramienta": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "catalogo",
+                      "inventario",
+                      "ruta",
+                      "proximidad",
+                      "avisos",
+                      "conocimiento"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Herramienta"
+              },
+              "consulta_pendiente": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Consulta Pendiente"
+              },
+              "parada": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Parada"
+              },
+              "pendiente": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "origen_ruta",
+                      "destino_ruta",
+                      "origen_cercania",
+                      "edificio_inventario",
+                      "origen_itinerario"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Pendiente"
+              }
+            },
+            "title": "Contexto",
+            "type": "object"
+          },
+          "Measurement": {
+            "properties": {
+              "latitud": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Latitud",
+                "type": "number"
+              },
+              "longitud": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Longitud",
+                "type": "number"
+              },
+              "precision_m": {
+                "exclusiveMinimum": 0,
+                "title": "Precision M",
+                "type": "number"
+              },
+              "medido": {
+                "format": "date-time",
+                "title": "Medido",
+                "type": "string"
+              }
+            },
+            "required": [
+              "latitud",
+              "longitud",
+              "precision_m",
+              "medido"
+            ],
+            "title": "Measurement",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "mensaje": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "contexto": {
+            "$ref": "#/$defs/Contexto"
+          },
+          "gps": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Measurement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "origen_preferido": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Origen Preferido"
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "title": "Consulta",
+        "type": "object"
+      },
+      "salida": {
+        "$defs": {
+          "Accion": {
+            "properties": {
+              "tipo": {
+                "enum": [
+                  "ficha",
+                  "ruta",
+                  "elegir",
+                  "avisos",
+                  "cercanos",
+                  "aviso"
+                ],
+                "title": "Tipo",
+                "type": "string"
+              },
+              "etiqueta": {
+                "title": "Etiqueta",
+                "type": "string"
+              },
+              "ficha": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Ficha"
+              },
+              "origen": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Origen"
+              },
+              "destino": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Destino"
+              },
+              "mensaje": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Mensaje"
+              },
+              "origen_gps": {
+                "default": false,
+                "title": "Origen Gps",
+                "type": "boolean"
+              },
+              "aviso": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Aviso"
+              }
+            },
+            "required": [
+              "tipo",
+              "etiqueta"
+            ],
+            "title": "Accion",
+            "type": "object"
+          },
+          "Contexto": {
+            "properties": {
+              "origen": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Origen"
+              },
+              "destino": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Destino"
+              },
+              "edificio": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Edificio"
+              },
+              "referencia": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Referencia"
+              },
+              "cercano": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Cercano"
+              },
+              "origen_cercano": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Origen Cercano"
+              },
+              "categoria": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Categoria"
+              },
+              "radio": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      50,
+                      100,
+                      200,
+                      300
+                    ],
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Radio"
+              },
+              "herramienta": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "catalogo",
+                      "inventario",
+                      "ruta",
+                      "proximidad",
+                      "avisos",
+                      "conocimiento"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Herramienta"
+              },
+              "consulta_pendiente": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Consulta Pendiente"
+              },
+              "parada": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9223372036854775807,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Parada"
+              },
+              "pendiente": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "origen_ruta",
+                      "destino_ruta",
+                      "origen_cercania",
+                      "edificio_inventario",
+                      "origen_itinerario"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Pendiente"
+              }
+            },
+            "title": "Contexto",
+            "type": "object"
+          },
+          "Fuente": {
+            "properties": {
+              "ficha": {
+                "title": "Ficha",
+                "type": "string"
+              },
+              "titulo": {
+                "title": "Titulo",
+                "type": "string"
+              },
+              "tipo": {
+                "enum": [
+                  "ubicacion",
+                  "edificio",
+                  "ambiente"
+                ],
+                "title": "Tipo",
+                "type": "string"
+              },
+              "revision": {
+                "title": "Revision",
+                "type": "string"
+              }
+            },
+            "required": [
+              "ficha",
+              "titulo",
+              "tipo",
+              "revision"
+            ],
+            "title": "Fuente",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "contexto": {
+            "$ref": "#/$defs/Contexto"
+          },
+          "acciones": {
+            "items": {
+              "$ref": "#/$defs/Accion"
+            },
+            "title": "Acciones",
+            "type": "array"
+          },
+          "distancia_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Distancia M"
+          },
+          "intencion": {
+            "default": "buscar",
+            "title": "Intencion",
+            "type": "string"
+          },
+          "fuentes": {
+            "items": {
+              "$ref": "#/$defs/Fuente"
+            },
+            "title": "Fuentes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "texto",
+          "contexto"
+        ],
+        "title": "Respuesta",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/asistente/revision",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "preview_assistant",
+      "estado": null,
+      "visible": false,
+      "dependencias": [],
+      "entrada": {
+        "additionalProperties": false,
+        "properties": {
+          "mensaje": {
+            "maxLength": 180,
+            "minLength": 8,
+            "title": "Mensaje",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mensaje"
+        ],
+        "title": "ReviewText",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/asistente/revision/confirmar",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "confirm_assistant",
+      "estado": null,
+      "visible": false,
+      "dependencias": [],
+      "entrada": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "pattern": "^[a-zA-Z0-9_-]{32}$",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ConfirmReview",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/mapa",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "campus_map",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "Feature": {
+            "properties": {
+              "type": {
+                "const": "Feature",
+                "title": "Type",
+                "type": "string"
+              },
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "geometry": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Point"
+                  },
+                  {
+                    "$ref": "#/$defs/LineString"
+                  }
+                ],
+                "title": "Geometry"
+              },
+              "properties": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Properties"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "geometry",
+              "properties"
+            ],
+            "title": "Feature",
+            "type": "object"
+          },
+          "LineString": {
+            "properties": {
+              "type": {
+                "const": "LineString",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "LineString",
+            "type": "object"
+          },
+          "Point": {
+            "properties": {
+              "type": {
+                "const": "Point",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "Point",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/$defs/Feature"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "features"
+        ],
+        "title": "FeatureCollection",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/rutas",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "route",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": {
+        "$defs": {
+          "LineString": {
+            "properties": {
+              "type": {
+                "const": "LineString",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "LineString",
+            "type": "object"
+          },
+          "Tramo": {
+            "properties": {
+              "paso": {
+                "title": "Paso",
+                "type": "integer"
+              },
+              "distancia_m": {
+                "title": "Distancia M",
+                "type": "number"
+              }
+            },
+            "required": [
+              "paso",
+              "distancia_m"
+            ],
+            "title": "Tramo",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "origen": {
+            "title": "Origen",
+            "type": "integer"
+          },
+          "destino": {
+            "title": "Destino",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "ok",
+              "mismo_destino",
+              "nodo_compartido"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "distancia_m": {
+            "title": "Distancia M",
+            "type": "number"
+          },
+          "tramos": {
+            "title": "Tramos",
+            "type": "integer"
+          },
+          "tramos_detalle": {
+            "items": {
+              "$ref": "#/$defs/Tramo"
+            },
+            "title": "Tramos Detalle",
+            "type": "array"
+          },
+          "precision_llegada": {
+            "const": "aproximada",
+            "title": "Precision Llegada",
+            "type": "string"
+          },
+          "geometria": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LineString"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "origen",
+          "destino",
+          "estado",
+          "distancia_m",
+          "tramos",
+          "tramos_detalle",
+          "precision_llegada",
+          "geometria"
+        ],
+        "title": "Ruta",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/auth/capacidades",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "account_capabilities",
+      "estado": null,
+      "visible": true,
+      "dependencias": [],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/registro",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "register",
+      "estado": 201,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "correo": {
+            "maxLength": 254,
+            "title": "Correo",
+            "type": "string"
+          },
+          "clave": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Clave",
+            "type": "string"
+          },
+          "nombre": {
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "clave",
+          "nombre"
+        ],
+        "title": "Register",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/login",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "login",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "correo": {
+            "maxLength": 254,
+            "title": "Correo",
+            "type": "string"
+          },
+          "clave": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Clave",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "clave"
+        ],
+        "title": "Login",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/perfil",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "profile",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/renovar",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "refresh",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/salir",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "logout",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/clave",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "change_password",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "actual": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Actual",
+            "type": "string"
+          },
+          "nueva": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Nueva",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actual",
+          "nueva"
+        ],
+        "title": "PasswordChange",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/preferencias",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "preferences",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/preferencias",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "update_preferences",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "mapa_satelital": {
+            "default": false,
+            "title": "Mapa Satelital",
+            "type": "boolean"
+          }
+        },
+        "title": "Preferences",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/favoritos",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "favorites",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/favoritos/{ficha}",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "add_favorite",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/favoritos/{ficha}",
+      "metodos": [
+        "DELETE"
+      ],
+      "nombre": "delete_favorite",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recorridos",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "history",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recorridos",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "add_history",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        },
+        {
+          "parametro": "geo",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "tipo": {
+            "default": "consulta",
+            "enum": [
+              "consulta",
+              "vista_previa"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "origen": {
+            "exclusiveMinimum": 0,
+            "maximum": 9223372036854775807,
+            "title": "Origen",
+            "type": "integer"
+          },
+          "destino": {
+            "exclusiveMinimum": 0,
+            "maximum": 9223372036854775807,
+            "title": "Destino",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "origen",
+          "destino"
+        ],
+        "title": "HistoryRecord",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recorridos/{origen}/{destino}",
+      "metodos": [
+        "DELETE"
+      ],
+      "nombre": "delete_history",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/navegaciones",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "navigation_history",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/navegaciones/{session_id}",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "start_navigation",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "additionalProperties": false,
+        "properties": {
+          "destino": {
+            "exclusiveMinimum": 0,
+            "maximum": 9223372036854775807,
+            "title": "Destino",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "destino"
+        ],
+        "title": "NavigationStart",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/navegaciones/{session_id}/fin",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "end_navigation",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "enum": [
+              "llegada_aproximada",
+              "finalizada",
+              "cancelada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "segundos_activos": {
+            "maximum": 43200,
+            "minimum": 0,
+            "title": "Segundos Activos",
+            "type": "integer"
+          },
+          "distancia_aprox_m": {
+            "anyOf": [
+              {
+                "maximum": 60000,
+                "minimum": 0,
+                "multipleOf": 10,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Distancia Aprox M"
+          },
+          "recalculos": {
+            "default": 0,
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Recalculos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "estado",
+          "segundos_activos"
+        ],
+        "title": "NavigationEnd",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recorridos-gps",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "add_gps_history",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "destino": {
+            "exclusiveMinimum": 0,
+            "maximum": 9223372036854775807,
+            "title": "Destino",
+            "type": "integer"
+          },
+          "distancia_m": {
+            "maximum": 20000,
+            "minimum": 0,
+            "multipleOf": 10,
+            "title": "Distancia M",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "destino",
+          "distancia_m"
+        ],
+        "title": "GPSHistoryRecord",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recorridos-gps/{destino}",
+      "metodos": [
+        "DELETE"
+      ],
+      "nombre": "delete_gps_history",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recientes",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "recent_entries",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recientes/{ficha}",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "add_recent",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recientes/{ficha}",
+      "metodos": [
+        "DELETE"
+      ],
+      "nombre": "delete_recent",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/auth/recientes",
+      "metodos": [
+        "DELETE"
+      ],
+      "nombre": "clear_recent",
+      "estado": 204,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/usuarios",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "users",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/resumen",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "admin_summary",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/usuarios/pagina",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "users_page",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/usuarios/{user}",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "change_account",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "rol": {
+            "enum": [
+              "miembro",
+              "empleado",
+              "administrador"
+            ],
+            "title": "Rol",
+            "type": "string"
+          },
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rol",
+          "activo"
+        ],
+        "title": "AccountChange",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/auditoria",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "audit_trail",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/admin/ubicaciones/{fid}",
+      "metodos": [
+        "PATCH"
+      ],
+      "nombre": "update_location",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "descripcion": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Descripcion"
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Referencia"
+          }
+        },
+        "title": "CatalogChange",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/avisos",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "public_notices",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/avisos/mapa",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "map_notices",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/avisos/{notice}",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "public_detail",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/gestion/avisos",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "manage_notices",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/gestion/avisos/{notice}",
+      "metodos": [
+        "GET"
+      ],
+      "nombre": "manage_detail",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": null,
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/gestion/avisos",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "create",
+      "estado": 201,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "titulo": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Titulo",
+            "type": "string"
+          },
+          "descripcion": {
+            "maxLength": 1500,
+            "minLength": 2,
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "categoria": {
+            "enum": [
+              "evento",
+              "mantenimiento",
+              "comunicado",
+              "importante"
+            ],
+            "title": "Categoria",
+            "type": "string"
+          },
+          "fid": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fid"
+          },
+          "inicio": {
+            "format": "date-time",
+            "title": "Inicio",
+            "type": "string"
+          },
+          "vence": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Vence"
+          },
+          "importancia": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Importancia",
+            "type": "integer"
+          },
+          "inicio_al_publicar": {
+            "default": false,
+            "title": "Inicio Al Publicar",
+            "type": "boolean"
+          },
+          "duracion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hour",
+                  "end",
+                  "day",
+                  "week"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracion"
+          }
+        },
+        "required": [
+          "titulo",
+          "descripcion",
+          "categoria"
+        ],
+        "title": "Notice",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/gestion/avisos/{notice}",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "edit",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "titulo": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Titulo",
+            "type": "string"
+          },
+          "descripcion": {
+            "maxLength": 1500,
+            "minLength": 2,
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "categoria": {
+            "enum": [
+              "evento",
+              "mantenimiento",
+              "comunicado",
+              "importante"
+            ],
+            "title": "Categoria",
+            "type": "string"
+          },
+          "fid": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fid"
+          },
+          "inicio": {
+            "format": "date-time",
+            "title": "Inicio",
+            "type": "string"
+          },
+          "vence": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Vence"
+          },
+          "importancia": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Importancia",
+            "type": "integer"
+          },
+          "inicio_al_publicar": {
+            "default": false,
+            "title": "Inicio Al Publicar",
+            "type": "boolean"
+          },
+          "duracion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hour",
+                  "end",
+                  "day",
+                  "week"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duracion"
+          }
+        },
+        "required": [
+          "titulo",
+          "descripcion",
+          "categoria"
+        ],
+        "title": "Notice",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/gestion/avisos/{notice}/estado",
+      "metodos": [
+        "PUT"
+      ],
+      "nombre": "status",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "current",
+          "funcion": "session",
+          "dependencias": [
+            {
+              "parametro": "conn",
+              "funcion": "writer",
+              "dependencias": []
+            }
+          ]
+        },
+        {
+          "parametro": "conn",
+          "funcion": "writer",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "publicado",
+              "retirado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "StatusChange",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/geolocalizacion/validar",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "validate",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "latitud": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Latitud",
+            "type": "number"
+          },
+          "longitud": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Longitud",
+            "type": "number"
+          },
+          "precision_m": {
+            "exclusiveMinimum": 0,
+            "title": "Precision M",
+            "type": "number"
+          },
+          "medido": {
+            "format": "date-time",
+            "title": "Medido",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latitud",
+          "longitud",
+          "precision_m",
+          "medido"
+        ],
+        "title": "Measurement",
+        "type": "object"
+      },
+      "salida": {
+        "$defs": {
+          "Access": {
+            "properties": {
+              "fid": {
+                "title": "Fid",
+                "type": "integer"
+              },
+              "nombre": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Nombre"
+              },
+              "distancia_m": {
+                "title": "Distancia M",
+                "type": "number"
+              }
+            },
+            "required": [
+              "fid",
+              "nombre",
+              "distancia_m"
+            ],
+            "title": "Access",
+            "type": "object"
+          },
+          "Point": {
+            "properties": {
+              "type": {
+                "const": "Point",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "Point",
+            "type": "object"
+          },
+          "Snap": {
+            "properties": {
+              "arista": {
+                "title": "Arista",
+                "type": "integer"
+              },
+              "fraccion": {
+                "title": "Fraccion",
+                "type": "number"
+              },
+              "punto": {
+                "$ref": "#/$defs/Point"
+              },
+              "separacion_m": {
+                "title": "Separacion M",
+                "type": "number"
+              },
+              "aproximada": {
+                "const": true,
+                "title": "Aproximada",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "arista",
+              "fraccion",
+              "punto",
+              "separacion_m",
+              "aproximada"
+            ],
+            "title": "Snap",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "estado": {
+            "enum": [
+              "apto",
+              "imprecisa",
+              "desactualizada",
+              "fecha_futura",
+              "fuera",
+              "sin_conexion",
+              "ambigua"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "mensaje": {
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "calidad": {
+            "enum": [
+              "confiable",
+              "invalida",
+              "desactualizada",
+              "imprecisa"
+            ],
+            "title": "Calidad",
+            "type": "string"
+          },
+          "cobertura": {
+            "enum": [
+              "pendiente",
+              "fuera",
+              "cerca_acceso",
+              "red_referencial"
+            ],
+            "title": "Cobertura",
+            "type": "string"
+          },
+          "navegable": {
+            "title": "Navegable",
+            "type": "boolean"
+          },
+          "conexion": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Snap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acceso": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Access"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cobertura_referencial": {
+            "const": true,
+            "title": "Cobertura Referencial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "estado",
+          "mensaje",
+          "calidad",
+          "cobertura",
+          "navegable",
+          "conexion",
+          "acceso",
+          "cobertura_referencial"
+        ],
+        "title": "Validation",
+        "type": "object"
+      }
+    },
+    {
+      "ruta": "/api/v1/rutas/coordenadas",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "coordinate_route",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "properties": {
+          "latitud": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Latitud",
+            "type": "number"
+          },
+          "longitud": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Longitud",
+            "type": "number"
+          },
+          "precision_m": {
+            "exclusiveMinimum": 0,
+            "title": "Precision M",
+            "type": "number"
+          },
+          "medido": {
+            "format": "date-time",
+            "title": "Medido",
+            "type": "string"
+          },
+          "destino": {
+            "exclusiveMinimum": 0,
+            "maximum": 9223372036854775807,
+            "title": "Destino",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "latitud",
+          "longitud",
+          "precision_m",
+          "medido",
+          "destino"
+        ],
+        "title": "CoordinateRouteRequest",
+        "type": "object"
+      },
+      "salida": {
+        "$defs": {
+          "Access": {
+            "properties": {
+              "fid": {
+                "title": "Fid",
+                "type": "integer"
+              },
+              "nombre": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Nombre"
+              },
+              "distancia_m": {
+                "title": "Distancia M",
+                "type": "number"
+              }
+            },
+            "required": [
+              "fid",
+              "nombre",
+              "distancia_m"
+            ],
+            "title": "Access",
+            "type": "object"
+          },
+          "GPSRoute": {
+            "properties": {
+              "estado": {
+                "enum": [
+                  "ok",
+                  "mismo_nodo"
+                ],
+                "title": "Estado",
+                "type": "string"
+              },
+              "tipo_origen": {
+                "const": "gps",
+                "title": "Tipo Origen",
+                "type": "string"
+              },
+              "validacion": {
+                "$ref": "#/$defs/Validation"
+              },
+              "origen_gps": {
+                "$ref": "#/$defs/Point"
+              },
+              "destino": {
+                "title": "Destino",
+                "type": "integer"
+              },
+              "llegada": {
+                "$ref": "#/$defs/Point"
+              },
+              "precision_llegada": {
+                "const": "aproximada",
+                "title": "Precision Llegada",
+                "type": "string"
+              },
+              "geometria": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/LineString"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "distancia_red_m": {
+                "title": "Distancia Red M",
+                "type": "number"
+              },
+              "distancia_conexion_m": {
+                "title": "Distancia Conexion M",
+                "type": "number"
+              },
+              "distancia_total_aprox_m": {
+                "title": "Distancia Total Aprox M",
+                "type": "number"
+              },
+              "tiempo_estimado_min": {
+                "title": "Tiempo Estimado Min",
+                "type": "number"
+              },
+              "coste": {
+                "title": "Coste",
+                "type": "number"
+              },
+              "tramos": {
+                "title": "Tramos",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "estado",
+              "tipo_origen",
+              "validacion",
+              "origen_gps",
+              "destino",
+              "llegada",
+              "precision_llegada",
+              "geometria",
+              "distancia_red_m",
+              "distancia_conexion_m",
+              "distancia_total_aprox_m",
+              "tiempo_estimado_min",
+              "coste",
+              "tramos"
+            ],
+            "title": "GPSRoute",
+            "type": "object"
+          },
+          "GPSRouteUnavailable": {
+            "properties": {
+              "estado": {
+                "enum": [
+                  "origen_no_apto",
+                  "sin_ruta"
+                ],
+                "title": "Estado",
+                "type": "string"
+              },
+              "validacion": {
+                "$ref": "#/$defs/Validation"
+              },
+              "destino": {
+                "title": "Destino",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "estado",
+              "validacion",
+              "destino"
+            ],
+            "title": "GPSRouteUnavailable",
+            "type": "object"
+          },
+          "LineString": {
+            "properties": {
+              "type": {
+                "const": "LineString",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "LineString",
+            "type": "object"
+          },
+          "Point": {
+            "properties": {
+              "type": {
+                "const": "Point",
+                "title": "Type",
+                "type": "string"
+              },
+              "coordinates": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "title": "Coordinates",
+                "type": "array"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "title": "Point",
+            "type": "object"
+          },
+          "Snap": {
+            "properties": {
+              "arista": {
+                "title": "Arista",
+                "type": "integer"
+              },
+              "fraccion": {
+                "title": "Fraccion",
+                "type": "number"
+              },
+              "punto": {
+                "$ref": "#/$defs/Point"
+              },
+              "separacion_m": {
+                "title": "Separacion M",
+                "type": "number"
+              },
+              "aproximada": {
+                "const": true,
+                "title": "Aproximada",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "arista",
+              "fraccion",
+              "punto",
+              "separacion_m",
+              "aproximada"
+            ],
+            "title": "Snap",
+            "type": "object"
+          },
+          "Validation": {
+            "properties": {
+              "estado": {
+                "enum": [
+                  "apto",
+                  "imprecisa",
+                  "desactualizada",
+                  "fecha_futura",
+                  "fuera",
+                  "sin_conexion",
+                  "ambigua"
+                ],
+                "title": "Estado",
+                "type": "string"
+              },
+              "mensaje": {
+                "title": "Mensaje",
+                "type": "string"
+              },
+              "calidad": {
+                "enum": [
+                  "confiable",
+                  "invalida",
+                  "desactualizada",
+                  "imprecisa"
+                ],
+                "title": "Calidad",
+                "type": "string"
+              },
+              "cobertura": {
+                "enum": [
+                  "pendiente",
+                  "fuera",
+                  "cerca_acceso",
+                  "red_referencial"
+                ],
+                "title": "Cobertura",
+                "type": "string"
+              },
+              "navegable": {
+                "title": "Navegable",
+                "type": "boolean"
+              },
+              "conexion": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Snap"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "acceso": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Access"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cobertura_referencial": {
+                "const": true,
+                "title": "Cobertura Referencial",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "estado",
+              "mensaje",
+              "calidad",
+              "cobertura",
+              "navegable",
+              "conexion",
+              "acceso",
+              "cobertura_referencial"
+            ],
+            "title": "Validation",
+            "type": "object"
+          }
+        },
+        "anyOf": [
+          {
+            "$ref": "#/$defs/GPSRoute"
+          },
+          {
+            "$ref": "#/$defs/GPSRouteUnavailable"
+          }
+        ]
+      }
+    },
+    {
+      "ruta": "/api/v1/ubicaciones/cercanas",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "locations",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "$defs": {
+          "Measurement": {
+            "properties": {
+              "latitud": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Latitud",
+                "type": "number"
+              },
+              "longitud": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Longitud",
+                "type": "number"
+              },
+              "precision_m": {
+                "exclusiveMinimum": 0,
+                "title": "Precision M",
+                "type": "number"
+              },
+              "medido": {
+                "format": "date-time",
+                "title": "Medido",
+                "type": "string"
+              }
+            },
+            "required": [
+              "latitud",
+              "longitud",
+              "precision_m",
+              "medido"
+            ],
+            "title": "Measurement",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "gps": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Measurement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Referencia"
+          },
+          "radio": {
+            "default": 100,
+            "enum": [
+              50,
+              70,
+              100,
+              200,
+              300
+            ],
+            "title": "Radio",
+            "type": "integer"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Categoria"
+          },
+          "servicio": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sanitarios",
+                  "bibliotecas",
+                  "laboratorios",
+                  "comedor"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Servicio"
+          },
+          "limite": {
+            "default": 30,
+            "maximum": 34,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          }
+        },
+        "title": "NearbyRequest",
+        "type": "object"
+      },
+      "salida": null
+    },
+    {
+      "ruta": "/api/v1/avisos/cercanos",
+      "metodos": [
+        "POST"
+      ],
+      "nombre": "notices",
+      "estado": null,
+      "visible": true,
+      "dependencias": [
+        {
+          "parametro": "conn",
+          "funcion": "connection",
+          "dependencias": []
+        }
+      ],
+      "entrada": {
+        "$defs": {
+          "Measurement": {
+            "properties": {
+              "latitud": {
+                "maximum": 90,
+                "minimum": -90,
+                "title": "Latitud",
+                "type": "number"
+              },
+              "longitud": {
+                "maximum": 180,
+                "minimum": -180,
+                "title": "Longitud",
+                "type": "number"
+              },
+              "precision_m": {
+                "exclusiveMinimum": 0,
+                "title": "Precision M",
+                "type": "number"
+              },
+              "medido": {
+                "format": "date-time",
+                "title": "Medido",
+                "type": "string"
+              }
+            },
+            "required": [
+              "latitud",
+              "longitud",
+              "precision_m",
+              "medido"
+            ],
+            "title": "Measurement",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "gps": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Measurement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Referencia"
+          },
+          "radio": {
+            "default": 100,
+            "enum": [
+              50,
+              70,
+              100,
+              200,
+              300
+            ],
+            "title": "Radio",
+            "type": "integer"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9223372036854775807,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Categoria"
+          },
+          "servicio": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sanitarios",
+                  "bibliotecas",
+                  "laboratorios",
+                  "comedor"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Servicio"
+          },
+          "limite": {
+            "default": 30,
+            "maximum": 34,
+            "minimum": 1,
+            "title": "Limite",
+            "type": "integer"
+          },
+          "tipo_aviso": {
+            "anyOf": [
+              {
+                "enum": [
+                  "evento",
+                  "mantenimiento",
+                  "comunicado",
+                  "importante"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tipo Aviso"
+          },
+          "importancia_alta": {
+            "default": false,
+            "title": "Importancia Alta",
+            "type": "boolean"
+          },
+          "incluir_pruebas": {
+            "default": false,
+            "title": "Incluir Pruebas",
+            "type": "boolean"
+          }
+        },
+        "title": "NearbyNotices",
+        "type": "object"
+      },
+      "salida": null
+    }
+  ],
+  "openapi_sha256": "d17c725cafb68f056b5bae9037ca3c27f12ebcb218bac2ea004829a18f88a477"
+}

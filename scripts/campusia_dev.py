@@ -22,7 +22,7 @@ from psycopg.conninfo import conninfo_to_dict
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect as websocket
 
-from backend.config import Settings
+from backend.core.config import Settings
 
 
 RUNTIME = Path('dist/campusia-dev')

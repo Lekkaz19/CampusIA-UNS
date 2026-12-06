@@ -9,8 +9,8 @@ from time import monotonic, time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-from .mimi_nlu import OPENER, Interpretation, PROMPT, validated_interpretation
-from .mimi_quota import QuotaUnavailable
+from backend.modules.mimi.nlu import OPENER, Interpretation, PROMPT, validated_interpretation
+from backend.modules.mimi.quota import QuotaUnavailable
 
 BASE = 'https://openrouter.ai/api/v1'
 CANDIDATES = {

@@ -8,8 +8,8 @@ from psycopg import connect
 from psycopg.rows import dict_row
 from psycopg.conninfo import conninfo_to_dict
 
-from backend.config import Settings
-from backend.db import connection
+from backend.core.config import Settings
+from backend.infrastructure.postgres import connection
 from backend.main import app
 
 

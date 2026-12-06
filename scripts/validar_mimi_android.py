@@ -12,11 +12,11 @@ from psycopg import connect
 from psycopg.rows import dict_row
 import uvicorn
 
-from backend.config import Settings
-from backend.conversacion import Consulta, apply_interpretation, hybrid_response
-from backend.mimi_openrouter import Budget, OpenRouter
-from backend.mimi_quota import evaluation_budget
-from backend.mimi_recuperacion import retrieval_timings
+from backend.core.config import Settings
+from backend.modules.mimi.conversacion import Consulta, apply_interpretation, hybrid_response
+from backend.modules.mimi.openrouter import Budget, OpenRouter
+from backend.modules.mimi.quota import evaluation_budget
+from backend.modules.mimi.recuperacion import retrieval_timings
 from scripts.evaluar_mimi_h5 import QUOTA
 
 CASES = (

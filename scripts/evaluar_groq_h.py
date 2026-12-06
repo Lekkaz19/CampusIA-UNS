@@ -11,9 +11,9 @@ from psycopg import connect
 from psycopg.rows import dict_row
 from pydantic import ValidationError
 
-from backend import conversacion
-from backend.config import Settings
-from backend.mimi_nlu import OPENER, PROMPT, validated_interpretation
+from backend.modules.mimi import conversacion
+from backend.core.config import Settings
+from backend.modules.mimi.nlu import OPENER, PROMPT, validated_interpretation
 from scripts.evaluar_mimi_g2 import INDEPENDENT
 
 URL = 'https://api.groq.com/openai/v1/chat/completions'

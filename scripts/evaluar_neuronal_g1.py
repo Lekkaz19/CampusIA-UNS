@@ -5,8 +5,8 @@ from statistics import median
 from time import perf_counter
 import tracemalloc
 
-from backend.mimi_dialogo import normalize_dialogue
-from backend.mimi_neuronal_g1 import SmallIntentNetwork, BUCKETS, HIDDEN
+from backend.modules.mimi.dialogo import normalize_dialogue
+from scripts.evaluacion.mimi_neuronal_g1 import SmallIntentNetwork, BUCKETS, HIDDEN
 
 
 def main():

@@ -6,7 +6,7 @@ from time import monotonic
 
 from psycopg import Connection
 
-from .lenguaje import interpret, token_score, tokens
+from backend.modules.catalogo.lenguaje import interpret, token_score, tokens
 
 
 @dataclass(frozen=True)

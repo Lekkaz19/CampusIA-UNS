@@ -9,11 +9,11 @@ from uuid import uuid4
 from psycopg import connect, sql
 import pytest
 
-from backend.config import Settings
-from backend.conversacion import Consulta
-from backend.mimi_hosted import HostedMimi, configure
-from backend.mimi_nlu import Interpretation
-from backend.mimi_quota import PostgresBudget
+from backend.core.config import Settings
+from backend.modules.mimi.conversacion import Consulta
+from backend.modules.mimi.hosted import HostedMimi, configure
+from backend.modules.mimi.nlu import Interpretation
+from backend.modules.mimi.quota import PostgresBudget
 from psycopg.rows import dict_row
 
 
@@ -59,7 +59,7 @@ def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):
 
     hosted.writer = writer
     current = {'id': uid, 'rol': 'empleado'}
-    monkeypatch.setattr('backend.mimi_hosted.session', lambda *_: current)
+    monkeypatch.setattr('backend.modules.mimi.hosted.session', lambda *_: current)
     assert hosted.authorized(app, None) is None
     assert hosted.authorized(app, 'session') is None
     current['rol'] = 'administrador'

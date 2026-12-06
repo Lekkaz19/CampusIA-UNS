@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Connection
 from pydantic import AwareDatetime, BaseModel, Field
 
-from .db import connection
-from .modelos import LineString, Point
+from backend.infrastructure.postgres import connection
+from backend.core.contracts import LineString, Point
 
 router = APIRouter(prefix='/api/v1', tags=['Geolocalización'])
 DB = Annotated[Connection, Depends(connection)]

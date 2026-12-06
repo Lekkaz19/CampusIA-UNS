@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 from psycopg.conninfo import conninfo_to_dict
 import pytest
 
-from backend.config import app_environment, remote_connection
-from backend.protection import HostedProtection
+from backend.core.config import app_environment, remote_connection
+from backend.core.protection import HostedProtection
 
 
 def create_client():

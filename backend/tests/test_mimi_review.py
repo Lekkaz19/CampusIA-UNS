@@ -5,9 +5,9 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.main import app
-from backend.mimi_hosted import HostedMimi
-from backend.mimi_nlu import Interpretation
-from backend.mimi_review import Reviews, reviewable
+from backend.modules.mimi.hosted import HostedMimi
+from backend.modules.mimi.nlu import Interpretation
+from backend.modules.mimi.review import Reviews, reviewable
 
 
 @pytest.mark.parametrize('message', [
@@ -64,7 +64,7 @@ def test_review_requires_explicit_consent_and_same_account(monkeypatch):
 
 def test_revision_expires_and_is_replaced(monkeypatch):
     now = 100
-    monkeypatch.setattr('backend.mimi_review.monotonic', lambda: now)
+    monkeypatch.setattr('backend.modules.mimi.review.monotonic', lambda: now)
     reviews = Reviews()
     first = reviews.preview('account', 'primer texto')
     second = reviews.preview('account', 'segundo texto')

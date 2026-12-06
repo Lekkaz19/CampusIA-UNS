@@ -4,8 +4,8 @@ from threading import Lock
 from time import monotonic
 import re
 
-from .lenguaje import normalize
-from .mimi_dialogo import sensitive_request
+from backend.modules.catalogo.lenguaje import normalize
+from backend.modules.mimi.dialogo import sensitive_request
 
 PUBLIC_PLACES = (
     'biblioteca central', 'biblioteca', 'biblio', 'episi', 'sistemas', 'informatica',

@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from backend.mimi_openrouter import Budget, OpenRouter
+from backend.modules.mimi.openrouter import Budget, OpenRouter
 
 
 MODEL = 'scaledown/toolcall:free'

@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -8,15 +9,28 @@ from psycopg import Error, InterfaceError, OperationalError
 from psycopg_pool import PoolTimeout
 
 from .api import router
-from .auth import router as auth_router
-from .avisos import router as notice_router
-from .db import lifespan
-from .gps import router as gps_router
-from .proximidad import router as nearby_router
-from .config import app_environment, configuration
-from .protection import HostedProtection
+from backend.modules.auth.router import router as auth_router
+from backend.modules.usuarios.router import router as users_router
+from backend.modules.avisos.router import router as notice_router
+from backend.infrastructure.postgres import database_lifespan
+from backend.modules.mimi.hosted import configure as configure_mimi
+from backend.modules.navegacion.gps import router as gps_router
+from backend.modules.proximidad.router import router as nearby_router
+from backend.core.config import app_environment, configuration
+from backend.core.protection import HostedProtection
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with database_lifespan(app):
+        app.state.mimi = None
+        if app.state.environment != 'development':
+            configure_mimi(app, configuration())
+        yield
+
+
 env = configuration()
 hosted = app_environment(env) != 'development'
 docs = not hosted and env.get('UNS_ENABLE_DOCS', '1') == '1'
@@ -32,6 +46,7 @@ app = FastAPI(
 )
 app.include_router(router)
 app.include_router(auth_router)
+app.include_router(users_router)
 app.include_router(notice_router)
 app.include_router(gps_router)
 app.include_router(nearby_router)

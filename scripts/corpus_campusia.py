@@ -7,8 +7,8 @@ from pathlib import Path
 from psycopg import connect
 from psycopg.rows import dict_row
 
-from backend import catalogo
-from backend.config import Settings
+from backend.modules.catalogo import catalogo
+from backend.core.config import Settings
 
 OUT = Path("documentacion/corpus")
 OUT.mkdir(parents=True, exist_ok=True)

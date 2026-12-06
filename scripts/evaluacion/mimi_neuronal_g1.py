@@ -4,7 +4,7 @@ from math import exp, sqrt, tanh
 from random import Random
 from zlib import crc32
 
-from .mimi_dialogo import normalize_dialogue
+from backend.modules.mimi.dialogo import normalize_dialogue
 
 BUCKETS = 192
 HIDDEN = 16

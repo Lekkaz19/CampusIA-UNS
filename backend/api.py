@@ -4,11 +4,12 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Requ
 from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import catalogo, geografia
-from .db import connection
-from .conversacion import Consulta, Respuesta
-from .mimi_hosted import answer as assistant_answer
-from .modelos import (
+from backend.modules.catalogo import catalogo
+from backend.modules.navegacion import geografia
+from backend.infrastructure.postgres import connection
+from backend.modules.mimi.conversacion import Consulta, Respuesta
+from backend.modules.mimi.hosted import answer as assistant_answer
+from backend.core.contracts import (
     AmbientesEdificio, Categoria, Edificio, FeatureCollection,
     ResultadoBusqueda, Ruta, Salud, Ubicacion,
 )

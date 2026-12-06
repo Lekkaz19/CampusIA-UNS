@@ -1,6 +1,6 @@
 from psycopg import Connection
 
-from .busqueda import SearchIndex
+from backend.modules.catalogo.busqueda import SearchIndex
 
 LOCATIONS_SQL = """
     SELECT u.fid, u.nombre, u.descripcion, u.referencia, u.categoria_id,
