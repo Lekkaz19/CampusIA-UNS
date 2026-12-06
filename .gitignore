@@ -43,3 +43,7 @@ llama-cli.exe
 
 !/.env.example
 !/backend/.env.example
+
+# Fuentes GIS y respaldos locales
+/database/
+/ProjectoAppMovil/

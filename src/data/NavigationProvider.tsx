@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState } from 'react-native';
 import type { NavigationEnd, NavigationHistory } from '../api/account';
 import { campusApi } from '../api/campus';
-import type { Position } from '../api/campus';
 import { useGps } from './GpsProvider';
 import { toMeasurement, type GpsFix, type GpsRoute } from './gpsModel';
 import { advance, buildTrack, currentNavigationReply, emptyProgress, NAV, project, recalculationAvailable,
