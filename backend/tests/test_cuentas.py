@@ -91,6 +91,27 @@ def test_guest_and_revoked_role_tokens_cannot_use_private_resources(client, role
         assert client.post('/api/v1/auth/renovar', headers=new).status_code == 401
 
 
+def test_expired_session_and_inactive_account(client, roles):
+    member = roles["miembro"]
+    employee = roles["empleado"]
+    client.database.execute(
+        "UPDATE campusia.sesiones SET vence=now()-interval '1 second' WHERE hash=%s",
+        (digest(member["token"]),),
+    )
+    client.database.execute(
+        "UPDATE campusia.usuarios SET activo=false WHERE id=%s", (employee["perfil"]["id"],)
+    )
+    for account in (member, employee):
+        auth = headers(account["token"])
+        for response in (
+            client.get("/api/v1/auth/perfil", headers=auth),
+            client.get("/api/v1/auth/favoritos", headers=auth),
+            client.post("/api/v1/auth/renovar", headers=auth),
+        ):
+            assert response.status_code == 401
+            assert response.json() == {"detail": "La sesión venció o ya no está activa."}
+
+
 def test_navigation_history_isolated_and_without_coordinates(client, roles):
     member = headers(roles['miembro']['token'])
     staff = headers(roles['empleado']['token'])
