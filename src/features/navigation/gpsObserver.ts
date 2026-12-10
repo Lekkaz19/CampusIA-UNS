@@ -43,6 +43,7 @@ export async function runGpsObserver({ prompt, navigation, current, publish, dia
 
   async function receive(location: Location.LocationObject, fromWatch = false) {
     if (cancelled || location.timestamp <= newest) return;
+    if (navigation && location.mocked) return;
     const { latitude, longitude, accuracy, altitude, altitudeAccuracy, speed, heading } = location.coords;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
     if (location.timestamp > Date.now() + 8000) return;
@@ -118,9 +119,11 @@ export async function runGpsObserver({ prompt, navigation, current, publish, dia
     timeout = setTimeout(() => {
       if (!cancelled && !newest) publish({ status: 'locationError', permission: permission.status, services });
     }, GPS.timeout);
-    const last = await Location.getLastKnownPositionAsync({ maxAge: maximumAge, requiredAccuracy: GPS.accuracy }).catch(() => null);
-    if (cancelled) return;
-    if (last) void receive(last);
+    if (!navigation) {
+      const last = await Location.getLastKnownPositionAsync({ maxAge: maximumAge, requiredAccuracy: GPS.accuracy }).catch(() => null);
+      if (cancelled) return;
+      if (last) void receive(last);
+    }
     const active = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High,
       timeInterval: navigation ? NAV.intervalMs : GPS.watchInterval, distanceInterval: navigation ? 0 : GPS.watchDistance }, location => { void receive(location, true); }, () => {
       if (cancelled) return;

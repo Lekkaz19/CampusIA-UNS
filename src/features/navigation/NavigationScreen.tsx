@@ -9,7 +9,7 @@ import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, colors, Empty, styles as ui, type IconName } from '../../shared/components/CampusUI';
 import { GeographicMap } from '../map/GeographicMap';
-import { BottomSheet } from '../../shared/components/OverlayControls';
+import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { OriginPicker } from './OriginPicker';
 import { useCampusNotices } from '../notices/CampusNotices';
@@ -48,8 +48,9 @@ export default function NavigationScreen() {
   const destination = places.find(item=>item.fid===session?.target.fid);
   const [center,setCenter] = useState<Position>();
   const [closedArrival,setClosedArrival] = useState<string>();
+  const [options, setOptions] = useState(false);
   const setExplore = useCallback(() => setFollow(false),[setFollow]);
-  const good = usableFix(gps.fix);
+  const good = gps.status === 'tracking' && usableFix(gps.fix);
   const device = good && session?.stage !== 'paused' && !session?.end ? gps.fix : undefined;
   const track = session?.track;
   const at = session?.progress.at ?? 0;
@@ -61,19 +62,19 @@ export default function NavigationScreen() {
     const match = project(track, place.geometria.coordinates, 0, track.total).nearest;
     return match && match.separation <= 25 ? [{ notice, place, at: match.at }] : [];
   }), [track, places, session?.target.fid, notices.locations]);
-  const previewLocation = session?.progress.smoothed ?? device?.position;
+  const trackedLocation = session?.progress.smoothed ?? device?.position;
 
   useEffect(() => {
-    if (!session?.follow || !previewLocation || !good || session.stage==='paused' || session.end) return;
+    if (!session?.follow || !trackedLocation || !good || session.stage==='paused' || session.end) return;
     if (session.stage === 'checking' || session.stage === 'outside' || session.stage === 'retry' || session.stage === 'signal' ||
-      session.stage === 'recalculating') {
-      setCenter(previous => !previous || meters(previous,previewLocation)>3.5 ? previewLocation : previous);
+      session.stage === 'recalculating' || session.progress.joiningFrom) {
+      setCenter(previous => !previous || meters(previous,trackedLocation)>3.5 ? trackedLocation : previous);
       return;
     }
-    const ahead = track ? pointAt(track,at+14) : previewLocation;
-    const target: Position = [(previewLocation[0]*.72+ahead[0]*.28),(previewLocation[1]*.72+ahead[1]*.28)];
+    const ahead = track ? pointAt(track,at+14) : trackedLocation;
+    const target: Position = [(trackedLocation[0]*.72+ahead[0]*.28),(trackedLocation[1]*.72+ahead[1]*.28)];
     setCenter(previous => !previous || meters(previous,target)>3.5 ? target : previous);
-  },[session?.follow,session?.stage,session?.end,previewLocation,good,track,at]);
+  },[session?.follow,session?.stage,session?.end,session?.progress.joiningFrom,trackedLocation,good,track,at]);
 
   if (!session) return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     <View style={local.panel}><Empty title="Sin navegación activa" detail="Abre un destino y selecciona Iniciar navegación." />
@@ -92,7 +93,8 @@ export default function NavigationScreen() {
   const turn = session.progress.next ?? track?.turns.find(item => item.at >= at);
   const step = maneuvers[turn?.move ?? 'continue'];
   const turnDistance = turn ? Math.max(0,Math.round(turn.at-at)) : undefined;
-  const showInstruction = !!route && !session.end && (session.stage==='active' || session.stage==='near');
+  const joining = !!session.progress.joiningFrom && session.stage === 'active';
+  const showInstruction = !!route && !session.end && !joining && (session.stage==='active' || session.stage==='near');
   const statusText = session.message || (session.stage === 'preparing' && gps.status !== 'tracking' ? gps.message :
     session.stage === 'signal' && gps.status !== 'tracking' ? gps.message : messages[session.stage]);
   const activeMinutes = Math.floor(activeDuration(session)/60000);
@@ -101,6 +103,7 @@ export default function NavigationScreen() {
   const destinationHref = placeHref(session.target.ficha ?? 'u-'+session.target.fid);
   const paused = session.stage==='paused';
   const showArrival = session.stage==='arrived' && closedArrival!==session.id;
+  const upcomingNotice = routeNotices.filter(item => item.at >= at).sort((a, b) => a.at - b.at)[0];
 
   return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     <View style={local.instruction}>
@@ -108,10 +111,12 @@ export default function NavigationScreen() {
       <View style={ui.fill}>
         <Text style={local.destination} numberOfLines={2}>{session.target.name}</Text>
         <Text accessibilityRole="header" style={local.instructionTitle}>
-          {showInstruction ? turnDistance !== undefined && turnDistance > 3 ? 'En '+turnDistance+' m' :
-            turnDistance !== undefined ? 'Ahora' : session.stage==='near' ? 'Cerca del destino' : 'Continúa' : messages[session.stage]}
+          {joining ? 'Acércate al camino' : showInstruction ?
+            session.stage === 'near' ? 'Cerca del punto exterior' : step.label : messages[session.stage]}
         </Text>
-        {showInstruction && <Text style={local.destination}>{session.stage==='near' ? 'Acércate al punto de referencia exterior.' : step.label}</Text>}
+        {joining && <Text style={local.destination}>Busca un acceso peatonal. La conexión punteada es referencial.</Text>}
+        {showInstruction && session.stage !== 'near' && turnDistance !== undefined &&
+          <Text style={local.destination}>{turnDistance > 3 ? 'En '+turnDistance+' m' : 'Ahora'}</Text>}
       </View>
     </View>
     <View style={local.map}>
@@ -121,23 +126,19 @@ export default function NavigationScreen() {
         lastKnown={session.progress.sample?.position} travelled={pieces?.walked} pendingPath={pieces?.remaining}
         trackingCenter={session.follow && !!device && !paused ? center : undefined}
         onCameraInteraction={setExplore} locateLabel={session.follow ? 'Centrar en mi ubicación' : 'Seguir mi ubicación'}
-        onLocate={device && !paused ? () => { setCenter([...device.position]); setFollow(true); } : undefined} showCampusControl showSatellite preferredSatellite={account?.preferencias.mapa_satelital} />}
+        onLocate={device && !paused ? () => { setCenter([...device.position]); setFollow(true); } : undefined}
+        showCampusControl={options} showSatellite={options} preferredSatellite={account?.preferencias.mapa_satelital} />}
     </View>
     <ScrollView style={local.panel} contentContainerStyle={local.panelContent} keyboardShouldPersistTaps="handled">
-      <Text accessibilityLiveRegion="polite" style={ui.meta}>{statusText}</Text>
-      {__DEV__ && gps.samples !== undefined && <Text style={ui.meta}>
-        Mediciones GPS en esta suscripción · {gps.samples}{gps.sampleInterval !== undefined ? ' · Último intervalo ' + (gps.sampleInterval / 1000).toFixed(1) + ' s' : ''}
-      </Text>}
+      {!showInstruction && !joining && <Text accessibilityLiveRegion="polite" style={ui.meta}>{statusText}</Text>}
       {metrics && <View style={local.metrics}>
-        <Metric label="Tiempo restante est." value={metrics.minutes+' min'} />
-        <Metric label="Distancia restante" value={Math.round(metrics.remaining)+' m'} />
-        <Metric label="Progreso del trazado" value={progress+' %'} />
+        <Metric label="Tiempo est." value={metrics.minutes+' min'} />
+        <Metric label="Restante" value={Math.round(metrics.remaining)+' m'} />
+        <Metric label="Progreso" value={progress+' %'} />
       </View>}
       {progress !== undefined && <View accessibilityRole="progressbar" accessibilityValue={{ min:0,max:100,now:progress }} style={local.progress}>
         <View style={[local.bar,{ width:progress+'%' }]} />
       </View>}
-      {session.recalculations>0 && <Text style={ui.meta}>Este progreso corresponde al trazado actual · {walked} m estimados en la sesión.</Text>}
-      {route && <Text style={ui.meta}>Llegada exterior aproximada. El tramo punteado indica cercanía a la red.</Text>}
       {(session.stage==='preparing' || session.stage==='resuming' || session.stage==='blocked' ||
         session.stage==='retry' || session.stage==='outside' || session.stage==='signal') && <>
         <Button label={gps.status==='blocked' ? 'Abrir Ajustes' : gps.status==='disabled' ? 'Activar ubicación' :
@@ -147,42 +148,50 @@ export default function NavigationScreen() {
       <View style={local.actions}>
         {route && !session.end && <Button label={paused ? 'Reanudar' : 'Pausar'} icon={paused ? 'play-outline' : 'pause-outline'}
           compact secondary onPress={paused ? resume : pause} />}
-        <View style={ui.fill}><Button label={session.end ? 'Cerrar' : route ? 'Finalizar ruta' : 'Cancelar'}
+        <View style={ui.fill}><Button label={session.end ? 'Cerrar' : route ? 'Finalizar' : 'Cancelar'}
           compact onPress={() => {
             if (session.end || !route) { close(); return; }
             Alert.alert('Finalizar ruta', 'Se guardará como finalizada manualmente.', [
               {text:'Continuar',style:'cancel'}, {text:'Finalizar',style:'destructive',onPress:() => end('finalizada')},
             ]);
           }} /></View>
+        {!session.end && !!places.length && <IconAction label={options ? 'Ocultar opciones' : 'Más opciones'}
+          icon="ellipsis-horizontal" selected={options} onPress={() => setOptions(value => !value)} />}
       </View>
-      {!session.end && !!places.length && <OriginPicker mode="destination" locations={places} origin={destination} onSelect={fid => {
+      {options && !session.end && !!places.length && <OriginPicker mode="destination" locations={places} origin={destination} onSelect={fid => {
         const next = places.find(item=>item.fid===fid);
         if (!next || fid===session.target.fid) return;
         Alert.alert('Cambiar destino', 'Se calculará una nueva ruta desde tu ubicación actual.', [
-          {text:'Cancelar',style:'cancel'}, {text:'Cambiar',onPress:() => start({fid,name:locationName(next)})},
+          {text:'Cancelar',style:'cancel'}, {text:'Cambiar',onPress:() => { setOptions(false); start({fid,name:locationName(next)}); }},
         ]);
       }} />}
       {session.end && <Button label="Ver ficha" compact secondary onPress={() => router.push(destinationHref)} />}
-      <LocationNotices fid={session.target.fid} notices={notices.locations[session.target.fid]} compact />
-      <ProximityBanner />
-      {routeNotices.filter(item => item.at >= at).slice(0, 2).map(({ notice, place }) =>
-        <Chip key={notice.id} label={'Aviso cerca del recorrido · ' + locationName(place)} icon="notifications-outline"
-          onPress={() => router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: notice.id, referencia: String(place.fid) } })} />)}
-      <Chip label="Avisos cerca de mí" icon="notifications-outline" onPress={() =>
-        router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos' } })} />
+      {!session.end && <ProximityBanner />}
+      {options && !session.end && <LocationNotices fid={session.target.fid} notices={notices.locations[session.target.fid]} compact />}
+      {!session.end && upcomingNotice && <Chip label={'Aviso en el recorrido · ' + locationName(upcomingNotice.place)} icon="notifications-outline"
+        onPress={() => router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: upcomingNotice.notice.id,
+          referencia: String(upcomingNotice.place.fid) } })} />}
       <ActivityFeedback />
     </ScrollView>
-    <BottomSheet visible={showArrival} title="Llegada aproximada" onClose={() => setClosedArrival(session.id)}
-      footer={<Button label="Finalizar" onPress={close} />}>
-      <Ionicons name="flag-outline" size={32} color={colors.red} />
-      <Text style={ui.rowTitle}>{session.target.name}</Text>
-      <Text style={ui.subtitle}>Has llegado al punto de referencia exterior del destino.</Text>
-      <Text style={ui.meta}>Tiempo activo · {activeMinutes} min {activeSeconds} s</Text>
-      {walked>0 && <Text style={ui.meta}>Distancia recorrida estimada · {walked} m</Text>}
-      <Button label={session.target.ficha ? 'Ver piso y ambiente' : 'Ver ficha'} secondary onPress={() => {
-        setClosedArrival(session.id);
-        router.push(destinationHref);
-      }} />
+    <BottomSheet compact visible={showArrival} title="Llegada aproximada" closeLabel="Cerrar resumen de llegada"
+      onClose={() => setClosedArrival(session.id)} footer={<View style={local.arrivalActions}>
+        <View style={ui.fill}><Button label="Ver ficha" icon="information-circle-outline" secondary onPress={() => {
+          setClosedArrival(session.id);
+          router.push(destinationHref);
+        }} /></View>
+        <View style={ui.fill}><Button label="Finalizar" onPress={close} /></View>
+      </View>}>
+      <View style={local.arrivalHero}>
+        <View style={local.arrivalIcon}><Ionicons name="flag-outline" size={23} color={colors.green} /></View>
+        <View style={ui.fill}>
+          <Text style={local.arrivalTitle}>Llegaste al punto exterior</Text>
+          <Text style={ui.rowTitle}>{session.target.name}</Text>
+        </View>
+      </View>
+      <View style={local.arrivalStats}>
+        <Metric label="Tiempo activo" value={activeMinutes+' min '+activeSeconds+' s'} />
+        <Metric label="Distancia en la ruta, est." value={walked+' m'} />
+      </View>
     </BottomSheet>
   </SafeAreaView>;
 }
@@ -197,11 +206,16 @@ const local = StyleSheet.create({
   destination:{ color:'#E4ECF5',fontSize:13 },
   instructionTitle:{ color:colors.white,fontSize:19,fontWeight:'800',marginVertical:2 },
   map:{ flex:1,backgroundColor:colors.background },
-  panel:{ maxHeight:'44%',backgroundColor:colors.white,borderTopWidth:1,borderColor:colors.border },
-  panelContent:{ gap:8,paddingHorizontal:13,paddingVertical:9 },
-  metrics:{ flexDirection:'row',gap:7 },
+  panel:{ maxHeight:'42%',backgroundColor:colors.white,borderTopWidth:1,borderColor:colors.border },
+  panelContent:{ gap:10,paddingHorizontal:16,paddingVertical:12 },
+  metrics:{ flexDirection:'row',gap:12 },
   measure:{ fontSize:19,color:colors.navy,fontWeight:'800' },
   progress:{ backgroundColor:'#E4ECF5',height:5,borderRadius:4,overflow:'hidden' },
   bar:{ height:5,backgroundColor:'#1769D2' },
   actions:{ flexDirection:'row',gap:8,alignItems:'center' },
+  arrivalHero:{ flexDirection:'row',alignItems:'center',gap:12,borderRadius:16,backgroundColor:'#E0F2EC',padding:14 },
+  arrivalIcon:{ width:44,height:44,borderRadius:14,backgroundColor:colors.white,alignItems:'center',justifyContent:'center' },
+  arrivalTitle:{ color:colors.green,fontWeight:'800',marginBottom:3 },
+  arrivalStats:{ flexDirection:'row',gap:14,paddingVertical:12,paddingHorizontal:4 },
+  arrivalActions:{ flexDirection:'row',gap:8 },
 });

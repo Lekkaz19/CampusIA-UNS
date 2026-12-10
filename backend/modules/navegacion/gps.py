@@ -12,7 +12,8 @@ from backend.modules.navegacion.errors import SpatialInvalid, SpatialNotFound
 
 MAX_ACCURACY = float(getenv('UNS_GPS_MAX_ACCURACY_M', '20'))
 MAX_AGE = float(getenv('UNS_GPS_MAX_AGE_S', '45'))
-MAX_SNAP = float(getenv('UNS_GPS_MAX_SNAP_M', '18'))
+MAX_SNAP = float(getenv('UNS_GPS_MAX_SNAP_M', '25'))
+SNAP_UNCERTAINTY_MARGIN = 10
 MAX_ACCESS = float(getenv('UNS_GPS_MAX_ACCESS_M', '30'))
 COVERAGE = float(getenv('UNS_GPS_COVERAGE_M', '45'))
 MAX_FUTURE = 8
@@ -183,7 +184,7 @@ def validate_position(conn: Connection, data: Measurement):
     coverage = 'cerca_acceso' if access else 'red_referencial' if snap else 'fuera'
     if coverage == 'fuera':
         return result('fuera', 'La ubicación queda fuera del área de navegación del Campus I.', coverage=coverage)
-    if not snap or snap['separacion_m'] > MAX_SNAP or snap['separacion_m'] + data.precision_m > MAX_SNAP + 5:
+    if not snap or snap['separacion_m'] > MAX_SNAP or snap['separacion_m'] + data.precision_m > MAX_SNAP + SNAP_UNCERTAINTY_MARGIN:
         return result('sin_conexion', 'Acércate a un camino del campus o elige un origen manual.', coverage=coverage, access=access)
     if row['ambiguous']:
         return result('ambigua', 'Hay varios caminos posibles. Acércate a uno o elige un origen manual.', coverage=coverage, access=access)

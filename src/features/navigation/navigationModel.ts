@@ -114,7 +114,7 @@ export function splitTrack(track: Track, at: number) {
 
 export type Progress = { at: number; travelled: number; sample?: GpsFix; anchor?: GpsFix; projection?: Projection;
   smoothed?: Position; deviation?: { since: number; count: number }; arrival?: { since: number; count: number }; reverse: number;
-  next?: Turn };
+  next?: Turn; joiningFrom?: Position };
 export const emptyProgress = (): Progress => ({ at:0, travelled:0, reverse:0 });
 export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is GpsFix & { accuracy: number } {
   return !!fix && fix.accuracy !== null && fix.accuracy > 0 && fix.accuracy <= NAV.maxAccuracyM &&
@@ -123,7 +123,12 @@ export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is Gps
 }
 
 export function canStartNavigation(gpsStatus: string, fix: GpsFix | undefined, connectedDestination: boolean, now = Date.now()) {
-  return connectedDestination && gpsStatus === 'ready' && usableFix(fix, now);
+  return connectedDestination && (gpsStatus === 'ready' || gpsStatus === 'validating') && usableFix(fix, now);
+}
+
+export function activeNavigationFix(status: string, fix: GpsFix | undefined, since: number, now = Date.now()):
+  fix is GpsFix & { accuracy: number } {
+  return status === 'tracking' && usableFix(fix, now) && fix.timestamp >= since;
 }
 
 function countEvidence(prior: { since: number; count: number } | undefined, timestamp: number) {
@@ -148,13 +153,22 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     progress.deviation=undefined;
     progress.arrival=undefined;
     progress.reverse=0;
-    if (local && local.separation<=NAV.onRouteM && !matched.ambiguous) progress.at=local.at;
   }
   if (matched.ambiguous) {
     progress.deviation=undefined; progress.arrival=undefined;
     return { progress, status:'ambiguous' as const };
   }
   const away = nearest && nearest.separation >= NAV.deviationM && nearest.separation - fix.accuracy >= 8;
+  if (previous.joiningFrom) {
+    if (local && local.separation <= NAV.onRouteM && local.at <= 12) {
+      progress.joiningFrom = undefined;
+      progress.anchor = fix;
+    } else if (!away || meters(previous.joiningFrom, fix.position) < Math.max(10, fix.accuracy)) {
+      progress.deviation = undefined;
+      progress.arrival = undefined;
+      return { progress, status: 'joining' as const };
+    }
+  }
   if (away) progress.deviation=countEvidence(progress.deviation,fix.timestamp);
   else if (nearest && nearest.separation <= NAV.onRouteM) progress.deviation=undefined;
   else if (progress.deviation) {
@@ -170,7 +184,8 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     const movement = previous.anchor ? meters(previous.anchor.position,fix.position) : 0;
     const delta = local.at-previous.at;
     const threshold = Math.max(NAV.minimumMovementM,fix.accuracy*.46);
-    const moving = !!previous.anchor && movement>=threshold && (fix.speed===null || fix.speed<0 || fix.speed>=.35);
+    const moving = !!previous.anchor && movement>=threshold &&
+      (fix.speed===null || fix.speed<0 || fix.speed>=.35 || movement>=Math.max(8,fix.accuracy));
     const direction = previous.anchor ? bearing(previous.anchor.position, fix.position) : null;
     const aligned = direction === null || Math.abs(signedTurn(direction, local.direction + (delta<0 ? 180 : 0))) <= 80;
     if (!previous.anchor) progress.anchor=fix;
@@ -190,7 +205,7 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   const air = meters(fix.position,arrivalPoint);
   const canArrive = remaining<=NAV.arrivalM && air+fix.accuracy<=NAV.arrivalM &&
     fix.accuracy<=NAV.arrivalAccuracyM && !!local && local.separation<=NAV.onRouteM && !gap;
-  progress.arrival = canArrive ? countEvidence(progress.arrival,fix.timestamp) : undefined;
+  progress.arrival = canArrive && !progress.joiningFrom ? countEvidence(progress.arrival,fix.timestamp) : undefined;
   if (progress.arrival && progress.arrival.count>=NAV.arrivalSamples && fix.timestamp-progress.arrival.since>=NAV.arrivalMs) {
     return { progress, status:'arrived' as const };
   }

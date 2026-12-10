@@ -70,6 +70,35 @@ def test_midpoint_partial_route_and_geometry(client, db):
     assert route['coste'] == pytest.approx(length, abs=.06)
 
 
+def test_start_near_the_network_from_a_projected_origin(client, db):
+    candidates = db.execute("""
+        WITH points AS (
+          SELECT ST_Translate(geom, dx, dy) AS p
+          FROM red_nodos_uns
+          CROSS JOIN unnest(ARRAY[-22,0,22]) AS dx
+          CROSS JOIN unnest(ARRAY[-22,0,22]) AS dy
+        )
+        SELECT ST_AsGeoJSON(ST_Transform(p,4326))::json->'coordinates' AS coordinates
+        FROM points WHERE ST_DWithin(p, (SELECT geom FROM red_aristas_uns
+             ORDER BY geom <-> p LIMIT 1), 24)
+          AND NOT ST_DWithin(p, (SELECT geom FROM red_aristas_uns
+             ORDER BY geom <-> p LIMIT 1), 20)
+        ORDER BY ST_X(p), ST_Y(p) LIMIT 40
+    """).fetchall()
+    for row in candidates:
+        data = sample(row['coordinates'], accuracy=8)
+        validation = post(client, 'geolocalizacion/validar', data)
+        if validation['navegable']:
+            route = post(client, 'rutas/coordenadas', {**data, 'destino': 10})
+            assert route['estado'] == 'ok'
+            assert 20 < route['distancia_conexion_m'] <= 25
+            assert route['geometria']['coordinates'][0] == pytest.approx(
+                route['validacion']['conexion']['punto']['coordinates'], abs=1e-8)
+            break
+    else:
+        pytest.fail('El catálogo QA no proporcionó un punto cercano e inequívoco.')
+
+
 def test_exact_destination_node_and_access(client, db):
     node = db.execute("""
         SELECT ST_AsGeoJSON(ST_Transform(n.geom,4326))::json AS p

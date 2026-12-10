@@ -4,16 +4,16 @@ import type { NavigationEnd } from '../profile/activityService';
 import { navigationApi } from './navigationService';
 import { useGps } from './GpsProvider';
 import { toMeasurement, type GpsFix } from './gpsModel';
-import { advance, buildTrack, currentNavigationReply, emptyProgress, NAV, project, recalculationAvailable,
+import { activeNavigationFix, advance, currentNavigationReply, emptyProgress, NAV, project, recalculationAvailable,
   usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
 import { activeDuration, activelyTracking, preparedTrack, record, sessionId, stopped,
-  type NavigationSession, type NavigationTarget, type Route } from './navigationSessionModel';
+  type NavigationSession, type NavigationTarget } from './navigationSessionModel';
 
 export { activeDuration, type NavigationSession, type NavigationTarget, type Stage } from './navigationSessionModel';
 
 type Context = {
-  session?: NavigationSession; start: (target: NavigationTarget, prepared?: Route) => boolean; pause: () => void; resume: () => void;
+  session?: NavigationSession; start: (target: NavigationTarget) => boolean; pause: () => void; resume: () => void;
   end: (reason?: NavigationEnd) => void; retry: () => void; setFollow: (enabled: boolean) => void;
 };
 const NavigationContext = createContext<Context | null>(null);
@@ -64,19 +64,15 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     update(keep ? ended : undefined);
   }, [cancelRequest, update]);
 
-  const start = useCallback((target: NavigationTarget, prepared?: Route) => {
+  const start = useCallback((target: NavigationTarget) => {
     if (owner === 'closed') return false;
-    const track = prepared && preparedTrack(target, prepared);
-    if (prepared && !track) return false;
     if (current.current && !current.current.end) terminate('cancelada', false);
     cancelRequest();
     const now = Date.now();
     const next: NavigationSession = { id:sessionId(), owner:scope.current, target, progress:emptyProgress(),
-      stage:prepared ? 'active' : 'preparing', version:prepared ? 1 : 0, recalculations:0, committedDistance:0,
-      activeMs:0, minReading:now-NAV.maxAgeMs, follow:true, route:prepared, track,
-      startedAt:prepared ? now : undefined, activeFrom:prepared ? now : undefined };
+      stage:'preparing', version:0, recalculations:0, committedDistance:0,
+      activeMs:0, minReading:now, follow:true };
     update(next);
-    if (prepared) actions.current.save(record(next));
     return true;
   }, [owner, terminate, cancelRequest, update]);
 
@@ -92,7 +88,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     const value = current.current;
     if (!value || value.owner !== scope.current || value.end) return;
     cancelRequest();
-    update({ ...value, minReading:Date.now()-1000, stage:value.route ? 'resuming' : 'preparing', suspended:false, message:undefined });
+    update({ ...value, minReading:Date.now(), stage:value.route ? 'resuming' : 'preparing', suspended:false, message:undefined });
     actions.current.gps.refresh();
   }, [cancelRequest, update]);
 
@@ -126,7 +122,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
           return;
         }
         update({ ...current.current!, stage:'active', activeFrom:session.activeFrom ?? Date.now(),
-          progress:{ ...session.progress, at:matched.nearby.at, sample:undefined, anchor:fix, deviation:undefined,
+          progress:{ ...session.progress, sample:fix, anchor:fix, deviation:undefined,
             arrival:undefined, reverse:0, next:undefined } });
         return;
       }
@@ -143,16 +139,18 @@ export function NavigationProvider({ children }: PropsWithChildren) {
         update({ ...value, stage:session.route ? 'retry' : 'blocked', message:'FastAPI devolvió un trazado incompleto.' });
         return;
       }
-      const track = buildTrack(route.geometria?.coordinates ?? [route.llegada.coordinates]);
-      if (!track.points.every(point => point.length===2 && point.every(Number.isFinite)) ||
-        (route.estado === 'ok' && (track.total <= 0 || Math.abs(track.total-route.distancia_red_m)>Math.max(1,route.distancia_red_m*.02)))) {
+      const track = preparedTrack(session.target, route);
+      if (!track) {
         update({ ...value, stage:session.route ? 'retry' : 'blocked', message:'El trazado no supera la validación geométrica.' });
         return;
       }
       const startedAt = value.startedAt ?? Date.now();
+      const joining = route.distancia_conexion_m > NAV.onRouteM;
       const next: NavigationSession = { ...value, stage:'active', route, track, version:value.version+1, startedAt,
         activeFrom:value.activeFrom ?? Date.now(), committedDistance:value.committedDistance+value.progress.travelled,
-        recalculations:value.recalculations+(value.route ? 1 : 0), progress:emptyProgress(), minReading:fix.timestamp };
+        recalculations:value.recalculations+(value.route ? 1 : 0),
+        progress:{ ...emptyProgress(), sample:fix, smoothed:fix.position,
+          anchor:joining ? undefined : fix, joiningFrom:joining ? fix.position : undefined }, minReading:fix.timestamp };
       update(next);
       if (!value.startedAt) actions.current.save(record(next));
     } catch {
@@ -169,11 +167,13 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     const value = current.current;
     if (!value || value.owner !== scope.current || value.end) return;
     if (value.stage === 'preparing' || value.stage === 'resuming') {
-      if (usableFix(fix)) void calculate(value,fix,value.stage === 'preparing' ? 'start' : 'resume');
+      if (activeNavigationFix(gps.status, fix, value.minReading)) {
+        void calculate(value,fix,value.stage === 'preparing' ? 'start' : 'resume');
+      }
       return;
     }
     if (!value.route || !value.track || !activelyTracking(value.stage) || flight.current) return;
-    if (!usableFix(fix)) {
+    if (gps.status !== 'tracking' || !usableFix(fix)) {
       if (value.stage !== 'signal' && value.stage !== 'retry' && value.stage !== 'outside') {
         update({ ...value, stage:'signal', progress:{ ...value.progress, deviation:undefined, arrival:undefined } });
       }
@@ -205,19 +205,19 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (next.status === 'deviated' && recalculationAvailable(!!flight.current,value.lastRequest)) {
       void calculate(updateValue,fix,'reroute');
     } else update(updateValue);
-  }, [fix, session?.stage, calculate, terminate, update]);
+  }, [fix, gps.status, session?.stage, calculate, terminate, update]);
 
   const retry = useCallback(() => {
     const value = current.current;
     if (!value || value.owner !== scope.current || value.end) return;
     if (!value.route) {
-      update({ ...value, stage:'preparing', minReading:Date.now()-NAV.maxAgeMs, message:undefined });
+      update({ ...value, stage:'preparing', minReading:Date.now(), message:undefined });
       actions.current.gps.request();
       return;
     }
-    const reading = actions.current.gps.fix;
-    if (usableFix(reading) && recalculationAvailable(!!flight.current,value.lastRequest)) void calculate(value,reading,'reroute');
-    else if (!usableFix(reading)) resume();
+    const { fix: reading, status } = actions.current.gps;
+    if (!activeNavigationFix(status, reading, value.minReading)) resume();
+    else if (recalculationAvailable(!!flight.current,value.lastRequest)) void calculate(value,reading,'reroute');
     else update({ ...value, message:'Espera unos segundos antes de solicitar otro trazado.' });
   }, [calculate, resume, update]);
 

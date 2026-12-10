@@ -1,12 +1,31 @@
 import assert from 'node:assert/strict';
 import { campusApi } from '../../src/shared/services/campus.ts';
-import { advance, buildTrack, currentNavigationReply, emptyProgress, meters, NAV, navigationMetrics,
+import { activeNavigationFix, advance, buildTrack, currentNavigationReply, emptyProgress, meters, NAV, navigationMetrics,
   pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
 
 const { signal } = new AbortController();
 const timestamp = Date.now();
 const sample = (position, index, accuracy = 3, speed = 1.4) =>
   ({ position, accuracy, speed, timestamp: timestamp + index * 3500 });
+const syntheticTrack = buildTrack([[0, 0], [.001, 0]]);
+const offPath = [0, .00019];
+const arrival = pointAt(syntheticTrack, syntheticTrack.total);
+assert.equal(activeNavigationFix('ready', sample(offPath, 0), timestamp, timestamp), false);
+assert.equal(activeNavigationFix('tracking', sample(offPath, 0), timestamp + 1, timestamp + 1), false);
+assert.equal(activeNavigationFix('tracking', sample(offPath, 1), timestamp, timestamp + 3500), true);
+let joining = { ...emptyProgress(), joiningFrom: offPath };
+for (let i = 0; i < 5; i++) {
+  const update = advance(syntheticTrack, joining, sample(offPath, i, 3, 0), arrival);
+  assert.equal(update.status, 'joining');
+  assert.equal(update.progress.at, 0);
+  assert.equal(update.progress.travelled, 0);
+  joining = update.progress;
+}
+for (const [i, p] of [[5, [0, .00010]], [6, [0, .00003]], [7, [.00008, 0]]]) {
+  joining = advance(syntheticTrack, joining, sample(p, i, 3, 0), arrival).progress;
+}
+assert.equal(joining.joiningFrom, undefined);
+assert.ok(joining.at > 0);
 const locations = await campusApi.locations(signal);
 const name = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const find = text => {
@@ -83,7 +102,7 @@ const jumped = advance(reference, stationary, sample(target, 12), target);
 assert.equal(jumped.status, 'unstable');
 const afterGap = advance(reference, stationary, sample(pointAt(reference, 15), 19), target);
 assert.equal(afterGap.progress.travelled, 0);
-assert.ok(afterGap.progress.at > 10);
+assert.equal(afterGap.progress.at, stationary.at);
 let reversing = emptyProgress();
 for (const [index, at] of [0, 5, 10, 15, 20, 25, 30, 25, 20, 15].entries()) {
   reversing = advance(reference, reversing, sample(pointAt(reference, at), index), target).progress;

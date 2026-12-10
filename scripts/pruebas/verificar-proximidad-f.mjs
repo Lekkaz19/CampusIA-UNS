@@ -53,7 +53,8 @@ assert.equal(quality({ accuracy: 25, timestamp: Date.now() }), 'imprecise');
 const now = Date.now();
 const fix = { position: [longitud, latitud], accuracy: 5, timestamp: now };
 assert.equal(canStartNavigation('ready', fix, true, now), true);
-for (const status of ['outside', 'imprecise', 'disabled', 'denied', 'blocked', 'backendError', 'validating']) {
+assert.equal(canStartNavigation('validating', fix, true, now), true);
+for (const status of ['outside', 'imprecise', 'disabled', 'denied', 'blocked', 'backendError']) {
   assert.equal(canStartNavigation(status, fix, true, now), false);
 }
 assert.equal(canStartNavigation('ready', fix, false, now), false);

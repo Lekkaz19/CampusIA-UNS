@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { campusApi } from '../../shared/services/campus';
@@ -8,8 +8,8 @@ import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { buildingIds, locationEntry, locationName } from '../catalog/catalogEntry';
 import { useGps, useGpsWhileFocused } from './GpsProvider';
-import { GPS, initialManualOrigin, quality, separation as distanceBetween, toMeasurement, type GpsFix, type GpsMeasurement } from './gpsModel';
-import { canStartNavigation, usableFix } from './navigationModel';
+import { GPS, initialManualOrigin, quality, separation as distanceBetween, type GpsFix, type GpsMeasurement } from './gpsModel';
+import { canStartNavigation } from './navigationModel';
 import { useNavigationSession } from './NavigationProvider';
 import { useCampus } from '../auth/session';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
@@ -36,11 +36,8 @@ function coordinateRequest(key: string, signal: AbortSignal) {
 export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }: { fid: number; initialOrigin?: number; ficha?: string; forceGps?: boolean }) {
   const { manualOrigin, chooseOrigin, useAutomaticOrigin, rememberCatalogRoute, rememberGpsRoute } = useCampus();
   const gps = useGps();
-  const latestGps = useRef(gps);
-  latestGps.current = gps;
-  const flight = useRef<AbortController | undefined>(undefined);
-  const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState<string>();
+  const starting = useRef(false);
+  useFocusEffect(useCallback(() => { starting.current = false; }, []));
   const navigation = useNavigationSession();
   useGpsWhileFocused();
   const device = gps.fix && quality(gps.fix) !== 'stale' ? gps.fix : undefined;
@@ -50,9 +47,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
   const locations = useCampusResource('locations', locationsRequest);
   const entries = locations.status === 'success' ? locations.data : NO_LOCATIONS;
   const destination = entries.find(location => location.fid === destinationFid);
-  useEffect(() => () => { flight.current?.abort(); flight.current = undefined; }, [destinationFid, selectedOrigin]);
-  useEffect(() => { setStarting(false); setStartError(undefined); }, [destinationFid, selectedOrigin]);
-  const live = canStartNavigation(gps.status, gps.fix, !!destination?.ruta_disponible) && !startError;
+  const live = canStartNavigation(gps.status, gps.fix, !!destination?.ruta_disponible);
   const origin = entries.find(location => location.fid === selectedOrigin && location.ruta_disponible);
   const routeKey = origin && destination?.ruta_disponible ? origin.fid + ':' + destinationFid : undefined;
   const route = useCampusResource(routeKey, routeRequest);
@@ -71,41 +66,12 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
     && detail.data.edificio.ubicaciones_fid.includes(fid)
     ? detail.data.ambientes.find(item => item.id === room?.room)?.nombre : undefined;
   function startNavigation() {
-    if (!live || starting || !destination) return;
+    if (!live || starting.current || !destination) return;
+    starting.current = true;
     const target = { fid: destination.fid, name: roomName ?? locationName(destination), ficha: roomName ? ficha : undefined };
-    async function begin() {
-      const current = latestGps.current;
-      const fix = current.fix;
-      const measurement = usableFix(fix) && toMeasurement(fix);
-      if (!measurement || current.status !== 'ready') {
-        setStartError('Actualiza tu ubicación antes de iniciar la navegación.');
-        return;
-      }
-      if (flight.current) return;
-      const controller = new AbortController();
-      flight.current = controller;
-      setStarting(true);
-      setStartError(undefined);
-      try {
-        const reply = await campusApi.coordinateRoute(measurement, target.fid, controller.signal);
-        if (controller.signal.aborted) return;
-        if (!('llegada' in reply)) {
-          setStartError(reply.estado === 'sin_ruta' ? 'No hay recorrido desde tu posición actual.' : reply.validacion.mensaje);
-          return;
-        }
-        const latest = latestGps.current.fix;
-        if (!usableFix(latest) || !['ready', 'validating'].includes(latestGps.current.status) ||
-          distanceBetween([measurement.longitud, measurement.latitud], latest.position) > 15) {
-          setStartError('Tu posición cambió durante el cálculo. Vuelve a intentarlo.');
-          return;
-        }
-        if (navigation.start(target, reply)) router.push('/navigation');
-        else setStartError('No se pudo iniciar con el trazado recibido. Vuelve a intentarlo.');
-      } catch (error) {
-        if (!controller.signal.aborted) setStartError(error instanceof Error ? error.message : 'Error al consultar FastAPI.');
-      } finally {
-        if (flight.current === controller) { flight.current = undefined; setStarting(false); }
-      }
+    function begin() {
+      if (navigation.start(target)) router.push('/navigation');
+      else starting.current = false;
     }
     const different = origin && gps.fix && origin.geometria &&
       distanceBetween(origin.geometria.coordinates, gps.fix.position) > Math.max(12, gps.fix.accuracy ?? 0);
@@ -114,19 +80,22 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
         origin ? 'Origen seleccionado: ' + locationName(origin) : undefined,
         'Nuevo origen: Mi ubicación actual', 'Destino: ' + target.name,
       ].filter(Boolean).join('\n'), [
-        { text: 'Conservar vista previa', style: 'cancel' },
-        { text: 'Iniciar desde mi ubicación', onPress: () => { void begin(); } },
-      ]);
-    } else void begin();
+        { text: 'Conservar vista previa', style: 'cancel', onPress: () => { starting.current = false; } },
+        { text: 'Iniciar desde mi ubicación', onPress: begin },
+      ], { onDismiss: () => { starting.current = false; } });
+    } else begin();
   }
-  const status = startError ?? (live ? 'Ubicación disponible. Puedes navegar desde tu posición actual.' :
-    gps.status === 'ready' ? 'Necesitamos una medición GPS reciente para iniciar.' : gps.message);
-  const navigationButton = <Button label={starting ? 'Verificando recorrido…' : 'Iniciar navegación'} icon="navigate-outline"
-    disabled={!live || starting} compact onPress={startNavigation} />;
-  const retryGps = gps.status !== 'outside' && (!live || startError) ? <Button
+  const status = live ? 'El recorrido activo se calculará desde una lectura GPS nueva.' :
+    gps.status === 'ready' ? 'Necesitamos una medición GPS reciente para iniciar.' : gps.message;
+  const navigationButton = <Button label="Iniciar navegación" icon="navigate-outline"
+    disabled={!live} compact onPress={startNavigation} />;
+  const retryGps = gps.status !== 'outside' && !live ? <Button
     label={gps.status === 'blocked' ? 'Abrir Ajustes' : gps.status === 'backendError' ? 'Reintentar conexión' :
       ['unknown', 'disabled', 'denied'].includes(gps.status) ? 'Activar ubicación' : 'Reintentar GPS'}
-    compact secondary onPress={() => { setStartError(undefined); gps.request(); }} /> : null;
+    compact secondary onPress={() => {
+      if (!selectedOrigin) setCapture(undefined);
+      gps.request();
+    }} /> : null;
   const result = route.status === 'success' ? route.data : undefined;
   useScreenTiming('Ruta · desde elegir origen hasta recibir trazado', !!result, routeKey ?? null);
 
@@ -181,17 +150,9 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
       {destination && !destination.ruta_disponible &&
         <Empty title="Ruta no disponible" detail="Todavía no hay un recorrido peatonal para este destino." />}
       <RequestFeedback resource={coordinate} label="Calculando desde tu ubicación…" />
-      {destination?.ruta_disponible && !origin && <>
-        <Text style={ui.meta}>{gpsRoute?.estado === 'origen_no_apto' ? gpsRoute.validacion.mensaje : gps.message}</Text>
-        <Button label={gps.status === 'blocked' ? 'Abrir Ajustes' : gps.status === 'disabled' ? 'Activar ubicación' :
-          gps.status === 'unknown' || gps.status === 'denied' ? 'Usar mi ubicación' : 'Reintentar ubicación'}
-          icon="locate-outline" compact secondary onPress={() => {
-            if (gps.status === 'ready') { setCapture(undefined); gps.refresh(); }
-            else useGpsOrigin();
-          }} />
-      </>}
-      {gpsRoute?.estado === 'mismo_nodo' && <Empty title="Estás en el punto de llegada exterior"
-        detail="La distancia sobre la red es 0 m. La llegada al lugar sigue siendo aproximada." />}
+      {gpsRoute?.estado === 'origen_no_apto' && live && <Text style={ui.meta}>{gpsRoute.validacion.mensaje}</Text>}
+      {gpsRoute?.estado === 'mismo_nodo' && <Empty title="El recorrido conecta con el punto exterior"
+        detail="La red marca 0 m desde la proyección. La llegada se confirma con el GPS del dispositivo." />}
       {gpsRoute?.estado === 'sin_ruta' && <Empty title="Sin recorrido disponible"
         detail="Acércate a otro camino o usa un origen manual." />}
       {result?.estado === 'nodo_compartido' && <Empty title="Mismo punto de llegada"
@@ -222,6 +183,8 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
+  const [options, setOptions] = useState(false);
+  useFocusEffect(useCallback(() => () => setPlaying(false), []));
   const finished = frame === PREVIEW_FRAMES;
   const path = result.geometria?.coordinates;
   const prefix = useMemo(() => {
@@ -267,15 +230,15 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
         <Text style={local.destination}>{roomName ?? locationName(destination)}</Text>
         {roomName && <Text style={ui.meta}>Llegada exterior · {locationName(destination)}</Text>}
         <Text style={ui.meta}>{origin ? 'Origen manual · ' + locationName(origin) : 'Origen · Mi ubicación'} · Llegada aproximada</Text>
-        {separation !== undefined && <Text style={ui.meta}>
-          Conexión aproximada a la red: {separation.toLocaleString('es-PE')} m. La línea punteada indica cercanía y puede cruzar obstáculos.
+        {separation !== undefined && separation > 3 && <Text style={ui.meta}>
+          A {separation.toLocaleString('es-PE')} m de la red. La conexión punteada es referencial.
         </Text>}
         {!!gpsMessage && <Text accessibilityLiveRegion="polite" style={ui.meta}>{gpsMessage}</Text>}
         {canNavigate && navigationButton}
         <View style={local.actions}>
-          <Button label={finished ? 'Repetir vista previa' : playing ? 'Pausar' : started ? 'Reanudar' : 'Iniciar vista previa'}
+          <Button label={finished ? 'Repetir vista previa' : playing ? 'Pausar vista previa' : started ? 'Reanudar vista previa' : 'Ver vista previa'}
             icon={playing && !finished ? 'pause-outline' : 'walk-outline'} onPress={toggle} compact secondary={canNavigate} />
-          {started && <Button label="Finalizar" icon="stop-outline" secondary compact onPress={() => {
+          {started && <Button label="Cerrar vista previa" icon="stop-outline" secondary compact onPress={() => {
             setPlaying(false);
             setStarted(false);
             setFrame(0);
@@ -283,9 +246,11 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
         </View>
         {!canNavigate && navigationButton}
         {retryGps}
-        <View style={local.actions}>{originPicker}{destinationPicker}</View>
+        <Button label={options ? 'Ocultar opciones de ruta' : 'Opciones de ruta'} icon="ellipsis-horizontal" secondary compact
+          onPress={() => setOptions(value => !value)} />
+        {options && <View style={local.actions}>{originPicker}{destinationPicker}</View>}
         <ActivityFeedback />
-        <Text style={ui.meta}>{finished ? 'Vista previa completada.' : 'Vista previa animada del trazado.'}</Text>
+        {started && <Text style={ui.meta}>{finished ? 'Vista previa completada.' : 'Vista previa animada · No usa el movimiento GPS.'}</Text>}
       </ScrollView>
     </View>
   </SafeAreaView>;

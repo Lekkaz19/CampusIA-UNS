@@ -50,7 +50,7 @@ WITH samples AS (
     SELECT p,(SELECT min(ST_Distance(e.geom,p)) FROM red_aristas_uns e) AS d FROM samples
 )
 SELECT ST_AsGeoJSON(ST_Transform(p,4326))::json->'coordinates' AS point
-FROM offsets WHERE d BETWEEN 23 AND 42 LIMIT 1
+FROM offsets WHERE d BETWEEN 30 AND 42 LIMIT 1
 """
 
 
