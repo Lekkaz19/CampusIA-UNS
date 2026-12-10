@@ -214,4 +214,3 @@ function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
       location={place ? locationName(place) : undefined} onClose={() => setSheet(undefined)} />
   </Page>;
 }
-
