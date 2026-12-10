@@ -17,6 +17,34 @@ def headers(token):
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_login_does_not_issue_session_using_a_replaced_password(client, monkeypatch):
+    from backend.modules.auth import service
+
+    user = uuid4()
+    email = f"qa-{user}@campusia.test"
+    password = secrets.token_urlsafe(24)
+    original = service.password_hash(password)
+    replacement = service.password_hash(secrets.token_urlsafe(24))
+    client.database.execute(
+        "INSERT INTO campusia.usuarios(id,nombre,correo,clave,rol) VALUES (%s,%s,%s,%s,'miembro')",
+        (user, "QA de credenciales", email, original),
+    )
+    verify = service.verify
+
+    def rotate_after_read(value, stored):
+        valid = verify(value, stored)
+        client.database.execute("UPDATE campusia.usuarios SET clave=%s WHERE id=%s", (replacement, user))
+        return valid
+
+    monkeypatch.setattr(service, "verify", rotate_after_read)
+    response = client.post("/api/v1/auth/login", json={"correo": email, "clave": password})
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Correo o contraseña incorrectos."}
+    assert client.database.execute(
+        "SELECT count(*) AS total FROM campusia.sesiones WHERE usuario=%s", (user,)
+    ).fetchone()["total"] == 0
+
+
 class TransactionWriter:
     def __init__(self, connection):
         self.execute = connection.execute

@@ -7,7 +7,7 @@ from uuid import uuid4
 from backend.core.application_errors import ApplicationError, Failure
 from .contracts import Login, PasswordChange, Register
 from .credentials import credentials_email, digest, password_hash, validate_password, verify
-from .repository import account, active_session, find_credentials, revoke_all
+from .repository import account, active_session, find_credentials, lock_current_credentials, revoke_all
 
 
 SESSION_TIME = timedelta(days=7)
@@ -80,7 +80,7 @@ def login(data: Login, conn, *, address: str):
     throttle(conn, address, "login", email)
     user = find_credentials(conn, email)
     correct = verify(data.clave, user["clave"] if user else None)
-    if not correct or not user["activo"]:
+    if not correct or not user["activo"] or not lock_current_credentials(conn, user["id"], user["clave"]):
         raise ApplicationError(Failure.UNAUTHENTICATED, "Correo o contraseña incorrectos.")
     return issue(conn, user["id"])
 

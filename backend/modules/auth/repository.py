@@ -12,6 +12,13 @@ def find_credentials(conn, email):
     return conn.execute("SELECT id,clave,activo FROM campusia.usuarios WHERE correo=%s", (email,)).fetchone()
 
 
+def lock_current_credentials(conn, user, verified_hash):
+    return conn.execute(
+        "SELECT id FROM campusia.usuarios WHERE id=%s AND activo AND clave=%s FOR NO KEY UPDATE",
+        (user, verified_hash),
+    ).fetchone() is not None
+
+
 def active_session(conn, key):
     return conn.execute("""
         SELECT u.id,u.rol,s.limite,s.hash FROM campusia.sesiones s
