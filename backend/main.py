@@ -20,6 +20,7 @@ from backend.modules.proximidad.router import router as nearby_router
 from backend.core.config import app_environment, configuration
 from backend.core.application_errors import ApplicationError, Failure
 from backend.core.protection import HostedProtection
+from backend.core.public_compression import PublicCompression
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,7 @@ app.include_router(nearby_router)
 
 
 app.add_middleware(HostedProtection, hosted=hosted)
+app.add_middleware(PublicCompression)
 origins = [value.strip() for value in env.get('UNS_ALLOWED_ORIGINS', '').split(',') if value.strip()]
 if origins:
     if '*' in origins or (hosted and any(not origin.startswith('https://') for origin in origins)):

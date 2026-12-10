@@ -22,6 +22,22 @@ def test_health(client):
     assert get(client, "health")["base_de_datos"] == "disponible"
 
 
+def test_public_geography_compression_preserves_json(client):
+    for path in ("/api/v1/mapa", "/api/v1/ubicaciones"):
+        plain = client.get(path, headers={"Accept-Encoding": "gzip;q=0, identity"})
+        compressed = client.get(path, headers={"Accept-Encoding": "gzip"})
+        assert plain.status_code == compressed.status_code == 200
+        assert "content-encoding" not in plain.headers
+        assert compressed.headers["content-encoding"] == "gzip"
+        assert "accept-encoding" in compressed.headers["vary"].lower()
+        assert int(compressed.headers["content-length"]) < len(plain.content)
+        assert compressed.content == plain.content
+    private = client.get("/api/v1/auth/perfil", headers={"Accept-Encoding": "gzip"})
+    assert private.status_code == 401
+    assert private.headers["cache-control"] == "no-store"
+    assert "content-encoding" not in private.headers
+
+
 def test_locations_and_categories(client):
     locations = get(client, "ubicaciones")
     assert len(locations) == 34
