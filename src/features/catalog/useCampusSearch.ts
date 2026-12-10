@@ -1,10 +1,10 @@
-import { campusApi } from '../../shared/services/campus';
+import { catalogApi } from './catalogService';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import type { SearchGroup } from './campusCategories';
 
 function load(key: string, signal: AbortSignal) {
   const [term, group, limit]: [string, SearchGroup | null, number] = JSON.parse(key);
-  return campusApi.search(term, undefined, signal, group ?? undefined, limit);
+  return catalogApi.search(term, undefined, signal, group ?? undefined, limit);
 }
 
 export function useCampusSearch(query: string, group?: SearchGroup, limit = 18, enabled = true) {

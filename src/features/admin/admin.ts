@@ -1,5 +1,6 @@
-import { accountRequest } from '../../shared/services/campus';
-import type { Account, Notice } from '../../shared/services/account';
+import { accountRequest } from '../../shared/services/privateSession';
+import type { Account } from '../auth/authService';
+import type { Notice } from '../notices/types';
 
 export type Audit = { id: string; operacion: string; responsable: string; entidad: string; fecha: string; resultado: string };
 export type AdminSummary = {

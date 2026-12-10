@@ -2,9 +2,10 @@ import { useFocusEffect } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
-import { accountApi } from '../../shared/services/account';
+import { noticeApi } from './noticeService';
 import { onNoticeChange } from './noticeEvents';
-import { noticeRefreshDelay, type NoticeMap } from './mapNotices';
+import type { NoticeMap } from './mapNotices';
+import { createNoticeRefresh } from './noticeRefresh';
 
 const NO_NOTICES: NoticeMap['ubicaciones'] = {};
 const NoticeContext = createContext({
@@ -18,53 +19,18 @@ export function CampusNotices({ children }: PropsWithChildren) {
   const run = useRef<(force?: boolean) => void>(() => {});
 
   useEffect(() => {
-    let flight: AbortController | undefined;
-    let timer: ReturnType<typeof setTimeout>;
-    let active = AppState.currentState !== 'background';
-    let queued = false;
-    let lastFetch = 0;
-    let mounted = true;
-
-    function refresh(force = false) {
-      if (!mounted || !active) return;
-      if (flight) { queued ||= force; return; }
-      if (!force && Date.now() - lastFetch < 2000) return;
-      clearTimeout(timer);
-      const controller = new AbortController();
-      flight = controller;
-      lastFetch = Date.now();
-      setRevision(value => value + 1);
-      let delay = 15_000;
-      void accountApi.mapNotices(controller.signal).then(value => {
-        if (!mounted || controller.signal.aborted) return;
-        setResult(value);
-        setFailed(false);
-        delay = noticeRefreshDelay(value);
-      }).catch(() => {
-        if (!mounted || controller.signal.aborted) return;
-        setFailed(true);
-        setResult(undefined);
-      }).finally(() => {
-        if (!mounted) return;
-        flight = undefined;
-        if (!active) return;
-        if (queued) { queued = false; refresh(true); }
-        else timer = setTimeout(() => refresh(true), delay);
-      });
-    }
-
-    run.current = refresh;
-    const unsubscribe = onNoticeChange(() => refresh(true));
-    const subscription = AppState.addEventListener('change', state => {
-      const foreground = state === 'active';
-      if (foreground && !active) { active = true; refresh(true); }
-      else if (!foreground) { active = false; clearTimeout(timer); }
+    const poll = createNoticeRefresh({
+      foreground: AppState.currentState !== 'background',
+      load: noticeApi.mapNotices,
+      onRequest: () => setRevision(value => value + 1),
+      setResult: value => { setResult(value); setFailed(!value); },
     });
-    refresh(true);
+    run.current = poll.refresh;
+    const unsubscribe = onNoticeChange(() => poll.refresh(true));
+    const subscription = AppState.addEventListener('change', state => poll.foreground(state === 'active'));
+    poll.refresh(true);
     return () => {
-      mounted = false;
-      clearTimeout(timer);
-      flight?.abort();
+      poll.dispose();
       unsubscribe();
       subscription.remove();
     };

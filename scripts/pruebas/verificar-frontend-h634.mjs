@@ -3,6 +3,9 @@ import { createAuthSession } from '../../src/features/auth/authSession.ts';
 import { cachedRequest } from '../../src/shared/services/requestCache.ts';
 import { activityScope, decodeGuestActivity, scopedValue } from '../../src/features/profile/activityModel.ts';
 import { conversationAction, conversationOrigin, currentConversationReply, freshContext } from '../../src/features/mimi/conversationModel.ts';
+import { activeDuration, preparedTrack, record } from '../../src/features/navigation/navigationSessionModel.ts';
+import { validationStatus, shouldReuseValidation, GPS } from '../../src/features/navigation/gpsModel.ts';
+import { createNoticeRefresh } from '../../src/features/notices/noticeRefresh.ts';
 
 function deferred() {
   let resolve;
@@ -87,4 +90,42 @@ assert.deepEqual(conversationAction({ tipo: 'ruta', destino: 10, origen: 2, fich
 assert.equal(conversationAction({ tipo: 'ficha', ficha: 'no-existe' }), undefined);
 assert.equal(currentConversationReply(right.signal, 'anterior', 'actual'), false);
 assert.equal(currentConversationReply(left.signal, 'actual', 'actual'), false);
-console.log('H.6.3.4: cambio entre cuentas, respuesta tardía, cancelación por consumidor y deduplicación.');
+
+const fix = { position: [0, 0], timestamp: now, accuracy: 5 };
+assert.equal(shouldReuseValidation({ fix, time: now }, fix, now + GPS.minInterval - 1), true);
+assert.equal(shouldReuseValidation({ fix, time: now }, fix, now + GPS.refresh), false);
+assert.equal(validationStatus('ambigua'), 'ambiguous');
+const target = { fid: 10, name: 'EPISI' };
+assert.equal(preparedTrack(target, { destino: 11 }), undefined);
+const walk = { id: 'qa', target, startedAt: now, activeFrom: now, activeMs: 3000,
+  committedDistance: 9, progress: { travelled: 13 }, end: 'cancelada', recalculations: 1 };
+assert.equal(activeDuration(walk, now + 2000), 5000);
+assert.equal(record(walk, now + 2000).distancia_aprox_m, 20);
+
+const notices = [];
+const results = [];
+const poll = createNoticeRefresh({ foreground: true,
+  load: signal => {
+    const reply = deferred();
+    notices.push({ reply, signal });
+    return reply.promise;
+  },
+  onRequest() {},
+  setResult: result => results.push(result),
+});
+const flush = () => new Promise(done => setImmediate(done));
+poll.refresh(true);
+poll.refresh(true);
+poll.refresh(true);
+assert.equal(notices.length, 1);
+const map = { generado: new Date().toISOString(), proximo_cambio: null, ubicaciones: {} };
+notices[0].reply.resolve(map);
+await flush();
+assert.equal(notices.length, 2);
+assert.deepEqual(results, [map]);
+poll.dispose();
+assert.equal(notices[1].signal.aborted, true);
+notices[1].reply.resolve(map);
+await flush();
+assert.equal(results.length, 1);
+console.log('H.6.3.4: sesión, actividad, caché, Mimi, navegación, GPS y actualización de avisos verificados.');
