@@ -14,7 +14,7 @@ import { RequestFeedback } from './CatalogUI';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { useCampusNotices } from '../notices/CampusNotices';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, colors, Empty, Page, Row, Section, styles, Tile, tones } from '../../shared/components/CampusUI';
 

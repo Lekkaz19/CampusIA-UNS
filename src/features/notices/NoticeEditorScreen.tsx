@@ -1,15 +1,16 @@
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import { accountApi, type Notice, type NoticeCategory, type NoticeDraft } from '../../shared/services/account';
+import { noticeApi } from './noticeService';
+import type { Notice, NoticeCategory, NoticeDraft } from './types';
 import { adminApi } from '../admin/admin';
-import { campusApi } from '../../shared/services/campus';
+import { catalogApi } from '../catalog/catalogService';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { Button, colors, Empty, Page, Row, styles } from '../../shared/components/CampusUI';
 import { LimaDatePicker } from '../../shared/components/LimaDatePicker';
 import { SelectionOption, type SelectionVisual } from '../catalog/FilterSheet';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { NoticePreviewSheet } from './NoticePreviewSheet';
 import { OriginPicker } from '../navigation/OriginPicker';
 import { FieldLabel, TextAction, WorkspaceHeading } from '../../shared/components/WorkspaceUI';
@@ -18,7 +19,7 @@ import { locationName } from '../catalog/catalogEntry';
 import { noticeCategories, noticeLabels, noticeVisual } from './noticePresentation';
 import { canManageNotices, useCampus } from '../auth/session';
 
-const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
+const locationsRequest = (_key: string, signal: AbortSignal) => catalogApi.locations(signal);
 const detail = (key: string, signal: AbortSignal) => {
   const [id, token] = JSON.parse(key) as string[];
   return adminApi.notice(id, token, signal);
@@ -118,12 +119,12 @@ function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
     Keyboard.dismiss();
     setProgress('Guardando…');
     try {
-      const saved = await accountApi.saveNotice(token, data, id);
+      const saved = await noticeApi.saveNotice(token, data, id);
       setId(saved.id);
       baseline.current = signature;
       if (publish) {
         setProgress('Publicando…');
-        await accountApi.noticeStatus(token, saved.id, 'publicado');
+        await noticeApi.noticeStatus(token, saved.id, 'publicado');
       }
       setDiscarded(true);
       allowExit();

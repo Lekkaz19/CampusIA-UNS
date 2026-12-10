@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { ActivityFeedback } from './ActivityFeedback';
 import { Button, Chip, colors, Page, Row, Section, styles } from '../../shared/components/CampusUI';
 import { useProximityPreferences } from '../notices/ProximityAlerts';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { ModuleCard, WorkspaceHeading, workspace } from '../../shared/components/WorkspaceUI';
 import { useCampus } from '../auth/session';
 

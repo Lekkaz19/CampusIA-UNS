@@ -12,7 +12,7 @@ import { CatalogCard, RequestFeedback } from './CatalogUI';
 import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, colors, Empty, Page, Section, styles } from '../../shared/components/CampusUI';
 import { FilterOptions, FilterSheet } from './FilterSheet';
-import { SearchBar } from '../navigation/NavigationUI';
+import { SearchBar } from '../../shared/components/OverlayControls';
 import { categoryGroups, searchGroupVisual } from './campusCategories';
 import type { SearchGroup } from './campusCategories';
 import { locationEntry, searchEntry } from './catalogEntry';

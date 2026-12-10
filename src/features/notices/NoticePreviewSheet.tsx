@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import type { NoticeDraft } from '../../shared/services/account';
+import type { NoticeDraft } from './types';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { Button, colors, styles as ui } from '../../shared/components/CampusUI';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { NoticeHeading, NoticeIndicators, NoticeMeta } from './NoticeCard';
 
 type Preview = NoticeDraft & { inicio: string };

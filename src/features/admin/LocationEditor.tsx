@@ -8,7 +8,7 @@ import { campusCategoryVisual, campusIcon } from '../catalog/campusCategories';
 import { locationName } from '../catalog/catalogEntry';
 import { Button, colors, Row, Section, styles, Tile, tones } from '../../shared/components/CampusUI';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { FieldLabel, TextAction } from '../../shared/components/WorkspaceUI';
 
 export function LocationEditor({ fid, token, onClose, onSaved }: {

@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { accountApi } from '../../shared/services/account';
-import { campusApi } from '../../shared/services/campus';
+import { noticeApi } from './noticeService';
+import { catalogApi } from '../catalog/catalogService';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { useNoticeResource } from './CampusNotices';
 import { locationName } from '../catalog/catalogEntry';
@@ -10,13 +10,13 @@ import { limaLabel } from '../../shared/utils/limaTime';
 import type { NoticeLocation } from './mapNotices';
 import { Button, colors, Empty, Section, styles } from '../../shared/components/CampusUI';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { NoticeCard, NoticeHeading, NoticeIndicators, NoticeMeta, NoticeTestLabel } from './NoticeCard';
 import { TextAction } from '../../shared/components/WorkspaceUI';
 
 type Selection = { id: string; fromFid?: number } | { fid: number };
-const loadDetail = (key: string, signal: AbortSignal) => accountApi.notice(key, signal);
-const loadList = (key: number, signal: AbortSignal) => accountApi.noticesAt(key, signal);
+const loadDetail = (key: string, signal: AbortSignal) => noticeApi.notice(key, signal);
+const loadList = (key: number, signal: AbortSignal) => noticeApi.noticesAt(key, signal);
 
 export function NoticeDetails({ selection, close, onSelect }: {
   selection?: Selection; close: () => void; onSelect: (selection: Selection) => void;
@@ -27,7 +27,7 @@ export function NoticeDetails({ selection, close, onSelect }: {
   const detail = useNoticeResource(id, loadDetail);
   const list = useNoticeResource(fid, loadList);
   const item = detail.status === 'success' ? detail.data : undefined;
-  const point = useCampusResource(item?.fid ?? undefined, campusApi.location);
+  const point = useCampusResource(item?.fid ?? undefined, catalogApi.location);
   const place = point.status === 'success' ? point.data : undefined;
   const onlyTests = list.status === 'success' && list.data.length > 0 && list.data.every(notice => notice.prueba);
   const footer = item?.fid ? <View style={local.actions}>

@@ -15,7 +15,7 @@ import { FilterOptions, FilterSheet, FilterToggle } from '../catalog/FilterSheet
 import { LocationNotices } from '../notices/NoticeDetails';
 import { useCampusNotices } from '../notices/CampusNotices';
 import { GeographicMap } from './GeographicMap';
-import { BottomSheet, SearchBar } from '../navigation/NavigationUI';
+import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { OriginPicker } from '../navigation/OriginPicker';
 import { campusCategoryVisual, campusPlaceVisual } from '../catalog/campusCategories';
 import { locationEntry, locationName, searchEntry } from '../catalog/catalogEntry';

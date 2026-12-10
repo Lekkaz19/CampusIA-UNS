@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { limaInstant, limaLabel, limaParts } from '../utils/limaTime';
 import { Button, Chip, colors, styles } from './CampusUI';
 import { workspace } from './WorkspaceUI';
-import { BottomSheet } from '../../features/navigation/NavigationUI';
+import { BottomSheet } from './OverlayControls';
 
 const pad = (number: number) => String(number).padStart(2, '0');
 const months = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', month: 'long', year: 'numeric' });

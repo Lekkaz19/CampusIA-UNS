@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
-import { accountApi } from '../../shared/services/account';
+import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
@@ -9,7 +9,7 @@ import { Button, colors, Empty, Page, Section, styles } from '../../shared/compo
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
 import { Surface, WorkspaceHeading } from '../../shared/components/WorkspaceUI';
-import { BottomSheet, SearchBar } from '../navigation/NavigationUI';
+import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from './noticePresentation';
 import { canManageNotices, useCampus } from '../auth/session';
@@ -73,7 +73,7 @@ export default function ManageNotices() {
         operation.current = next;
         setError(''); setFeedback(''); setPending(next);
         try {
-          const updated = await accountApi.noticeStatus(allowed, notice.id, next);
+          const updated = await noticeApi.noticeStatus(allowed, notice.id, next);
           setFeedback(next === 'retirado' ? 'Aviso retirado.' :
             updated.inicio && Date.parse(updated.inicio) > Date.now() ? 'Aviso programado.' : 'Aviso publicado.');
           setSelected(undefined); list.retry();

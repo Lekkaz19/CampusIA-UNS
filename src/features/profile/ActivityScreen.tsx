@@ -9,7 +9,7 @@ import { placeHref } from '../../shared/components/CampusCards';
 import { Button, colors, Empty, Page, Row, Section, styles } from '../../shared/components/CampusUI';
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
-import { BottomSheet, SearchBar } from '../navigation/NavigationUI';
+import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { TextAction } from '../../shared/components/WorkspaceUI';
 import { normalize } from '../catalog/campus';
 import { allOptionsVisual } from '../catalog/campusCategories';

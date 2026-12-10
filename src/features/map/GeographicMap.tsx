@@ -10,7 +10,7 @@ import { clusterLocations } from './markerClusters';
 import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 import { colors } from '../../shared/components/CampusUI';
 import { Chip } from '../../shared/components/CampusUI';
-import { IconAction } from '../navigation/NavigationUI';
+import { IconAction } from '../../shared/components/OverlayControls';
 import { clusterImage, destinationImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
 const ROUTE_BLUE = '#1769D2';

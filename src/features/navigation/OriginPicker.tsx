@@ -11,7 +11,7 @@ import { useCampus } from '../auth/session';
 import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
 import { Button, Chip, colors, Empty, Row, Section, styles } from '../../shared/components/CampusUI';
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
-import { BottomSheet, SearchBar } from './NavigationUI';
+import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 
 const queryLocations = (query: string, signal: AbortSignal) => campusApi.search(query, undefined, signal, undefined, 40);
 

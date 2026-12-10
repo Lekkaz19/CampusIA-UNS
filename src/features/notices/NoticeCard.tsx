@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Notice } from '../../shared/services/account';
+import type { Notice } from './types';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeLabels, noticeStatusVisual, noticeVisual, type NoticeVisibleState } from './noticePresentation';
 import { colors, styles as ui, Tile, tones, type IconName } from '../../shared/components/CampusUI';

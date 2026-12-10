@@ -3,7 +3,7 @@ import { router, usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { campusApi, type NearbyNotice } from '../../shared/services/campus';
+import { proximityApi, type NearbyNotice } from '../catalog/proximityService';
 import { Button, Chip, colors, Row, styles } from '../../shared/components/CampusUI';
 import { useGps } from '../navigation/GpsProvider';
 import { toMeasurement } from '../navigation/gpsModel';
@@ -80,7 +80,7 @@ export function ProximityAlerts({ children }: PropsWithChildren) {
     const { prefs, seen } = saved;
     const radius = prefs.radio;
     const queryRadius = radius === 50 ? 70 : radius === 100 ? 200 : 300;
-    void campusApi.nearbyNotices({ gps: sample, radio: queryRadius }, request.signal).then(reply => {
+    void proximityApi.nearbyNotices({ gps: sample, radio: queryRadius }, request.signal).then(reply => {
       if (request.signal.aborted || runtime.current !== state) return;
       const candidates = new Map<string, Presence>();
       const next = reply.resultados.filter(item => {

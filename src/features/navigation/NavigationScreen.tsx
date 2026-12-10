@@ -9,7 +9,7 @@ import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, colors, Empty, styles as ui, type IconName } from '../../shared/components/CampusUI';
 import { GeographicMap } from '../map/GeographicMap';
-import { BottomSheet } from './NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { OriginPicker } from './OriginPicker';
 import { useCampusNotices } from '../notices/CampusNotices';

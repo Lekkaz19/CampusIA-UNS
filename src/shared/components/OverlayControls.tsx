@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../shared/components/CampusUI';
-import { KeyboardViewport } from '../../shared/components/KeyboardViewport';
-import type { IconName } from '../../shared/components/CampusUI';
+import { colors } from './CampusUI';
+import { KeyboardViewport } from './KeyboardViewport';
+import type { IconName } from './CampusUI';
 
 export function IconAction({ label, icon, onPress, disabled, selected, busy }: {
   label: string; icon: IconName; onPress?: () => void; disabled?: boolean; selected?: boolean;

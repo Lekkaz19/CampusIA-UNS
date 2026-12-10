@@ -1,5 +1,5 @@
 import { allOptionsVisual } from '../catalog/campusCategories.ts';
-import type { NoticeCategory } from '../../shared/services/account';
+import type { NoticeCategory } from './types';
 
 export const noticeCategories: NoticeCategory[] = ['comunicado', 'evento', 'mantenimiento', 'importante'];
 export const noticeVisual = {

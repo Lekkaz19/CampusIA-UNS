@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { BottomSheet } from '../navigation/NavigationUI';
+import { BottomSheet } from '../../shared/components/OverlayControls';
 import { Button, Chip, colors, styles, tones, type IconName } from '../../shared/components/CampusUI';
 
 export function FilterSheet<T>({ value, defaults, summary, onApply, children, title = 'Filtros', showSummary = true }: {

@@ -13,7 +13,7 @@ import { locationName } from '../catalog/catalogEntry';
 import { normalize } from '../catalog/campus';
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { Button, Chip, colors, Empty, Page, Row, Section, styles } from '../../shared/components/CampusUI';
-import { BottomSheet, SearchBar } from '../navigation/NavigationUI';
+import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { accountRoleLabels, accountStateLabels } from '../auth/accountLabels';
 import { allOptionsVisual, campusCategoryVisual } from '../catalog/campusCategories';
 import { FilterOptions, FilterSheet, FilterToggle, type SelectionVisual } from '../catalog/FilterSheet';

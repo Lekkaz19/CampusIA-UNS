@@ -8,7 +8,7 @@ import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { RequestFeedback } from './CatalogUI';
 import { GeographicMap } from '../map/GeographicMap';
 import { NoticeCard, NoticeTestLabel } from '../notices/NoticeCard';
-import { BottomSheet, IconAction } from '../navigation/NavigationUI';
+import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
 import { FilterOptions, FilterSheet, FilterToggle } from './FilterSheet';
 import { OriginPicker } from '../navigation/OriginPicker';
 import { useCampusNotices, useNoticeResource } from '../notices/CampusNotices';
