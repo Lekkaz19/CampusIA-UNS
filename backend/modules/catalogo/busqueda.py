@@ -1,6 +1,7 @@
 """Índice de lectura del catálogo piloto, actualizado periódicamente desde PostgreSQL."""
 
 from dataclasses import dataclass
+from functools import cache
 from threading import Lock
 from time import monotonic
 
@@ -40,7 +41,7 @@ def groups_for(row: dict) -> frozenset[str]:
     return frozenset(groups)
 
 
-def relevance(query: tuple[str, ...], variant: tuple[str, ...]) -> int:
+def relevance(query: tuple[str, ...], variant: tuple[str, ...], score=token_score) -> int:
     if query == variant:
         return 100
     compact = "".join(query)
@@ -49,7 +50,7 @@ def relevance(query: tuple[str, ...], variant: tuple[str, ...]) -> int:
                                                       for start in range(len(variant))
                                                       for end in range(start + 1, min(len(variant), start + 4) + 1)):
         return 85
-    scores = [max((token_score(word, term) for term in variant), default=0) for word in query]
+    scores = [max((score(word, term) for term in variant), default=0) for word in query]
     if not all(scores):
         return 0
     return 30 + sum(scores) * 36 // (12 * len(scores)) - min(6, max(0, len(variant) - len(query)))
@@ -81,12 +82,14 @@ class SearchIndex:
         forms = interpret(query).terms
         if query and not forms:
             return []
+        # Muchas fichas repiten términos. La memoria de puntuaciones vive solo durante esta consulta.
+        score = cache(token_score)
         matches = []
         for candidate in self.candidates(conn):
             row = candidate.record
             if (kind and row["tipo"] != kind) or (group and group not in candidate.groups):
                 continue
-            quality = max((relevance(form, variant) for form in forms for variant in candidate.forms),
+            quality = max((relevance(form, variant, score) for form in forms for variant in candidate.forms),
                           default=0) if forms else 1
             if quality:
                 matches.append((quality + (3 if row['tipo'] == 'ubicacion' and forms else 0), row))
