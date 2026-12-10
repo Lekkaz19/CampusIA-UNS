@@ -57,6 +57,11 @@ async function requestAssistantValidation(test: { caso: number; local: boolean }
 
 export const mimiApi = {
   assistant: (mensaje: string, contexto: AssistantContext, signal: AbortSignal, origin?: { gps?: GpsMeasurement; origen_preferido?: number }, token?: string) =>
-    accountRequest<AssistantReply>('/asistente', 'POST', { mensaje, contexto, ...origin }, token, signal),
+    accountRequest<AssistantReply>('/asistente', 'POST', { mensaje, contexto, ...origin }, token, signal).catch(error => {
+      if (error instanceof CampusApiError && error.status === 404) {
+        throw new CampusApiError('El asistente no está disponible en este servidor. Comprueba que FastAPI esté actualizado y reintenta.', 404);
+      }
+      throw error;
+    }),
   assistantValidation: requestAssistantValidation,
 };

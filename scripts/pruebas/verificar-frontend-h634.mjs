@@ -6,6 +6,7 @@ import { conversationAction, conversationOrigin, currentConversationReply, fresh
 import { activeDuration, preparedTrack, record } from '../../src/features/navigation/navigationSessionModel.ts';
 import { validationStatus, shouldReuseValidation, GPS } from '../../src/features/navigation/gpsModel.ts';
 import { createNoticeRefresh } from '../../src/features/notices/noticeRefresh.ts';
+import { campusApi } from '../../src/shared/services/campus.ts';
 
 function deferred() {
   let resolve;
@@ -128,4 +129,18 @@ assert.equal(notices[1].signal.aborted, true);
 notices[1].reply.resolve(map);
 await flush();
 assert.equal(results.length, 1);
+const originalFetch = globalThis.fetch;
+const originalBase = process.env.EXPO_PUBLIC_API_URL;
+process.env.EXPO_PUBLIC_API_URL = 'http://127.0.0.1:65530';
+try {
+  globalThis.fetch = async () => Response.json({ detail: 'Not Found' }, { status: 404 });
+  await assert.rejects(campusApi.assistant('¿Dónde está EPISI?', {}, right.signal), {
+    status: 404, message: 'El asistente no está disponible en este servidor. Comprueba que FastAPI esté actualizado y reintenta.',
+  });
+  await assert.rejects(campusApi.location(10, right.signal), { status: 404, message: 'Not Found' });
+} finally {
+  globalThis.fetch = originalFetch;
+  if (originalBase === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+  else process.env.EXPO_PUBLIC_API_URL = originalBase;
+}
 console.log('H.6.3.4: sesión, actividad, caché, Mimi, navegación, GPS y actualización de avisos verificados.');

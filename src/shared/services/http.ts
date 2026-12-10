@@ -46,9 +46,6 @@ export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unkn
     });
     if (!response.ok) {
       const body = await response.json().catch(() => undefined);
-      if (response.status === 404 && /\/asistente$/.test(url)) {
-        throw new CampusApiError('El asistente no está disponible en este servidor. Comprueba que FastAPI esté actualizado y reintenta.', 404);
-      }
       const detail = response.status < 500 && typeof body?.detail === 'string' ? body.detail : undefined;
       const temporary = hosted && [502, 503, 504].includes(response.status);
       throw new CampusApiError(detail ?? (temporary ? 'El servidor se está iniciando o está temporalmente ocupado. Reintenta en unos segundos.'

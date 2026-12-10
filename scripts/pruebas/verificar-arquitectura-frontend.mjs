@@ -45,6 +45,7 @@ assert.equal(assets.length, 429);
 const sharedToFeatures = [...edges].filter(([file]) => file.startsWith('src/shared/'))
   .flatMap(([file, targets]) => targets.filter(target => target.startsWith('src/features/')).map(target => [file, target]));
 if (!baseline) {
+  assert.doesNotMatch(readFileSync(join(root, 'src/shared/services/http.ts'), 'utf8'), /\/asistente\b/);
   const facades = new Set(['src/shared/services/campus.ts', 'src/shared/services/account.ts']);
   assert.ok(sharedToFeatures.every(([file]) => facades.has(file)));
   for (const [file, targets] of edges) {
