@@ -56,5 +56,6 @@ for (const action of ['Publicar', 'Retirar', 'Cambiar rol', 'Activar', 'Desactiv
 const source = readFileSync('src/shared/components/OverlayControls.tsx', 'utf8');
 assert.match(source, /const dialog = useSheetDialog\(visible\)/);
 assert.match(source, /if \(dialog\) \{ dialog.dismiss\(\); return; \}/);
+assert.match(source, /dialog \? \{ backgroundColor: 'transparent' \}/);
 assert.match(source, /\{dialog\?\.content\}/);
 console.log('Confirmaciones institucionales, cancelación, doble toque, montaje en hojas y ausencia de Alert o ToastAndroid verificados.');

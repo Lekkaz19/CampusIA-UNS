@@ -73,7 +73,7 @@ function DialogCard({ request, settle, nested }: { request: DialogRequest; settl
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, backgroundColor: '#172A3C77' },
-  nested: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 30, elevation: 10, backgroundColor: '#172A3C46' },
+  nested: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 30, elevation: 10 },
   card: { width: '100%', maxWidth: 400, maxHeight: '90%', backgroundColor: colors.white, borderRadius: 20, padding: 16, gap: 12 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   copy: { gap: 9 },

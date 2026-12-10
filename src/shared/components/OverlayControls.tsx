@@ -39,7 +39,8 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
   }
   return <Modal transparent={!fullScreen} visible={visible} animationType="slide" onRequestClose={dismiss}>
     <KeyboardViewport><View style={[styles.overlay, compact && styles.compactOverlay,
-      fullScreen ? { backgroundColor: colors.background } : { paddingTop: insets.top + 8 }]}>
+      fullScreen ? { backgroundColor: colors.background } :
+        { paddingTop: insets.top + 8, ...(dialog ? { backgroundColor: 'transparent' } : {}) }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" style={StyleSheet.absoluteFill}
         disabled={dismissDisabled} onPress={dismiss} />
       <View accessibilityViewIsModal accessibilityElementsHidden={!!dialog}

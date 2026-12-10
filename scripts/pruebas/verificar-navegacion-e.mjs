@@ -84,8 +84,9 @@ assert.match(sessionSource, /const result = exitNavigation\(current\.current, id
 const firstSession = { ...prepareNavigation('guest', { fid:10, name:'EPISI' }, timestamp),
   stage:'active', startedAt:timestamp, activeFrom:timestamp, progress:{ ...emptyProgress(), at:26, travelled:26 } };
 assert.equal(stopped(firstSession.stage), false);
-assert.equal(canStartNavigation('tracking', first, true, timestamp), false);
-assert.equal(canStartNavigation('ready', first, true, timestamp), true);
+const departureFix = sample([0, 0], 0);
+assert.equal(canStartNavigation('tracking', departureFix, true, timestamp), false);
+assert.equal(canStartNavigation('ready', departureFix, true, timestamp), true);
 const left = exitNavigation(firstSession, firstSession.id, 'guest', timestamp + 5000);
 assert.equal(left.history.estado, 'cancelada');
 assert.equal(left.history.id, firstSession.id);
