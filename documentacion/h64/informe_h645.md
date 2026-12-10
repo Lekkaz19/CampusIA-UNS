@@ -56,3 +56,7 @@ La pantalla indica por separado si recibió una lectura GPS y por qué todavía 
 **Cambiar origen** abre el selector compartido con ubicación actual, búsqueda y elección en el mapa. La selección en el mapa sigue usando puntos del catálogo. El panel adapta su altura al contenido y deja accesos compactos a origen y destino. Las rutas calculadas conservan el menú de opciones. Se conservan la tolerancia, el observador GPS, la navegación activa y la cartografía.
 
 Archivos del ajuste: `GeographicRoute.tsx`, `OriginPicker.tsx`, `gpsModel.ts` y `verificar-gps-d.mjs`. Aprobaron TypeScript estricto, el verificador GPS, el verificador de arquitectura y Expo Doctor (20/20). Queda pendiente comprobar en Expo Go la recuperación al acercarse a un camino y los tres métodos del selector de origen. `7d9f284` conserva el punto anterior a este complemento.
+
+## Corrección de avisos contextuales y diálogos
+
+Los avisos próximos permanecen en navegación y al abandonar realmente la pantalla se libera la sesión que mantiene el observador en modo navegación. Las confirmaciones internas usan el diálogo compartido y el diagnóstico GPS queda integrado en su hoja. La comprobación física de esta corrección está pendiente. [Informe de la corrección](informe_dialogos_contextuales.md) · [Inventario de mensajes](inventario_mensajes_ui.csv)

@@ -1,0 +1,147 @@
+﻿archivo,linea,presentacion,mensaje_o_flujo,tratamiento
+app/admin-module/[section].tsx,10,Integrado,Acceso restringido,Superficie contextual o mensaje en pantalla
+app/admin-module/[section].tsx,16,Integrado,Módulo no disponible,Superficie contextual o mensaje en pantalla
+app/admin.tsx,20,Integrado,Administración,Superficie contextual o mensaje en pantalla
+app/admin.tsx,24,Integrado,Cargando resumen…,Superficie contextual o mensaje en pantalla
+app/admin.tsx,59,Integrado,Sin actividad,Superficie contextual o mensaje en pantalla
+app/password.tsx,28,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+app/password.tsx,31,Integrado,Inicia sesión,Superficie contextual o mensaje en pantalla
+app/place/[id].tsx,12,Integrado,Lugar no disponible,Superficie contextual o mensaje en pantalla
+app/route/[id].tsx,12,Integrado,Ruta no disponible,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,50,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,83,Dialogo institucional,Cambiar rol; activar o desactivar cuenta,Conserva las validaciones y la operacion existente
+src/features/admin/AdminModules.tsx,113,Integrado,Cargando usuarios…,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,116,Integrado,Sin usuarios,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,131,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,175,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,176,Integrado,Cargando ubicaciones…,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,177,Integrado,Sin ubicaciones,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,205,Integrado,Cargando edificios…,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,206,Integrado,Sin edificios,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,243,Integrado,Cargando actividad…,Superficie contextual o mensaje en pantalla
+src/features/admin/AdminModules.tsx,246,Integrado,Sin actividad,Superficie contextual o mensaje en pantalla
+src/features/admin/LocationEditor.tsx,39,Dialogo institucional,Descartar cambios de ubicacion,Conserva las validaciones y la operacion existente
+src/features/admin/LocationEditor.tsx,63,Dialogo institucional,Confirmar guardado de ubicacion,Conserva las validaciones y la operacion existente
+src/features/admin/LocationEditor.tsx,70,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/admin/LocationEditor.tsx,80,Integrado,Consultando información de la ubicación…,Superficie contextual o mensaje en pantalla
+src/features/admin/LocationEditor.tsx,106,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/auth/AccessScreen.tsx,113,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/auth/AccessScreen.tsx,114,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/auth/AccessScreen.tsx,115,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/auth/AccessScreen.tsx,124,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/catalog/CatalogUI.tsx,16,Integrado,Estado vacio o indisponible,Superficie contextual o mensaje en pantalla
+src/features/catalog/FilterSheet.tsx,19,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,47,Integrado,Cargando ficha…,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,48,Integrado,Ambiente no encontrado,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,79,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,80,Integrado,Avisos vinculados,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,82,Integrado,Avisos vinculados,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,92,Integrado,Cargando edificios asociados…,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,110,Integrado,Cargando opciones de llegada…,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,115,Integrado,Sin llegada disponible,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,116,Integrado,Ubicación por confirmar,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,164,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,176,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/catalog/GeographicPlace.tsx,185,Integrado,Buscando acceso exterior…,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,104,Hoja contextual,Buscar cerca de,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,124,Integrado,Cargando categorías…,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,156,Integrado,Elige cómo buscar,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,157,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,160,Integrado,Consultando avisos cercanos…,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,161,Integrado,Consultando lugares próximos…,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,163,Integrado,Ubicación no disponible,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,172,Integrado,Sin resultados en este radio,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,181,Hoja contextual,Resultados agrupados,Superficie contextual o mensaje en pantalla
+src/features/catalog/NearbyExplorer.tsx,186,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/catalog/SearchScreen.tsx,100,Integrado,Cargando lugares destacados…,Superficie contextual o mensaje en pantalla
+src/features/catalog/SearchScreen.tsx,111,Integrado,Buscando en el campus…,Superficie contextual o mensaje en pantalla
+src/features/catalog/SearchScreen.tsx,141,Integrado,Sin resultados,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,135,Integrado,Cargando categorías…,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,152,Integrado,Buscando lugares y ambientes…,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,165,Integrado,Cargando el mapa…,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,166,Integrado,Mapa no disponible,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,187,Integrado,Avisos vinculados,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,197,Hoja contextual,Ubicaciones de este grupo,Superficie contextual o mensaje en pantalla
+src/features/map/MapScreen.tsx,201,Hoja contextual,Selecciona un punto exterior,Superficie contextual o mensaje en pantalla
+src/features/mimi/MimiChat.tsx,98,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,90,Dialogo institucional,Confirmar el cambio del origen manual al GPS,Conserva las validaciones y la operacion existente
+src/features/navigation/GeographicRoute.tsx,177,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,190,Integrado,Cargando posibles puntos de partida…,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,191,Integrado,Calculando el recorrido…,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,192,Integrado,Destino inexistente,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,195,Integrado,Ruta no disponible,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,197,Integrado,El recorrido conecta con el punto exterior,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,199,Integrado,Sin recorrido disponible,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,201,Integrado,Mismo punto de llegada,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,203,Integrado,El origen coincide con el destino,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,279,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,296,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/navigation/GeographicRoute.tsx,298,Hoja contextual,Opciones de ruta,Superficie contextual o mensaje en pantalla
+src/features/navigation/GpsProvider.tsx,70,Nativo del sistema,Abrir ajustes de la aplicacion,Permiso bloqueado o proveedor no disponible
+src/features/navigation/GpsProvider.tsx,72,Nativo del sistema,Habilitar el proveedor de ubicacion,Resolucion administrada por Android
+src/features/navigation/GpsProvider.tsx,76,Dialogo institucional,Explicacion previa al permiso GPS,Conserva las validaciones y la operacion existente
+src/features/navigation/NavigationScreen.tsx,99,Integrado,Sin navegación activa,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,137,Dialogo institucional,Confirmar llegada con GPS incierto,Conserva las validaciones y la operacion existente
+src/features/navigation/NavigationScreen.tsx,175,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,217,Dialogo institucional,Confirmar el cierre anticipado,Conserva las validaciones y la operacion existente
+src/features/navigation/NavigationScreen.tsx,236,Integrado,Aviso de proximidad,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,237,Integrado,Avisos vinculados,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,240,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,242,Hoja contextual,Opciones de navegación,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,259,Integrado,Estado del GPS,Diagnostico dentro de opciones
+src/features/navigation/NavigationScreen.tsx,259,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/NavigationScreen.tsx,274,Dialogo institucional,Confirmar cambio de destino,Conserva las validaciones y la operacion existente
+src/features/navigation/NavigationScreen.tsx,278,Hoja contextual,¡Has llegado!,Superficie contextual o mensaje en pantalla
+src/features/navigation/OriginPicker.tsx,84,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/navigation/OriginPicker.tsx,110,Integrado,Buscando ubicaciones…,Superficie contextual o mensaje en pantalla
+src/features/navigation/OriginPicker.tsx,114,Integrado,Sin coincidencias,Superficie contextual o mensaje en pantalla
+src/features/navigation/gpsObserver.ts,104,Nativo del sistema,Permiso de ubicacion en primer plano,Consentimiento administrado por el sistema
+src/features/notices/ManageNoticesScreen.tsx,56,Integrado,Gestión de avisos,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,71,Dialogo institucional,Publicar o retirar aviso,Conserva las validaciones y la operacion existente
+src/features/notices/ManageNoticesScreen.tsx,92,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,110,Integrado,Cargando avisos…,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,111,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,115,Integrado,Sin avisos,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,125,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/ManageNoticesScreen.tsx,160,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/NavigationNearbyNotices.tsx,43,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/NavigationNearbyNotices.tsx,55,Integrado,Estado vacio o indisponible,Superficie contextual o mensaje en pantalla
+src/features/notices/NavigationNearbyNotices.tsx,58,Integrado,Buscando avisos cercanos…,Superficie contextual o mensaje en pantalla
+src/features/notices/NavigationNearbyNotices.tsx,61,Integrado,No se pudo usar esta posición,Superficie contextual o mensaje en pantalla
+src/features/notices/NavigationNearbyNotices.tsx,64,Integrado,No hay avisos cercanos,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,44,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,47,Integrado,Cargando avisos…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,48,Integrado,Sin avisos vigentes,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,54,Integrado,Aviso no disponible,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,55,Integrado,Consultando aviso…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeDetails.tsx,65,Integrado,Consultando ubicación…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,46,Integrado,Nuevo aviso,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,47,Integrado,Cargando aviso…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,49,Integrado,Aviso retirado,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,85,Dialogo institucional,Descartar cambios del aviso,Conserva las validaciones y la operacion existente
+src/features/notices/NoticeEditorScreen.tsx,147,Dialogo institucional,"Publicar, programar o actualizar aviso",Conserva las validaciones y la operacion existente
+src/features/notices/NoticeEditorScreen.tsx,165,Integrado,Cargando ubicaciones…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,189,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticeEditorScreen.tsx,200,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticePreviewSheet.tsx,27,Hoja contextual,Vista previa,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticesScreen.tsx,45,Integrado,Cargando avisos vigentes…,Superficie contextual o mensaje en pantalla
+src/features/notices/NoticesScreen.tsx,46,Integrado,Sin avisos vigentes,Superficie contextual o mensaje en pantalla
+src/features/notices/ProximityAlerts.tsx,125,Integrado,Aviso de proximidad,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityFeedback.tsx,9,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,34,Integrado,Consultando edificio…,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,35,Integrado,Consultando puntos de llegada…,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,81,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,82,Integrado,Consultando nombres del catálogo…,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,84,Dialogo institucional,Eliminar recientes,Conserva las validaciones y la operacion existente
+src/features/profile/ActivityScreen.tsx,99,Integrado,Sin registros,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,114,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,127,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/profile/ActivityScreen.tsx,136,Dialogo institucional,Eliminar ruta del historial,Conserva las validaciones y la operacion existente
+src/features/profile/ActivityScreen.tsx,143,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/profile/ProfileScreen.tsx,29,Integrado,Estado de actividad sincronizada,Superficie contextual o mensaje en pantalla
+src/features/profile/ProfileScreen.tsx,30,Integrado,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/features/profile/ProfileScreen.tsx,52,Hoja contextual,Configurar alertas,Superficie contextual o mensaje en pantalla
+src/features/profile/ProfileScreen.tsx,70,Dialogo institucional,Confirmar cierre de sesion,Conserva las validaciones y la operacion existente
+src/shared/components/CampusDialog.tsx,23,Contenedor RN,Ventana de dialogo institucional,Aspecto y botones propios
+src/shared/components/LimaDatePicker.tsx,42,Hoja contextual,Retroalimentacion accesible,Superficie contextual o mensaje en pantalla
+src/shared/components/OverlayControls.tsx,40,Contenedor RN,Ventana de hoja inferior,Aspecto y botones propios
