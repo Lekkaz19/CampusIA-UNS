@@ -39,7 +39,7 @@ const NO_NOTICES: NoticeMap['ubicaciones'] = {};
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showSatellite = false, device, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius,
+  showSatellite = false, device, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius, navigationMode = false, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -67,6 +67,8 @@ export const GeographicMap = memo(function GeographicMap({
   showCampusControl?: boolean;
   reveal?: { position: Position };
   preferredSatellite?: boolean;
+  navigationMode?: boolean;
+  cameraAction?: { kind: 'route' | 'campus' | 'layers' };
 }) {
   const map = useRef<MapView>(null);
   const [satellite, setSatellite] = useState(preferredSatellite);
@@ -117,6 +119,15 @@ export const GeographicMap = memo(function GeographicMap({
   useEffect(() => {
     if (nativeReady && trackingCenter) map.current?.animateCamera({ center: mapCoordinates(trackingCenter) }, { duration: 420 });
   }, [nativeReady, trackingCenter]);
+  useEffect(() => {
+    if (!nativeReady || !cameraAction) return;
+    if (cameraAction.kind === 'layers') setSatellite(value => !value);
+    else if (cameraAction.kind === 'campus' && points.length > 1) {
+      map.current?.fitToCoordinates(points, { edgePadding: { top: 62, right: 34, bottom: 34, left: 34 }, animated: true });
+    } else if (region) map.current?.animateToRegion(region, 250);
+  // El comando se ejecuta una vez. Los cambios de región no lo repiten.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraAction, nativeReady]);
   if (!region) return null;
 
   function chooseGroup(group: Location[]) {
@@ -179,7 +190,7 @@ export const GeographicMap = memo(function GeographicMap({
       {travelledCoordinates && travelledCoordinates.length > 1 && <Polyline coordinates={travelledCoordinates} strokeColor="#93AFCB" strokeWidth={6} />}
       {pendingCoordinates ? pendingCoordinates.length > 1 && <Polyline coordinates={pendingCoordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />
         : coordinates && <Polyline coordinates={coordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />}
-      {start && <Marker key="origen" coordinate={start} zIndex={3} image={originMarkerImage(origin ? groupNoticeBadge([origin], notices) : undefined)}
+      {start && !navigationMode && <Marker key="origen" coordinate={start} zIndex={3} image={originMarkerImage(origin ? groupNoticeBadge([origin], notices) : undefined)}
         anchor={{ x: 0.5, y: 0.5 }} title={origin && onSelect ? undefined : origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
         accessibilityLabel={origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
         stopPropagation onPress={origin && onSelect ? () => onSelect(origin) : undefined} />}
@@ -188,24 +199,30 @@ export const GeographicMap = memo(function GeographicMap({
       {gpsStart && networkPoint && <Polyline coordinates={[mapCoordinates(gpsStart), mapCoordinates(networkPoint)]}
         strokeColor="#9A5C0A" strokeWidth={3} lineDashPattern={[7, 6]} zIndex={3} />}
       {networkPoint && <Circle center={mapCoordinates(networkPoint)} radius={3.5} fillColor="#FFFFFF" strokeColor="#9A5C0A" strokeWidth={2} zIndex={4} />}
-      {gpsStart && <Circle center={mapCoordinates(gpsStart)} radius={2.8} fillColor="#E4ECF5" strokeColor="#1769D2" strokeWidth={2} zIndex={4} />}
-      {!device && lastKnown && <Circle center={mapCoordinates(lastKnown)} radius={3.5} fillColor="#A5B0BD" strokeColor="#FFFFFF" strokeWidth={2} />}
+      {gpsStart && !navigationMode && <Circle center={mapCoordinates(gpsStart)} radius={2.8} fillColor="#E4ECF5" strokeColor="#1769D2" strokeWidth={2} zIndex={4} />}
+      {!device && lastKnown && !navigationMode && <Circle center={mapCoordinates(lastKnown)} radius={3.5} fillColor="#A5B0BD" strokeColor="#FFFFFF" strokeWidth={2} />}
       {searchRadius && <Circle center={mapCoordinates(searchRadius.center)} radius={searchRadius.meters}
         fillColor="#21856A15" strokeColor="#21856A" strokeWidth={1} />}
       {device && <>
         {device.accuracy !== null && device.accuracy > 0 && <Circle center={mapCoordinates(device.position)}
-          radius={device.accuracy} fillColor="#1769D226" strokeColor="#1769D26B" strokeWidth={1} zIndex={2} />}
-        <Circle center={mapCoordinates(device.position)} radius={3.5} fillColor="#1769D2" strokeColor="#FFFFFF" strokeWidth={2} zIndex={5} />
+          radius={device.accuracy} fillColor={navigationMode ? '#1769D217' : '#1769D226'}
+          strokeColor={navigationMode ? '#1769D249' : '#1769D26B'} strokeWidth={1} zIndex={2} />}
+        {!navigationMode && <Circle center={mapCoordinates(device.position)} radius={3.5} fillColor="#1769D2" strokeColor="#FFFFFF" strokeWidth={2} zIndex={5} />}
       </>}
+      {navigationMode && (device || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)}
+        anchor={{ x: .5, y: .5 }} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
+        title={device ? 'Mi ubicación GPS' : 'Última posición aceptada'} tracksViewChanges={false} zIndex={6}>
+        <View style={[styles.liveDot, !device && styles.staleDot]} />
+      </Marker>}
       {preview && <Marker key="peaton" coordinate={mapCoordinates(preview)} zIndex={7} image={pedestrianImage}
         anchor={{ x: 0.5, y: 0.5 }} title="Persona caminando · Vista previa" />}
     </MapView>
     <View style={styles.controls}>
       {showSatellite && <IconAction label={satellite ? 'Mapa normal' : 'Mapa satelital'} icon="layers-outline"
         selected={satellite} onPress={() => setSatellite(value => !value)} />}
-      {route && <IconAction label="Centrar recorrido" icon="scan-outline"
+      {route && !navigationMode && <IconAction label="Centrar recorrido" icon="scan-outline"
         onPress={() => { onCameraInteraction?.(); map.current?.animateToRegion(region, 250); }} />}
-      {(!route || showCampusControl) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
+      {(!navigationMode && (!route || showCampusControl)) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
           onCameraInteraction?.();
           const frame = resultBounds ?? points;
           if (nativeReady && laidOut && frame.length > 1) map.current?.fitToCoordinates(frame,
@@ -218,6 +235,8 @@ export const GeographicMap = memo(function GeographicMap({
 });
 
 const styles = StyleSheet.create({
+  liveDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
+  staleDot: { backgroundColor: '#657386' },
   container: { flex: 1, overflow: 'hidden', backgroundColor: '#DCEBDA' },
   controls: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 7 },
 });

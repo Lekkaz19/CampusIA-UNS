@@ -6,7 +6,7 @@ import { campusApi } from '../../shared/services/campus';
 import type { Location, Position, WalkingRoute } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
-import { buildingIds, locationEntry, locationName } from '../catalog/catalogEntry';
+import { buildingIds, locationName } from '../catalog/catalogEntry';
 import { useGps, useGpsWhileFocused } from './GpsProvider';
 import { GPS, initialManualOrigin, quality, separation as distanceBetween, type GpsFix, type GpsMeasurement } from './gpsModel';
 import { canStartNavigation } from './navigationModel';
@@ -17,6 +17,9 @@ import { RequestFeedback } from '../catalog/CatalogUI';
 import { Button, colors, Empty, styles as ui } from '../../shared/components/CampusUI';
 import { GeographicMap } from '../map/GeographicMap';
 import { OriginPicker } from './OriginPicker';
+import { BottomSheet } from '../../shared/components/OverlayControls';
+import { NavigationOption } from './NavigationOption';
+import { TextAction } from '../../shared/components/WorkspaceUI';
 
 const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
 const METERS_PER_MINUTE = 78;
@@ -33,8 +36,8 @@ function coordinateRequest(key: string, signal: AbortSignal) {
   return campusApi.coordinateRoute(measurement, destination, signal);
 }
 
-export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }: { fid: number; initialOrigin?: number; ficha?: string; forceGps?: boolean }) {
-  const { manualOrigin, chooseOrigin, useAutomaticOrigin, rememberCatalogRoute, rememberGpsRoute } = useCampus();
+export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, selectMapOrigin = false }: { fid: number; initialOrigin?: number; ficha?: string; forceGps?: boolean; selectMapOrigin?: boolean }) {
+  const { manualOrigin, chooseOrigin, useAutomaticOrigin } = useCampus();
   const gps = useGps();
   const starting = useRef(false);
   useFocusEffect(useCallback(() => { starting.current = false; }, []));
@@ -44,6 +47,9 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
   const [capture, setCapture] = useState<{ measurement: GpsMeasurement; destination: number }>();
   const [destinationFid, setDestinationFid] = useState(fid);
   const [selectedOrigin, setSelectedOrigin] = useState(initialManualOrigin(initialOrigin, manualOrigin, forceGps));
+  const [selector, setSelector] = useState<'origin' | 'destination'>();
+  const [options, setOptions] = useState(false);
+  const [chooseOnMap, setChooseOnMap] = useState(selectMapOrigin);
   const locations = useCampusResource('locations', locationsRequest);
   const entries = locations.status === 'success' ? locations.data : NO_LOCATIONS;
   const destination = entries.find(location => location.fid === destinationFid);
@@ -106,28 +112,50 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
     if (gps.status !== 'ready') gps.request();
   }
 
-  const picker = destination?.ruta_disponible ? <OriginPicker locations={entries} origin={origin} label={origin || gpsRoute?.estado === 'ok' ? 'Cambiar origen' : undefined}
-    onGps={useGpsOrigin} onSelect={id => {
-      setCapture(undefined);
-      setSelectedOrigin(id);
-      chooseOrigin(id);
-    }} /> : null;
+  function pickOrigin(id: number) {
+    setChooseOnMap(false);
+    setCapture(undefined);
+    setSelectedOrigin(id);
+    chooseOrigin(id);
+  }
+  const picker = destination?.ruta_disponible ? <OriginPicker locations={entries} origin={origin}
+    open={selector === 'origin'} onOpenChange={open => setSelector(open ? 'origin' : undefined)}
+    onGps={useGpsOrigin} onSelect={pickOrigin} /> : null;
 
   const destinationPicker = entries.length ? <OriginPicker locations={entries} mode="destination" origin={destination}
+    open={selector === 'destination'} onOpenChange={open => setSelector(open ? 'destination' : undefined)}
     onSelect={id => { setCapture(undefined); setDestinationFid(id); }} /> : null;
+  const openOrigin = () => { setOptions(false); setSelector('origin'); };
+  const openDestination = () => { setOptions(false); setSelector('destination'); };
+  const openMap = () => { setOptions(false); setChooseOnMap(true); };
+  const mapOrigins = chooseOnMap ? entries.filter(place => place.ruta_disponible && place.fid !== destinationFid) : NO_LOCATIONS;
+  const optionsSheet = <BottomSheet compact visible={options} title="Opciones de ruta" onClose={() => setOptions(false)}>
+    <NavigationOption icon="locate-outline" title="Cambiar origen" detail="Elegir otro punto de partida" onPress={openOrigin} />
+    <NavigationOption icon="map-outline" title="Elegir origen en el mapa" detail="Usar un punto del catálogo" onPress={openMap} />
+    <NavigationOption icon="flag-outline" title="Cambiar destino" onPress={openDestination} />
+  </BottomSheet>;
+
+  if (chooseOnMap && destination?.geometria) return <SafeAreaView edges={['left','right','bottom']} style={local.screen}>
+    <GeographicMap locations={mapOrigins} destination={destination} onSelect={place => pickOrigin(place.fid)} onGroup={() => { setChooseOnMap(false); setSelector('origin'); }} />
+    <View style={local.information}>
+      <Text style={ui.rowTitle}>Elige un punto de partida</Text>
+      <Text style={ui.meta}>Toca una ubicación del campus. Se usará como origen manual.</Text>
+      <TextAction label="Cancelar selección" onPress={() => setChooseOnMap(false)} />
+    </View>
+  </SafeAreaView>;
 
   if (result?.estado === 'ok' && destination && origin) {
-    return <RoutePreview key={routeKey} result={result} origin={origin} destination={destination} originPicker={picker} destinationPicker={destinationPicker} roomName={roomName} navigationButton={navigationButton} gpsMessage={status} device={live ? device : undefined} canNavigate={live} retryGps={retryGps} onStart={() =>
-      rememberCatalogRoute(locationEntry(destination), origin.fid, locationName(origin), result.distancia_m)} />;
+    return <><RoutePreview key={routeKey} result={result} origin={origin} destination={destination}
+      onOrigin={openOrigin} onDestination={openDestination} onMapOrigin={openMap} roomName={roomName}
+      navigationButton={navigationButton} gpsMessage={status} device={live ? device : undefined} canNavigate={live} retryGps={retryGps} />{picker}{destinationPicker}</>;
   }
 
   if (gpsRoute?.estado === 'ok' && destination) {
-    return <RoutePreview key={gpsKey} result={{ geometria: gpsRoute.geometria, distancia_m: gpsRoute.distancia_red_m }}
+    return <><RoutePreview key={gpsKey} result={{ geometria: gpsRoute.geometria, distancia_m: gpsRoute.distancia_red_m }}
       device={device} gpsStart={gpsRoute.origen_gps.coordinates} networkPoint={gpsRoute.validacion.conexion?.punto.coordinates}
       separation={gpsRoute.distancia_conexion_m} duration={gpsRoute.tiempo_estimado_min}
       gpsMessage={status} destination={destination} navigationButton={navigationButton} canNavigate={live} retryGps={retryGps}
-      originPicker={picker} destinationPicker={destinationPicker} roomName={roomName}
-      onStart={() => rememberGpsRoute(locationEntry(destination), gpsRoute.distancia_red_m)} />;
+      onOrigin={openOrigin} onDestination={openDestination} onMapOrigin={openMap} roomName={roomName} />{picker}{destinationPicker}</>;
   }
 
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
@@ -141,8 +169,8 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
       {roomName && destination && <Text style={ui.meta}>Llegada exterior aproximada · {locationName(destination)}</Text>}
       {!roomName && destination?.categoria && <Text style={ui.meta}>{destination.categoria}</Text>}
       {origin && <Text style={ui.meta}>Origen manual · {locationName(origin)}</Text>}
-      <View style={local.actions}>{picker}{destinationPicker}</View>
       {destination?.ruta_disponible && <><Text accessibilityLiveRegion="polite" style={ui.meta}>{status}</Text>{navigationButton}{retryGps}</>}
+      {!!entries.length && <TextAction label="Opciones de ruta" onPress={() => setOptions(true)} />}
       <RequestFeedback resource={locations} label="Cargando posibles puntos de partida…" />
       <RequestFeedback resource={route} label="Calculando el recorrido…" />
       {locations.status === 'success' && !destination && <Empty title="Destino inexistente"
@@ -160,6 +188,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false }:
       {result?.estado === 'mismo_destino' && <Empty title="El origen coincide con el destino"
         detail="Selecciona un punto de partida distinto." />}
     </ScrollView>
+    {picker}{destinationPicker}{optionsSheet}
   </SafeAreaView>;
 }
 
@@ -173,10 +202,10 @@ function interpolate(points: Position[], prefix: number[], fraction: number): Po
   return [start[0] + (end[0] - start[0]) * weight, start[1] + (end[1] - start[1]) * weight];
 }
 
-function RoutePreview({ result, origin, destination, originPicker, destinationPicker, roomName, onStart, navigationButton, canNavigate, retryGps,
+function RoutePreview({ result, origin, destination, onOrigin, onDestination, onMapOrigin, roomName, navigationButton, canNavigate, retryGps,
   device, gpsStart, networkPoint, separation, duration, gpsMessage }: {
   result: Pick<WalkingRoute, 'geometria' | 'distancia_m'>; origin?: Location; destination: Location;
-  originPicker: React.ReactNode; destinationPicker: React.ReactNode; roomName?: string; onStart: () => void;
+  onOrigin: () => void; onDestination: () => void; onMapOrigin: () => void; roomName?: string;
   navigationButton: React.ReactNode; retryGps: React.ReactNode; canNavigate: boolean;
   device?: GpsFix; gpsStart?: Position; networkPoint?: Position; separation?: number; duration?: number; gpsMessage?: string;
 }) {
@@ -184,7 +213,8 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [options, setOptions] = useState(false);
-  useFocusEffect(useCallback(() => () => setPlaying(false), []));
+  const [cameraAction, setCameraAction] = useState<{ kind: 'route' }>();
+  useFocusEffect(useCallback(() => () => { setPlaying(false); setStarted(false); setFrame(0); }, []));
   const finished = frame === PREVIEW_FRAMES;
   const path = result.geometria?.coordinates;
   const prefix = useMemo(() => {
@@ -209,7 +239,6 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
       setPlaying(true);
       return;
     }
-    if (!started) onStart();
     setStarted(true);
     setPlaying(value => !value);
   }
@@ -220,7 +249,7 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
 
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
     <GeographicMap locations={NO_LOCATIONS} origin={origin} destination={destination} route={result.geometria} preview={preview}
-      device={device} gpsStart={gpsStart} networkPoint={networkPoint} />
+      device={device} gpsStart={gpsStart} networkPoint={networkPoint} cameraAction={cameraAction} />
     <View style={local.card}>
       <ScrollView contentContainerStyle={local.information} keyboardShouldPersistTaps="handled">
         <View style={local.totals}>
@@ -233,26 +262,31 @@ function RoutePreview({ result, origin, destination, originPicker, destinationPi
         {separation !== undefined && separation > 3 && <Text style={ui.meta}>
           A {separation.toLocaleString('es-PE')} m de la red. La conexión punteada es referencial.
         </Text>}
-        {!!gpsMessage && <Text accessibilityLiveRegion="polite" style={ui.meta}>{gpsMessage}</Text>}
-        {canNavigate && navigationButton}
-        <View style={local.actions}>
-          <Button label={finished ? 'Repetir vista previa' : playing ? 'Pausar vista previa' : started ? 'Reanudar vista previa' : 'Ver vista previa'}
-            icon={playing && !finished ? 'pause-outline' : 'walk-outline'} onPress={toggle} compact secondary={canNavigate} />
-          {started && <Button label="Cerrar vista previa" icon="stop-outline" secondary compact onPress={() => {
+        {!canNavigate && gpsMessage && <Text accessibilityLiveRegion="polite" style={ui.meta}>{gpsMessage}</Text>}
+        {navigationButton}
+        {started && <View style={local.actions}>
+          <TextAction label={finished ? 'Repetir vista previa' : playing ? 'Pausar vista previa' : 'Reanudar vista previa'} onPress={toggle} />
+          <TextAction label="Cerrar vista previa" onPress={() => {
             setPlaying(false);
             setStarted(false);
             setFrame(0);
-          }} />}
-        </View>
-        {!canNavigate && navigationButton}
+          }} />
+        </View>}
         {retryGps}
-        <Button label={options ? 'Ocultar opciones de ruta' : 'Opciones de ruta'} icon="ellipsis-horizontal" secondary compact
-          onPress={() => setOptions(value => !value)} />
-        {options && <View style={local.actions}>{originPicker}{destinationPicker}</View>}
+        <TextAction label="Opciones de ruta" onPress={() => setOptions(true)} />
         <ActivityFeedback />
         {started && <Text style={ui.meta}>{finished ? 'Vista previa completada.' : 'Vista previa animada · No usa el movimiento GPS.'}</Text>}
       </ScrollView>
     </View>
+    <BottomSheet compact visible={options} title="Opciones de ruta" onClose={() => setOptions(false)}>
+      <NavigationOption icon="locate-outline" title="Cambiar origen" detail="Elegir otro punto de partida"
+        onPress={() => { setOptions(false); onOrigin(); }} />
+      <NavigationOption icon="flag-outline" title="Cambiar destino" onPress={() => { setOptions(false); onDestination(); }} />
+      <NavigationOption icon="walk-outline" title="Ver vista previa" detail="Recorrido animado"
+        onPress={() => { setOptions(false); if (!playing || finished) toggle(); }} />
+      <NavigationOption icon="scan-outline" title="Centrar recorrido" onPress={() => { setOptions(false); setCameraAction({ kind: 'route' }); }} />
+      <NavigationOption icon="map-outline" title="Elegir origen en el mapa" onPress={() => { setOptions(false); onMapOrigin(); }} />
+    </BottomSheet>
   </SafeAreaView>;
 }
 
