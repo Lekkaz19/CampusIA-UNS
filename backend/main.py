@@ -18,6 +18,7 @@ from backend.modules.navegacion.errors import SpatialInvalid, SpatialNotFound
 from backend.modules.navegacion.gps_router import router as gps_router
 from backend.modules.proximidad.router import router as nearby_router
 from backend.core.config import app_environment, configuration
+from backend.core.application_errors import ApplicationError, Failure
 from backend.core.protection import HostedProtection
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,21 @@ if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
                        allow_headers=['Authorization', 'Content-Type'])
+
+
+@app.exception_handler(ApplicationError)
+async def application_error(_request: Request, error: ApplicationError):
+    status = {
+        Failure.UNAUTHENTICATED: 401,
+        Failure.FORBIDDEN: 403,
+        Failure.NOT_FOUND: 404,
+        Failure.CONFLICT: 409,
+        Failure.INVALID: 422,
+        Failure.RATE_LIMITED: 429,
+        Failure.BUSY: 503,
+    }[error.reason]
+    headers = {"Retry-After": error.retry_after} if error.retry_after else None
+    return JSONResponse(status_code=status, content={"detail": str(error)}, headers=headers)
 
 
 @app.exception_handler(RequestValidationError)

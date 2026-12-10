@@ -9,7 +9,10 @@ from fastapi import HTTPException
 from psycopg import Error
 from psycopg_pool import PoolTimeout
 
-from backend.modules.auth.router import digest, session
+from backend.core.application_errors import ApplicationError
+from backend.modules.auth.credentials import digest
+from backend.modules.auth.policies import allows
+from backend.modules.auth.service import resolve_session as session
 from backend.modules.mimi.conversacion import Consulta, apply_interpretation, hybrid_response, respond
 from backend.modules.catalogo.lenguaje import normalize
 from backend.modules.mimi.openrouter import OpenRouter
@@ -61,9 +64,9 @@ class HostedMimi:
         try:
             with self.writer(app) as conn:
                 current = session(conn, authorization)
-            if current['rol'] == 'administrador' and current['id'] in self.admins:
+            if allows(current, 'administrador') and current['id'] in self.admins:
                 return digest('mimi-quota:' + str(current['id']))
-        except (HTTPException, Error, PoolTimeout):
+        except (ApplicationError, HTTPException, Error, PoolTimeout):
             return None
         return None
 

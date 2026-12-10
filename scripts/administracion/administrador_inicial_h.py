@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import psycopg
 
-from backend.modules.auth.router import credentials_email, password_hash, validate_password
+from backend.modules.auth.credentials import credentials_email, password_hash, validate_password
 
 
 def main():

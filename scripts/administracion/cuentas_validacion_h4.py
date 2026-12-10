@@ -10,7 +10,7 @@ from uuid import uuid4
 import httpx
 import psycopg
 
-from backend.modules.auth.router import credentials_email, password_hash, validate_password
+from backend.modules.auth.credentials import credentials_email, password_hash, validate_password
 
 HOST = 'aws-0-sa-east-1.pooler.supabase.com'
 OWNER = 'postgres.bjchfcpknqhzvzkihgjt'
