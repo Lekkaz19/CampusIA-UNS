@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { replay } from './caracterizar_campo_h644.mjs';
+import { finishNavigation, distanceSummary, arrivalNeedsWarning, record } from '../../src/features/navigation/navigationSessionModel.ts';
 import { campusApi } from '../../src/shared/services/campus.ts';
-import { activeNavigationFix, advance, buildTrack, currentNavigationReply, emptyProgress, meters, NAV, navigationMetrics,
+import { activeNavigationFix, advance, buildTrack, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, meters, NAV, navigationMetrics,
   pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
 
 const { signal } = new AbortController();
@@ -21,11 +24,55 @@ for (let i = 0; i < 5; i++) {
   assert.equal(update.progress.travelled, 0);
   joining = update.progress;
 }
-for (const [i, p] of [[5, [0, .00010]], [6, [0, .00003]], [7, [.00008, 0]]]) {
+for (const [i, p] of [[5, [0, .00010]], [6, [0, .00003]], [7, [.00008, 0]], [8, [.000125, 0]], [9, [.00017, 0]]]) {
   joining = advance(syntheticTrack, joining, sample(p, i, 3, 0), arrival).progress;
 }
 assert.equal(joining.joiningFrom, undefined);
 assert.ok(joining.at > 0);
+const still = replay(Array(19).fill(5));
+assert.ok(still.every(step => step.progress.at === 0 && step.progress.travelled === 0 &&
+  step.progress.smoothed === still[0].progress.smoothed && step.status !== 'deviated'));
+const nearNoise = replay([11, 13, 12, 11, 13, 12], { ...emptyProgress(), at: 11 });
+assert.ok(nearNoise.every(step => step.progress.travelled === 0 && step.status !== 'arrived'));
+const actualMotion = replay([0, 3, 6, 9, 12, 15]);
+assert.ok(actualMotion.at(-1).progress.travelled >= 12);
+let shortDeviation = emptyProgress();
+for (const [index, p] of [[0, [0, 0]], [1, [0, .00018]], [2, [0, 0]], [3, [0, 0]]]) {
+  const update = advance(syntheticTrack, shortDeviation, sample(p, index, 3, 0), arrival);
+  assert.notEqual(update.status, 'deviated');
+  shortDeviation = update.progress;
+}
+assert.equal(shortDeviation.travelled, 0);
+const jitter = replay(Array.from({ length: 19 }, (_, index) => index % 2 ? 9 : 0));
+assert.ok(jitter.every(step => step.progress.at === 0 && step.progress.travelled === 0));
+const stationaryNear = replay([11, 11, 11, 11], { ...emptyProgress(), at: 7 });
+assert.equal(stationaryNear.at(-1).status, 'near');
+assert.equal(stationaryNear.at(-1).progress.travelled, 0);
+const draftSession = { id: 'candidate', target: { fid: 10, name: 'EPISI' }, recalculations: 0, route: { llegada: { coordinates: arrival } }, startedAt: timestamp, stage: 'near',
+  activeMs: 0, activeFrom: timestamp, progress: stationaryNear.at(-1).progress, committedDistance: 0 };
+assert.equal(finishNavigation(draftSession, 'finish', timestamp + 4500).end, 'finalizada');
+const confirmed = finishNavigation(draftSession, 'confirmArrival', timestamp + 4500);
+assert.equal(confirmed.stage, 'arrived');
+assert.equal(confirmed.end, 'llegada_aproximada');
+assert.equal(confirmed.activeMs, 4500);
+assert.equal(finishNavigation(confirmed, 'confirmArrival'), undefined);
+assert.equal(finishNavigation(confirmed, 'finish'), undefined);
+assert.equal(record(confirmed, timestamp + 4500).distancia_aprox_m, null);
+assert.equal(record(confirmed, timestamp + 4500).segundos_activos, 5);
+assert.equal(arrivalNeedsWarning(draftSession, sample([0, 0], 0), timestamp), true);
+assert.equal(arrivalNeedsWarning(draftSession, sample(arrival, 0), timestamp), false);
+const consultSource = readFileSync(new URL('../../src/features/navigation/GeographicRoute.tsx', import.meta.url), 'utf8');
+const sessionSource = readFileSync(new URL('../../src/features/navigation/NavigationProvider.tsx', import.meta.url), 'utf8');
+assert.doesNotMatch(consultSource, /remember(?:Catalog|Gps)Route|saveNavigation/);
+assert.match(consultSource, /setPlaying\(false\); setStarted\(false\); setFrame\(0\)/);
+assert.match(sessionSource, /progress:emptyProgress\(\),\s*stage:'preparing'/);
+assert.doesNotMatch(sessionSource, /setInterval|next\.status === 'arrived'/);
+assert.ok(!/0 m/.test(distanceSummary(confirmed)));
+const first = sample([0, 0], 0);
+const coherent = [first, sample([.00001, 0], 1), sample([.00002, 0], 2)];
+assert.equal(stableInitialFix(coherent), coherent[1]);
+assert.deepEqual(collectInitialFix(coherent, coherent[2]), coherent);
+assert.equal(stableInitialFix([first, coherent[1], sample([.0003, 0], 2)]), undefined);
 const locations = await campusApi.locations(signal);
 const name = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const find = text => {
@@ -58,13 +105,13 @@ for (const [origin, destination, label] of testRoutes) {
     const start = performance.now();
     result = advance(track, result.progress, sample(position, index), target);
     durations.push(performance.now() - start);
-    if (result.status === 'arrived') {
+    if (result.status === 'near') {
       assert.ok(meters(position, target) + 3 <= NAV.arrivalM);
       break;
     }
     assert.notEqual(result.status, 'deviated', label);
   }
-  assert.equal(result.status, 'arrived', label);
+  assert.equal(result.status, 'near', label);
   assert.ok(result.progress.travelled >= track.total - NAV.arrivalM, label);
   assert.equal(navigationMetrics(track, track.total / 2).percent, 50);
   assert.equal(navigationMetrics(track, track.total / 2).minutes, Math.ceil(track.total / 156));
@@ -79,13 +126,13 @@ const origin = pointAt(reference, 0);
 let impreciseArrival = { ...emptyProgress(), at: reference.total };
 for (let i = 0; i < 4; i++) {
   const outcome = advance(reference, impreciseArrival, sample(target, i, 12, 0), target);
-  assert.notEqual(outcome.status, 'arrived');
+  assert.notEqual(outcome.status, 'near');
   impreciseArrival = outcome.progress;
 }
 let confirmedArrival = false;
 for (let i = 4; i < 7; i++) {
   const outcome = advance(reference, impreciseArrival, sample(target, i, 3, 0), target);
-  confirmedArrival = outcome.status === 'arrived';
+  confirmedArrival = outcome.status === 'near';
   impreciseArrival = outcome.progress;
 }
 assert.ok(confirmedArrival);
