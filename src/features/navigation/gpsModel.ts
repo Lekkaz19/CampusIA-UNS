@@ -31,6 +31,17 @@ export type GpsRoute = {
   tiempo_estimado_min: number; tramos: number;
 } | { estado: 'origen_no_apto' | 'sin_ruta'; validacion: GpsValidation; destino: number };
 
+export function nextRouteMeasurement(approved: GpsMeasurement | undefined, current: GpsMeasurement | undefined,
+  result: GpsRoute | undefined, now = Date.now()) {
+  if (!approved) return;
+  const timestamp = Date.parse(approved.medido);
+  if (!Number.isFinite(timestamp) || now - timestamp > GPS.maxAge) return;
+  if (!current) return approved;
+  // Preserve the displayed route and wait for an actual new validation after a spatial rejection.
+  if ((result?.estado === 'origen_no_apto' || result?.estado === 'sin_ruta') &&
+    timestamp > Date.parse(current.medido)) return approved;
+}
+
 export const GPS = { accuracy: 20, maxAge: 45_000, refresh: 18_000, minInterval: 5_000, watchInterval: 7000,
   watchDistance: 5, displacement: 10, timeout: 16_000 } as const;
 

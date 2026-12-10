@@ -16,7 +16,7 @@ import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls'
 const queryLocations = (query: string, signal: AbortSignal) => campusApi.search(query, undefined, signal, undefined, 40);
 
 export function OriginPicker({ locations, origin, onSelect, mode = 'origin', label, subtitle, onClear, onGps,
-  compactRow = false, open: controlled, onOpenChange, sheetTitle }: {
+  compactRow = false, open: controlled, onOpenChange, sheetTitle, onMap }: {
   locations: Location[];
   origin?: Location;
   onSelect: (id: number) => void;
@@ -24,6 +24,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   label?: string; subtitle?: string; onClear?: () => void; onGps?: () => void;
   compactRow?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
   sheetTitle?: string;
+  onMap?: () => void;
 }) {
   const [ownOpen, setOwnOpen] = useState(false);
   const expanded = controlled ?? ownOpen;
@@ -83,6 +84,8 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
     <BottomSheet fullScreen visible={expanded} title={sheetTitle ?? (catalog ? 'Vincular una ubicación' : isOrigin ? '¿Desde dónde partes?' : '¿A dónde quieres ir?')} onClose={close}>
       {isOrigin && onGps && <Row icon="locate-outline" tone="navy" title="Mi ubicación actual" detail={gps.message}
         onPress={() => { close(); onGps(); }} />}
+      {isOrigin && onMap && <Row icon="map-outline" tone="navy" title="Elegir en el mapa" detail="Selecciona una ubicación del catálogo"
+        onPress={() => { close(); onMap(); }} />}
       <SearchBar>
         <TextInput value={query} onChangeText={value => { setQuery(value); setLimit(8); }} style={local.input}
           maxLength={120} placeholder="Nombre, alias o código" placeholderTextColor={colors.muted}

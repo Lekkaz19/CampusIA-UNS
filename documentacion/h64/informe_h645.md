@@ -1,6 +1,6 @@
 # H.6.4.5 · Acabado de navegación peatonal
 
-El usuario aprobó el comportamiento general de H.6.4.4 tras probarlo en Android dentro del campus. Confirmó navegación real, separación de la vista previa, seguimiento GPS y confirmación manual. Reportó problemas visuales de marcador, encuadre y distribución. La aceptación funcional de la versión anterior se registró en `0efb919`. La validación visual de H.6.4.5 queda pendiente en Android.
+El usuario aprobó el comportamiento general de H.6.4.4 tras probarlo en Android dentro del campus. Confirmó navegación real, separación de la vista previa, seguimiento GPS y confirmación manual. La aceptación funcional de esa versión se registró en `0efb919`. En el complemento, el usuario confirmó que probó H.6.4.5 y aprobó el marcador, la cámara y la distribución de controles dentro del alcance probado.
 
 La revisión partió de `de59d45` en `h6/seguridad-h642`. El candidato H.6.4.4 es `49bb72c`, el punto de recuperación `h6.3-estable` sigue disponible y la versión publicada de referencia es `60c83ff4abf67cc68163cbfb4abae825a855e2a0`. Los cambios locales preexistentes en `tsconfig.json` y `documentacion/validacion_render_h3.md` quedaron fuera.
 
@@ -48,3 +48,11 @@ El inventario conservó 34 ubicaciones, 107 caminos, 9 categorías, 14 edificios
 Desde la raíz ejecuta `.\scripts\campusia.ps1 local -PuertoApi 8000 -PuertoExpo 8081` y abre el QR en Expo Go. Comprueba una ruta corta de alrededor de 13 m, una larga, una aproximación punteada, un cambio de destino y un recálculo. Amplía y arrastra durante el seguimiento y comprueba que el botón de ubicación recupere la cámara. Revisa la recuperación de señal, el marcador en ambos extremos de zoom y los estados de cercanía, llegada y finalización. Repite con fuente grande y un destino largo. Las pruebas automatizadas comprueban la geometría del encuadre y la conexión estática con el componente, mientras que el sensor, los gestos, la colocación visual del marcador nativo y las transiciones requieren dispositivo. No se obtuvieron capturas nuevas del candidato.
 
 Coste acumulado de servicios adicionales en este bloque: **S/ 0,00**.
+
+## Complemento · Ruta peatonal sin trazado
+
+La pantalla indica por separado si recibió una lectura GPS y por qué todavía no hay un recorrido calculado. Distingue validación en curso, señal insuficiente, falta de cobertura o conexión a la red y fallo de cálculo. Si FastAPI descarta una posición, la pantalla puede recalcular al recibir una validación más reciente del observador. Conserva el trazado cuando ya existe y evita repetir solicitudes para la misma medición. Los fallos de permiso, servicio o conexión mantienen acciones compactas de recuperación.
+
+**Cambiar origen** abre el selector compartido con ubicación actual, búsqueda y elección en el mapa. La selección en el mapa sigue usando puntos del catálogo. El panel adapta su altura al contenido y deja accesos compactos a origen y destino. Las rutas calculadas conservan el menú de opciones. Se conservan la tolerancia, el observador GPS, la navegación activa y la cartografía.
+
+Archivos del ajuste: `GeographicRoute.tsx`, `OriginPicker.tsx`, `gpsModel.ts` y `verificar-gps-d.mjs`. Aprobaron TypeScript estricto, el verificador GPS, el verificador de arquitectura y Expo Doctor (20/20). Queda pendiente comprobar en Expo Go la recuperación al acercarse a un camino y los tres métodos del selector de origen. `7d9f284` conserva el punto anterior a este complemento.
