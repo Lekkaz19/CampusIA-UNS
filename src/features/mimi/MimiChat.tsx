@@ -6,22 +6,17 @@ import type { ComponentRef } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 import { KeyboardViewport } from '../../shared/components/KeyboardViewport';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { normalize } from '../../features/catalog/campus';
-import { assistantValidationCase, campusApi } from '../../shared/services/campus';
-import type { AssistantAction, AssistantContext } from '../../shared/services/campus';
-import { placeHref } from '../../shared/components/CampusCards';
+import type { AssistantAction } from './mimiService';
+import { conversationAction } from './conversationModel';
+import { useMimiConversation } from './useMimiConversation';
 import { MimiAvatar } from '../../features/mimi/MimiAvatar';
 import type { ImageSourcePropType } from 'react-native';
 import { Chip, styles as ui, colors } from '../../shared/components/CampusUI';
-import { buildingIds, locationId } from '../../features/catalog/catalogEntry';
 import { useGps, useGpsWhileFocused } from '../../features/navigation/GpsProvider';
-import { GPS } from '../../features/navigation/gpsModel';
 import { useCampus } from '../../features/auth/session';
 
 const avatarSource: ImageSourcePropType | undefined = undefined;
 const suggestions = ['¿Dónde está EPISI?', '¿Cómo llego al Pool de Aulas?', '¿Dónde puedo almorzar?', '¿Dónde hay baños?'];
-const contextTimeToLive = 30 * 60_000;
-const visibleTurns = 24;
 
 export default function Assistant() {
   const { account } = useCampus();
@@ -33,27 +28,15 @@ function Conversation() {
   const gps = useGps();
   useGpsWhileFocused();
   const { manualOrigin, assistantThread, token } = useCampus();
-  const [input, setInput] = useState(() => assistantThread.current?.input ?? '');
-  const [turns, setTurns] = useState(() => (assistantThread.current?.turns ?? []).map(turn =>
-    turn.reply || turn.error ? turn : { ...turn, error: 'Consulta interrumpida. Puedes volver a enviarla.' }));
-  const [busy, setBusy] = useState(false);
+  const { input, setInput, turns, busy, nextId, send, cancel, recordValidationLayout } =
+    useMimiConversation(assistantThread, token, manualOrigin, gps);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const lastContext = useRef(assistantThread.current?.updatedAt ?? 0);
-  const context = useRef<AssistantContext>(Date.now() - lastContext.current < contextTimeToLive ? assistantThread.current?.context ?? {} : {});
-  const request = useRef<AbortController>(null);
-  const activeTurn = useRef<number | undefined>(undefined);
-  const validationStarted = useRef<{ id: number; at: number }>(undefined);
-  const nextId = useRef(assistantThread.current?.nextId ?? 0);
   const composer = useRef<ComponentRef<typeof View>>(null);
   const chat = useRef<ScrollViewInstance>(null);
 
   const scroll = useCallback(() => {
     if (nextId.current) requestAnimationFrame(() => chat.current?.scrollToEnd({ animated: true }));
   }, []);
-  useEffect(() => {
-    assistantThread.current = { input, turns, context: context.current, nextId: nextId.current, updatedAt: lastContext.current };
-  }, [assistantThread, input, turns]);
-
   useEffect(() => {
     if (!question) return;
     setInput(question);
@@ -68,107 +51,15 @@ function Conversation() {
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
       setKeyboardOpen(false);
     });
-    return () => { show.remove(); hide.remove(); request.current?.abort(); };
+    return () => { show.remove(); hide.remove(); };
   }, [scroll]);
 
-  async function send(value: string, retryId?: number) {
-    const clean = value.trim();
-    if (!clean || request.current) return;
-    const id = retryId ?? ++nextId.current;
-    const controller = new AbortController();
-    request.current = controller;
-    activeTurn.current = id;
-    setBusy(true);
-    if (retryId === undefined) {
-      setTurns(items => [...items.slice(-(visibleTurns - 1)), { id, question: clean }]);
-      setInput('');
-    } else {
-      setTurns(items => items.map(item => item.id === id ? { id, question: clean } : item));
-    }
-    try {
-      const testCase = assistantValidationCase(clean);
-      if (testCase !== undefined) {
-        validationStarted.current = { id, at: performance.now() };
-        const reply = await campusApi.assistantValidation(testCase, controller.signal);
-        if (!controller.signal.aborted) setTurns(items => items.map(item => item.id === id ? { ...item, reply } : item));
-        return;
-      }
-      if (Date.now() - lastContext.current >= contextTimeToLive) context.current = {};
-      const routeQuestion = /\b(?:ruta|llego|llegar|llevame|ir|distancia|demoro|tardo|camino|me falta)\b/.test(normalize(clean))
-        || context.current.pendiente === 'destino_ruta' || context.current.pendiente === 'origen_ruta';
-      const explicitOrigin = /\b(?:desde (?!aqui\b)|parto de |salgo de )/.test(normalize(clean));
-      const proximity = /\b(?:cerca|cercan[oa]s?|proxim[oa]s?|metros)\b/.test(normalize(clean));
-      const measurement = gps.status === 'ready' && gps.approved &&
-        Date.now() - Date.parse(gps.approved.medido) <= GPS.maxAge ? gps.approved : undefined;
-      const reply = await campusApi.assistant(clean, context.current, controller.signal, {
-        origen_preferido: manualOrigin,
-        gps: proximity || /\bme falta\b/.test(normalize(clean)) ||
-          (routeQuestion && !explicitOrigin && !manualOrigin && !context.current.origen) ? measurement : undefined,
-      }, token);
-      if (controller.signal.aborted) return;
-      context.current = reply.contexto;
-      lastContext.current = Date.now();
-      setTurns(items => items.map(item => item.id === id ? { ...item, reply } : item));
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        if (retryId === undefined) setInput(current => current || clean);
-        setTurns(items => items.map(item => item.id === id ? {
-          ...item, error: error instanceof Error ? error.message : 'No se pudo consultar el asistente.',
-        } : item));
-      }
-    } finally {
-      if (request.current === controller) {
-        request.current = null;
-        activeTurn.current = undefined;
-        if (!controller.signal.aborted) setBusy(false);
-      }
-    }
-  }
-
-  function recordValidationLayout(id: number, timing: NonNullable<import('../../shared/services/campus').AssistantReply['prueba']>) {
-    const started = validationStarted.current;
-    if (started?.id !== id) return;
-    validationStarted.current = undefined;
-    requestAnimationFrame(() => console.info('Mimi prueba', {
-      ...timing,
-      red_y_cliente_ms: timing.solicitud_ms === undefined ? undefined
-        : Math.max(0, timing.solicitud_ms - timing.servidor_ms),
-      hasta_presentacion_ms: performance.now() - started.at,
-    }));
-  }
-
-  function cancel() {
-    if (!request.current) return;
-    request.current.abort();
-    request.current = null;
-    const id = activeTurn.current;
-    activeTurn.current = undefined;
-    setBusy(false);
-    setTurns(items => items.map(item => item.id === id ? { ...item, error: 'Consulta cancelada.' } : item));
-  }
-
   function follow(action: AssistantAction) {
-    if (action.tipo === 'ficha' && action.ficha && (locationId(action.ficha) || buildingIds(action.ficha))) {
-      router.push(placeHref(action.ficha));
-    } else if (action.tipo === 'ruta' && action.destino) {
-      router.push({ pathname: '/route/[id]', params: {
-        id: 'u-' + action.destino, ...(action.origen ? { origen: String(action.origen) } : {}),
-        ...(action.origen_gps ? { automatico: '1' } : {}), ...(buildingIds(action.ficha ?? undefined)?.room ? { ficha: action.ficha! } : {}),
-      } });
-    } else if (action.tipo === 'elegir' && action.mensaje) {
-      void send(action.mensaje);
-    } else if (action.tipo === 'avisos') {
-      router.navigate('/(tabs)/notices');
-    } else if (action.tipo === 'aviso') {
-      router.push({ pathname: '/(tabs)/notices', params: {
-        modo: 'cercanos', ...(action.origen ? { referencia: String(action.origen) } : {}),
-        ...(action.aviso ? { aviso: action.aviso } : {}),
-      } });
-    } else if (action.tipo === 'cercanos') {
-      router.push({ pathname: '/nearby', params: {
-        ...(action.origen ? { referencia: String(action.origen) } : {}),
-      } });
-    }
+    const target = conversationAction(action);
+    if (!target) return;
+    if (target.kind === 'message') void send(target.message);
+    else if (target.kind === 'tab') router.navigate(target.href);
+    else router.push(target.href);
   }
 
   return <SafeAreaView style={ui.page} edges={['left', 'right', 'bottom']}>

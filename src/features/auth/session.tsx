@@ -5,12 +5,9 @@ import type { ActivityRoute } from '../profile/activityService';
 import { catalogApi } from '../catalog/catalogService';
 import { useAuthState } from './useAuthState';
 export { canManagePlaces, canManageNotices, type Role } from './useAuthState';
-import type { AssistantContext, AssistantReply } from '../../shared/services/campus';
+import type { AssistantThread } from '../mimi/conversationModel';
 import { buildingEntry, buildingIds, locationEntry, locationId, roomEntry } from '../catalog/catalogEntry';
 import type { CatalogEntry } from '../catalog/catalogEntry';
-
-type AssistantTurn = { id: number; question: string; reply?: AssistantReply; error?: string };
-type AssistantThread = { input: string; turns: AssistantTurn[]; context: AssistantContext; nextId: number; updatedAt?: number };
 
 export async function resolveEntry(key: string, signal: AbortSignal) {
   const fid = locationId(key);
