@@ -4,8 +4,8 @@ import type { NavigationEnd } from '../profile/activityService';
 import { navigationApi } from './navigationService';
 import { useGps } from './GpsProvider';
 import { toMeasurement, type GpsFix } from './gpsModel';
-import { activeNavigationFix, advance, currentNavigationReply, emptyProgress, NAV, project, recalculationAvailable,
-  usableFix } from './navigationModel';
+import { acquisition, activeNavigationFix, advance, collectInitialFix, currentNavigationReply, emptyProgress, meters, NAV, project,
+  recalculationAvailable, stableInitialFix, usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
 import { activeDuration, activelyTracking, preparedTrack, record, sessionId, stopped,
   type NavigationSession, type NavigationTarget } from './navigationSessionModel';
@@ -26,6 +26,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<NavigationSession>();
   const current = useRef<NavigationSession | undefined>(undefined);
   const flight = useRef<AbortController | undefined>(undefined);
+  const acquisitionWindow = useRef<{ epoch: number; id: string; samples: (GpsFix & { accuracy: number })[]; attempts: number }>(undefined);
   const actions = useRef({ gps, save: activity.saveNavigation });
   actions.current = { gps, save: activity.saveNavigation };
   const update = useCallback((value?: NavigationSession) => {
@@ -49,6 +50,20 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   const watch = gps.watch;
   const needsFix = !!session && session.owner === owner && !stopped(session.stage);
   useEffect(() => needsFix ? watch('navigation') : undefined, [needsFix, watch]);
+  const preparing = session?.stage === 'preparing' ? session : undefined;
+  const preparingId = preparing?.id;
+  const preparingSince = preparing?.minReading;
+  useEffect(() => {
+    if (preparingId === undefined || preparingSince === undefined) return;
+    const timer = setTimeout(() => {
+      const active = current.current;
+      if (!active || active.id !== preparingId || active.stage !== 'preparing' || active.minReading !== preparingSince) return;
+      cancelRequest();
+      update({ ...active, stage:'blocked', message: active.message ??
+        'No se obtuvo una posición estable. Acércate a un camino o elige un origen en el mapa.' });
+    }, Math.max(0, preparingSince + acquisition.windowMs - Date.now()));
+    return () => clearTimeout(timer);
+  }, [preparingId, preparingSince, cancelRequest, update]);
 
   const terminate = useCallback((reason: NavigationEnd, keep: boolean) => {
     const currentSession = current.current;
@@ -123,14 +138,24 @@ export function NavigationProvider({ children }: PropsWithChildren) {
         }
         update({ ...current.current!, stage:'active', activeFrom:session.activeFrom ?? Date.now(),
           progress:{ ...session.progress, sample:fix, anchor:fix, deviation:undefined,
-            arrival:undefined, reverse:0, next:undefined } });
+            arrival:undefined, reverse:0, next:undefined, motion:undefined, smoothed:fix.position } });
         return;
       }
 
       const route = await navigationApi.coordinateRoute(measurement,session.target.fid,controller.signal);
       if (!fresh()) return;
       const value = current.current!;
+      const latest = actions.current.gps.fix;
+      if (kind === 'start' && usableFix(latest) && meters(fix.position, latest.position) > Math.max(10, fix.accuracy)) {
+        update({ ...value, message:'La posición cambió durante el cálculo. Estamos comprobando nuevas lecturas.' });
+        return;
+      }
       if (!('llegada' in route)) {
+        if (kind === 'start' && route.validacion.estado === 'ambigua' &&
+          (acquisitionWindow.current?.attempts ?? acquisition.attempts) < acquisition.attempts) {
+          update({ ...value, message:'Hay varios caminos posibles. Estamos comprobando nuevas lecturas.' });
+          return;
+        }
         const stage = !session.route ? 'blocked' : route.validacion.estado === 'fuera' ? 'outside' : 'retry';
         update({ ...value, stage, message:route.estado === 'sin_ruta' ? 'La red no devuelve un recorrido para este destino.' : route.validacion.mensaje });
         return;
@@ -166,25 +191,36 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     const value = current.current;
     if (!value || value.owner !== scope.current || value.end) return;
-    if (value.stage === 'preparing' || value.stage === 'resuming') {
-      if (activeNavigationFix(gps.status, fix, value.minReading)) {
-        void calculate(value,fix,value.stage === 'preparing' ? 'start' : 'resume');
+    if (value.stage === 'preparing') {
+      if (!activeNavigationFix(gps.status, fix, value.minReading)) return;
+      let window = acquisitionWindow.current;
+      if (!window || window.epoch !== value.minReading || window.id !== value.id) {
+        window = { epoch: value.minReading, id: value.id, samples: [], attempts: 0 };
+        acquisitionWindow.current = window;
       }
+      const samples = collectInitialFix(window.samples, fix);
+      if (samples === window.samples) return;
+      window.samples = samples;
+      const stable = stableInitialFix(samples);
+      if (stable && !flight.current && window.attempts < acquisition.attempts &&
+        (value.lastRequest === undefined || Date.now() - value.lastRequest >= acquisition.retryMs)) {
+        window.attempts++;
+        void calculate(value,stable,'start');
+      }
+      return;
+    }
+    if (value.stage === 'resuming') {
+      if (activeNavigationFix(gps.status, fix, value.minReading)) void calculate(value,fix,'resume');
       return;
     }
     if (!value.route || !value.track || !activelyTracking(value.stage) || flight.current) return;
     if (gps.status !== 'tracking' || !usableFix(fix)) {
       if (value.stage !== 'signal' && value.stage !== 'retry' && value.stage !== 'outside') {
-        update({ ...value, stage:'signal', progress:{ ...value.progress, deviation:undefined, arrival:undefined } });
+        update({ ...value, stage:'signal', progress:{ ...value.progress, deviation:undefined, arrival:undefined, motion:undefined } });
       }
       return;
     }
     if (fix.timestamp < value.minReading) return;
-    if (value.stage === 'signal' && value.progress.sample && fix.timestamp-value.progress.sample.timestamp > NAV.maxAgeMs &&
-      recalculationAvailable(!!flight.current,value.lastRequest)) {
-      void calculate({ ...value, stage:'resuming' },fix,'resume');
-      return;
-    }
     const next = advance(value.track,value.progress,fix,value.route.llegada.coordinates);
     if (next.status === 'unchanged') return;
     const nearRoute = next.progress.projection && next.progress.projection.separation <= NAV.onRouteM;
@@ -211,7 +247,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     const value = current.current;
     if (!value || value.owner !== scope.current || value.end) return;
     if (!value.route) {
-      update({ ...value, stage:'preparing', minReading:Date.now(), message:undefined });
+      update({ ...value, stage:'preparing', minReading:Date.now(), lastRequest:undefined, message:undefined });
       actions.current.gps.request();
       return;
     }

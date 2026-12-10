@@ -49,7 +49,9 @@ SELECT (SELECT jsonb_build_object('arista',id,'source',source,'target',target,'f
            'separacion_m',ST_Distance(point,p.geom),'punto',ST_AsGeoJSON(ST_Transform(point,4326))::json)
         FROM first) AS snap,
        EXISTS (SELECT 1 FROM final y CROSS JOIN first x
-          WHERE y.id<>x.id AND y.offset_m<=x.offset_m+%s AND ST_Distance(y.point,x.point)>5) AS ambiguous,
+          WHERE y.id<>x.id AND y.offset_m<=x.offset_m+%s
+            AND (ST_Distance(y.point,x.point)>5 OR NOT
+                 (y.source IN (x.source,x.target) OR y.target IN (x.source,x.target)))) AS ambiguous,
        (SELECT jsonb_build_object('fid',u.fid,'nombre',u.nombre,'distancia_m',ST_Distance(u.geom,p.geom))
         FROM public.ubicaciones_uns u JOIN public.ubicaciones_red_uns r ON r.ubicacion_id=u.fid
         LEFT JOIN public.categorias_uns c ON c.id=u.categoria_id

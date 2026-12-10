@@ -114,7 +114,7 @@ export function splitTrack(track: Track, at: number) {
 
 export type Progress = { at: number; travelled: number; sample?: GpsFix; anchor?: GpsFix; projection?: Projection;
   smoothed?: Position; deviation?: { since: number; count: number }; arrival?: { since: number; count: number }; reverse: number;
-  next?: Turn; joiningFrom?: Position };
+  next?: Turn; joiningFrom?: Position; motion?: { direction: number; count: number } };
 export const emptyProgress = (): Progress => ({ at:0, travelled:0, reverse:0 });
 export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is GpsFix & { accuracy: number } {
   return !!fix && fix.accuracy !== null && fix.accuracy > 0 && fix.accuracy <= NAV.maxAccuracyM &&
@@ -129,6 +129,21 @@ export function canStartNavigation(gpsStatus: string, fix: GpsFix | undefined, c
 export function activeNavigationFix(status: string, fix: GpsFix | undefined, since: number, now = Date.now()):
   fix is GpsFix & { accuracy: number } {
   return status === 'tracking' && usableFix(fix, now) && fix.timestamp >= since;
+}
+
+type AccurateFix = GpsFix & { accuracy: number };
+export const acquisition = { samples: 3, windowMs: 20_000, attempts: 3, retryMs: 2200 } as const;
+
+export function collectInitialFix(previous: AccurateFix[], fix: AccurateFix) {
+  if (previous.some(item => item.timestamp >= fix.timestamp)) return previous;
+  return [...previous.filter(item => fix.timestamp - item.timestamp <= NAV.maxAgeMs), fix].slice(-acquisition.samples);
+}
+
+export function stableInitialFix(samples: AccurateFix[]) {
+  if (samples.length < acquisition.samples || samples.at(-1)!.timestamp - samples[0].timestamp < 2000) return;
+  if (samples.some(a => samples.some(b => meters(a.position, b.position) > Math.max(7, (a.accuracy + b.accuracy) * .7)))) return;
+  const scored = samples.map(fix => ({ fix, score: samples.reduce((sum, other) => sum + meters(fix.position, other.position), 0) }));
+  return scored.sort((a, b) => a.score - b.score || a.fix.accuracy - b.fix.accuracy || b.fix.timestamp - a.fix.timestamp)[0].fix;
 }
 
 function countEvidence(prior: { since: number; count: number } | undefined, timestamp: number) {
@@ -146,10 +161,17 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   const matched = project(track,fix.position,previous.at,Math.max(24,Math.min(60,step*2+10)));
   const nearest = matched.nearest;
   const local = matched.nearby;
-  const smoothed = previous.smoothed && !gap ? scale(previous.smoothed,fix.position,.62) : fix.position;
-  const progress: Progress = { ...previous, sample:fix, smoothed, projection:local };
+  const direction = previous.sample && !gap && step >= Math.max(1.5, Math.min(4, fix.accuracy * .3))
+    ? bearing(previous.sample.position, fix.position) : undefined;
+  const motion = direction === undefined ? undefined : { direction,
+    count: previous.motion && Math.abs(signedTurn(previous.motion.direction, direction)) <= 65 ? previous.motion.count + 1 : 1 };
+  const anchor = gap ? undefined : previous.anchor;
+  const moving = !!anchor && !!motion && motion.count >= 2 &&
+    meters(anchor.position, fix.position) >= Math.max(3.5, (fix.accuracy + (anchor.accuracy ?? fix.accuracy)) * .75);
+  const progress: Progress = { ...previous, sample:fix, motion, projection:local,
+    smoothed: moving || !previous.smoothed ? fix.position : previous.smoothed };
+  if (!anchor || (motion?.count === 1 && previous.sample && !gap)) progress.anchor = previous.sample && !gap ? previous.sample : fix;
   if (gap) {
-    progress.anchor=undefined;
     progress.deviation=undefined;
     progress.arrival=undefined;
     progress.reverse=0;
@@ -169,35 +191,27 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
       return { progress, status: 'joining' as const };
     }
   }
-  if (away) progress.deviation=countEvidence(progress.deviation,fix.timestamp);
+  if (away && (moving || previous.deviation)) progress.deviation=countEvidence(progress.deviation,fix.timestamp);
   else if (nearest && nearest.separation <= NAV.onRouteM) progress.deviation=undefined;
   else if (progress.deviation) {
     progress.deviation = { since:fix.timestamp, count:0 };
   }
   if (progress.deviation && away) {
     progress.arrival=undefined;
-    const confirmed = progress.deviation.count>=NAV.deviationSamples && fix.timestamp-progress.deviation.since>=NAV.deviationMs;
+    const confirmed = moving && progress.deviation.count>=NAV.deviationSamples && fix.timestamp-progress.deviation.since>=NAV.deviationMs;
     return { progress,status:confirmed ? 'deviated' as const : 'checking' as const };
   }
 
   if (local && local.separation <= NAV.onRouteM && !gap) {
-    const movement = previous.anchor ? meters(previous.anchor.position,fix.position) : 0;
+    const movement = progress.anchor ? meters(progress.anchor.position,fix.position) : 0;
     const delta = local.at-previous.at;
     const threshold = Math.max(NAV.minimumMovementM,fix.accuracy*.46);
-    const moving = !!previous.anchor && movement>=threshold &&
-      (fix.speed===null || fix.speed<0 || fix.speed>=.35 || movement>=Math.max(8,fix.accuracy));
-    const direction = previous.anchor ? bearing(previous.anchor.position, fix.position) : null;
-    const aligned = direction === null || Math.abs(signedTurn(direction, local.direction + (delta<0 ? 180 : 0))) <= 80;
-    if (!previous.anchor) progress.anchor=fix;
-    else if (moving && aligned && Math.abs(delta)>=threshold && Math.abs(delta)<=movement*1.7+4) {
-      progress.reverse=delta<0 ? previous.reverse+1 : 0;
-      if (delta>0 || progress.reverse>=2) {
-        progress.at=local.at;
-        progress.travelled+=Math.abs(delta);
-        progress.anchor=fix;
-        progress.reverse=0;
-      }
-    } else if (delta>=0) progress.reverse=0;
+    const aligned = !!motion && Math.abs(signedTurn(motion.direction, local.direction + (delta<0 ? 180 : 0))) <= 80;
+    if (!previous.joiningFrom && moving && aligned && Math.abs(delta)>=threshold && Math.abs(delta)<=movement*1.7+4) {
+      progress.at=local.at;
+      progress.travelled+=Math.abs(delta);
+      progress.anchor=fix;
+    }
   }
   const retained = previous.next && previous.next.at >= progress.at-3 && progress.at >= previous.at-5;
   progress.next = retained ? previous.next : track.turns.find(item=>item.at>=progress.at+2);
