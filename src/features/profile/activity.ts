@@ -1,18 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accountApi, type ActivityRoute, type NavigationHistory } from '../../shared/services/account';
+import { activityApi, type ActivityRoute, type NavigationHistory } from './activityService';
+import { activityScope, decodeGuestActivity, empty, routeMatches, scopedValue, type Activity } from './activityModel';
 import type { CatalogEntry } from '../catalog/catalogEntry';
 
 const GUEST_KEY = 'uns.campusia.guest.activity.v1';
-type Recent = { ficha: string; consultado: string };
-type Activity = { favorites: string[]; recent: Recent[]; routes: ActivityRoute[]; navigations: NavigationHistory[] };
-const empty: Activity = { favorites: [], recent: [], routes: [], navigations: [] };
-const routeMatches = (a: ActivityRoute, b: ActivityRoute) => a.origen === b.origen && a.destino === b.destino;
-
 type Job = (active: string, data: Activity) => Promise<Activity>;
 
 export function useActivity(token: string | undefined, ready: boolean) {
-  const scope = ready ? (token ?? 'guest') : undefined;
+  const scope = activityScope(token, ready);
   const current = useRef(scope);
   current.current = scope;
   const [snapshot, setSnapshot] = useState<{ scope: string; data: Activity }>();
@@ -33,14 +29,10 @@ export function useActivity(token: string | undefined, ready: boolean) {
         if (active === 'guest') {
           await guestStorage.current;
           const stored = await AsyncStorage.getItem(GUEST_KEY);
-          const decoded = stored ? JSON.parse(stored) : empty;
-          if (!decoded || !Array.isArray(decoded.favorites) || !Array.isArray(decoded.recent) || !Array.isArray(decoded.routes)) {
-            throw new Error('Actividad local inválida');
-          }
-          data = { ...decoded, navigations: Array.isArray(decoded.navigations) ? decoded.navigations : [] };
+          data = decodeGuestActivity(stored);
         } else {
           const [favorites, recent, routes, navigations] = await Promise.all([
-            accountApi.favorites(active), accountApi.recents(active), accountApi.history(active), accountApi.navigationHistory(active),
+            activityApi.favorites(active), activityApi.recents(active), activityApi.history(active), activityApi.navigationHistory(active),
           ]);
           data = { favorites: favorites.map(item => item.ficha), recent, routes, navigations };
         }
@@ -98,8 +90,8 @@ export function useActivity(token: string | undefined, ready: boolean) {
     setPendingFavorites({ scope: activeScope, ids: [...ids] });
     const job = change(async (active, data) => {
       if (active !== 'guest') {
-        await accountApi.favorite(active, id, present);
-        const confirmed = await accountApi.favorites(active);
+        await activityApi.favorite(active, id, present);
+        const confirmed = await activityApi.favorites(active);
         return { ...data, favorites: confirmed.map(item => item.ficha) };
       }
       return { ...data, favorites: present ? [id, ...data.favorites.filter(key => key !== id)] : data.favorites.filter(key => key !== id) };
@@ -113,46 +105,46 @@ export function useActivity(token: string | undefined, ready: boolean) {
 
   const rememberPlace = useCallback((entry: CatalogEntry) => change(async (active, data) => {
     if (active !== 'guest') {
-      await accountApi.rememberPlace(active, entry.key);
-      return { ...data, recent: await accountApi.recents(active) };
+      await activityApi.rememberPlace(active, entry.key);
+      return { ...data, recent: await activityApi.recents(active) };
     }
     const item = { ficha: entry.key, consultado: new Date().toISOString() };
     return { ...data, recent: [item, ...data.recent.filter(item => item.ficha !== entry.key)] };
   }), [change]);
 
   const deleteRecent = useCallback((key?: string) => change(async (active, data) => {
-    if (active !== 'guest') await accountApi.deleteRecent(active, key);
+    if (active !== 'guest') await activityApi.deleteRecent(active, key);
     return { ...data, recent: key ? data.recent.filter(item => item.ficha !== key) : [] };
   }), [change]);
 
   const rememberRoute = useCallback((route: ActivityRoute) => change(async (active, data) => {
     if (active !== 'guest') {
-      if (route.origen === null) await accountApi.rememberGps(active, route.destino, route.distancia_m ?? 0);
-      else await accountApi.remember(active, route.origen, route.destino, route.tipo);
-      return { ...data, routes: await accountApi.history(active) };
+      if (route.origen === null) await activityApi.rememberGps(active, route.destino, route.distancia_m ?? 0);
+      else await activityApi.remember(active, route.origen, route.destino, route.tipo);
+      return { ...data, routes: await activityApi.history(active) };
     }
     return { ...data, routes: [route, ...data.routes.filter(item => !routeMatches(item, route))] };
   }), [change]);
 
   const saveNavigation = useCallback((item: NavigationHistory) => change(async (active, data) => {
     if (active !== 'guest') {
-      await accountApi.startNavigation(active, item);
-      if (item.estado !== 'iniciada') await accountApi.finishNavigation(active, item);
-      return { ...data, navigations: await accountApi.navigationHistory(active) };
+      await activityApi.startNavigation(active, item);
+      if (item.estado !== 'iniciada') await activityApi.finishNavigation(active, item);
+      return { ...data, navigations: await activityApi.navigationHistory(active) };
     }
     return { ...data, navigations: [item, ...data.navigations.filter(row => row.id !== item.id)] };
   }), [change]);
 
   const deleteRoute = useCallback((route: ActivityRoute) => change(async (active, data) => {
     if (active !== 'guest') {
-      if (route.origen === null) await accountApi.deleteGpsRoute(active, route.destino);
-      else await accountApi.deleteRoute(active, route.origen, route.destino);
+      if (route.origen === null) await activityApi.deleteGpsRoute(active, route.destino);
+      else await activityApi.deleteRoute(active, route.origen, route.destino);
     }
     return { ...data, routes: data.routes.filter(item => !routeMatches(item, route)) };
   }), [change]);
 
   return {
-    data: snapshot?.scope === scope && snapshot ? snapshot.data : empty,
+    data: scopedValue(scope, snapshot) ?? empty,
     loaded: !!scope && snapshot?.scope === scope,
     problem: problem?.scope === scope ? problem : undefined,
     pendingFavorites: pendingFavorites?.scope === scope ? pendingFavorites?.ids ?? [] : [],

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createAuthSession } from '../../src/features/auth/authSession.ts';
 import { cachedRequest } from '../../src/shared/services/requestCache.ts';
+import { activityScope, decodeGuestActivity, scopedValue } from '../../src/features/profile/activityModel.ts';
 
 function deferred() {
   let resolve;
@@ -51,4 +52,25 @@ response.resolve('catálogo');
 assert.equal(await rightRequest, 'catálogo');
 assert.equal(await cachedRequest('h634-deduplicada', right.signal, 1000, load), 'catálogo');
 assert.equal(calls, 1);
+const renewal = deferred();
+let renewals = 0;
+const restoring = createAuthSession({
+  read: async () => 'd'.repeat(43),
+  write: async () => {},
+  erase: async () => {},
+  renew: () => { renewals++; return renewal.promise; },
+  revoke: async () => {},
+  publish: () => {},
+});
+const pending = restoring.restore();
+assert.equal(restoring.restore(), pending);
+renewal.resolve(credentials('e'));
+await pending;
+assert.equal(renewals, 1);
+const local = decodeGuestActivity('{"favorites":["u-10"],"recent":[],"routes":[]}');
+assert.deepEqual(local.navigations, []);
+const guest = { scope: activityScope(undefined, true), data: local };
+assert.equal(scopedValue(activityScope('member', true), guest), undefined);
+assert.equal(scopedValue(activityScope(undefined, false), guest), undefined);
+assert.deepEqual(scopedValue('guest', guest).favorites, ['u-10']);
 console.log('H.6.3.4: cambio entre cuentas, respuesta tardía, cancelación por consumidor y deduplicación.');

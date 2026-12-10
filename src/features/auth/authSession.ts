@@ -1,4 +1,4 @@
-import type { Credentials } from '../../shared/services/account';
+import type { Credentials } from './authService.ts';
 
 type Stored = { mode: 'authenticated'; token: string } | { mode: 'guest' | 'signedOut' };
 export type SessionState = { phase: 'initializing' | 'signedOut' | 'guest' | 'closing' | 'expired'; notice?: string }
@@ -31,6 +31,7 @@ export function createAuthSession(services: Services) {
   let active: string | undefined;
   let restoring: string | undefined;
   let transition: Promise<boolean> | undefined;
+  let restoration: { generation: number; task: Promise<void> } | undefined;
   let queue = Promise.resolve();
   function persist(value: Stored, operation: number) {
     const pending = queue.then(async () => {
@@ -65,8 +66,7 @@ export function createAuthSession(services: Services) {
     services.publish({ phase: 'authenticated', credentials: value });
     return true;
   }
-  async function restore() {
-    const operation = ++generation;
+  async function restoreStored(operation: number) {
     try {
       await queue;
       const stored = decode(await services.read());
@@ -85,6 +85,15 @@ export function createAuthSession(services: Services) {
         services.publish({ phase: 'signedOut', notice: 'No se pudo comprobar la sesión. Puedes reintentar o ingresar como visitante.' });
       }
     }
+  }
+  function restore() {
+    if (restoration?.generation === generation) return restoration.task;
+    const operation = ++generation;
+    const task = restoreStored(operation).finally(() => {
+      if (restoration?.generation === operation) restoration = undefined;
+    });
+    restoration = { generation: operation, task };
+    return task;
   }
   function exit(phase: 'guest' | 'signedOut' | 'expired') {
     if (transition) return transition;
