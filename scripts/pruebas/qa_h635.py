@@ -73,7 +73,11 @@ def main():
     parser.add_argument('--pg-bin', type=Path, required=True)
     parser.add_argument('--evidencia', type=Path, required=True)
     parser.add_argument('--puerto', type=int, default=55435)
+    parser.add_argument('--rendimiento', type=Path)
+    parser.add_argument('--solo-rendimiento', action='store_true')
     args = parser.parse_args()
+    if args.solo_rendimiento and not args.rendimiento:
+        parser.error('--solo-rendimiento requiere --rendimiento.')
     if not 49152 <= args.puerto <= 65535:
         parser.error('El puerto QA debe estar entre 49152 y 65535 y libre.')
     if Path('backend/.env').exists():
@@ -135,14 +139,15 @@ def main():
             for migration in sorted(Path('backend/migrations').glob('*.sql')):
                 run(*psql, '-q', '-f', migration, env={**env, 'PGPASSWORD': admin})
 
-            run(sys.executable, '-m', 'pytest', 'backend/tests', '-q', '-rs',
-                '--junitxml', root / 'pytest.xml', env=env)
-            import xml.etree.ElementTree as ET
-            suite = ET.parse(root / 'pytest.xml').find('testsuite')
-            evidence['pytest'] = {key: int(suite.attrib[key]) for key in ('tests', 'errors', 'failures', 'skipped')}
-            run(sys.executable, '-m', 'scripts.contratos_h62', '--compare',
-                'documentacion/h62/contrato_http_base.json', env=env)
-            run(sys.executable, '-m', 'scripts.verificar_gps_http', env=env)
+            if not args.solo_rendimiento:
+                run(sys.executable, '-m', 'pytest', 'backend/tests', '-q', '-rs',
+                    '--junitxml', root / 'pytest.xml', env=env)
+                import xml.etree.ElementTree as ET
+                suite = ET.parse(root / 'pytest.xml').find('testsuite')
+                evidence['pytest'] = {key: int(suite.attrib[key]) for key in ('tests', 'errors', 'failures', 'skipped')}
+                run(sys.executable, '-m', 'scripts.contratos_h62', '--compare',
+                    'documentacion/h62/contrato_http_base.json', env=env)
+                run(sys.executable, '-m', 'scripts.verificar_gps_http', env=env)
 
             accounts = root / 'cuentas.tsv'
             rows = []
@@ -154,7 +159,11 @@ def main():
                                (user, 'Cuenta sintética QA', email, role, password_hash(secret)))
                     rows.append('\t'.join((email, secret, role)))
             accounts.write_text('\n'.join(rows), encoding='utf-8')
-            run_frontend(env, accounts, evidence)
+            if args.rendimiento:
+                run(sys.executable, '-m', 'scripts.pruebas.rendimiento_h641', str(args.rendimiento),
+                    env={**env, 'CAMPUSIA_TEST_ACCOUNTS_FILE': str(accounts)})
+            if not args.solo_rendimiento:
+                run_frontend(env, accounts, evidence)
         finally:
             if started:
                 run(path / 'pg_ctl', '-D', data, '-w', 'stop', '-m', 'fast', env=env)
