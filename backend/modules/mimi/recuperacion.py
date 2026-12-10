@@ -55,7 +55,11 @@ def weighted(vector, inverse_frequency):
 
 
 def similarity(a, b):
-    norm = sqrt(sum(x*x for x in a.values()) * sum(x*x for x in b.values()))
+    return cosine(a, b, sum(x*x for x in a.values()), sum(x*x for x in b.values()))
+
+
+def cosine(a, b, a_squared, b_squared):
+    norm = sqrt(a_squared * b_squared)
     return sum(value*b.get(term, 0) for term, value in a.items()) / norm if norm else 0
 
 
@@ -71,6 +75,14 @@ class Fragment:
 
     def source(self):
         return {'ficha': self.ficha, 'titulo': self.titulo, 'tipo': self.tipo, 'revision': self.revision}
+
+
+@dataclass(frozen=True)
+class IndexedFragment:
+    doc: Fragment
+    vector: dict
+    squared: float
+    title: frozenset[str]
 
 
 class CampusKnowledge:
@@ -96,7 +108,12 @@ class CampusKnowledge:
                        for doc in fragments]
             frequency = Counter(term for vector in vectors for term in vector)
             idf = {term: 1 + log((1+len(vectors))/(1+count)) for term, count in frequency.items()}
-            self._rows = tuple(zip(fragments, (weighted(vector, idf) for vector in vectors)))
+            indexed = []
+            for doc, counts in zip(fragments, vectors):
+                vector = weighted(counts, idf)
+                title = frozenset(features(doc.titulo)) if doc.tipo == 'ubicacion' else frozenset()
+                indexed.append(IndexedFragment(doc, vector, sum(x*x for x in vector.values()), title))
+            self._rows = tuple(indexed)
             self._idf = idf
             self.updated_at = datetime.now(timezone.utc)
             self._expires = monotonic() + TTL_SECONDS
@@ -114,19 +131,20 @@ class CampusKnowledge:
 
     def _retrieve(self, conn, query, *, ficha, limit):
         rows, idf = self.snapshot(conn)
-        q = features(query)
         if ficha:
-            return [doc for doc, _ in rows if doc.ficha == ficha]
+            return [row.doc for row in rows if row.doc.ficha == ficha]
+        q = features(query)
         projected = weighted(q, idf)
+        squared = sum(x*x for x in projected.values())
+        terms = set(q)
         scored = []
-        for doc, vector in rows:
-            if doc.tipo != 'ubicacion':
+        for row in rows:
+            if row.doc.tipo != 'ubicacion':
                 continue
-            title = features(doc.titulo)
-            lexical = len(set(q).intersection(title)) / max(1, len(q))
-            score = .78*similarity(projected, vector) + .22*lexical
+            lexical = len(terms.intersection(row.title)) / max(1, len(q))
+            score = .78*cosine(projected, row.vector, squared, row.squared) + .22*lexical
             if score >= .22:
-                scored.append((score, doc))
+                scored.append((score, row.doc))
         return [doc for _, doc in sorted(scored, key=lambda item: (-item[0], item[1].ficha))[:limit]]
 
 
