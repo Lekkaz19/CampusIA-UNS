@@ -13,6 +13,8 @@ from backend.modules.mimi.nlu import OPENER, Interpretation, PROMPT, validated_i
 from backend.modules.mimi.quota import QuotaUnavailable
 
 BASE = 'https://openrouter.ai/api/v1'
+CATALOG_LIMIT = 2_800_000
+COMPLETION_LIMIT = 64 * 1024
 CANDIDATES = {
     'scaledown/toolcall:free': ('scaledown/us', 'tools'),
     'liquid/lfm-3-1.7b:free': ('liquid', 'structured_outputs'),
@@ -75,13 +77,17 @@ class OpenRouter:
         data = json.dumps(payload).encode() if payload is not None else None
         headers = {'Authorization': 'Bearer ' + self._key, 'Content-Type': 'application/json'}
         with OPENER.open(Request(BASE + path, data=data, headers=headers), timeout=self.timeout) as response:
-            return json.loads(response.read(2_800_000))
+            limit = COMPLETION_LIMIT if path == '/chat/completions' else CATALOG_LIMIT
+            raw = response.read(limit + 1)
+            if len(raw) > limit:
+                raise ValueError('Respuesta del proveedor por encima del límite.')
+            return json.loads(raw)
 
     def check(self):
         models = self.transport('/models')['data']
-        candidate = next((m for m in models if m['id'] == self.model), None)
+        candidate = next((m for m in models if isinstance(m, dict) and m.get('id') == self.model), None)
         approved = self.transport('/endpoints/zdr')['data']
-        endpoint = next((m for m in approved if m.get('model_id') == self.model and
+        endpoint = next((m for m in approved if isinstance(m, dict) and m.get('model_id') == self.model and
                          m.get('tag') == self.route and self.mode in m.get('supported_parameters', []) and
                          ('tool_choice' if self.mode == 'tools' else 'max_tokens') in m.get('supported_parameters', []) and
                          free_pricing(m.get('pricing'))), None)
@@ -118,9 +124,11 @@ class OpenRouter:
                 payload['response_format'] = {'type': 'json_schema', 'json_schema': {
                     'name': name, 'strict': True, 'schema': schema}} if self.mode == 'structured_outputs' else {'type': 'json_object'}
             response = self.transport('/chat/completions', payload)
+            if not isinstance(response, dict):
+                return None
             usage = response.get('usage') or {}
-            metric.update(modelo=response.get('model'), proveedor=response.get('provider'),
-                          tokens=usage.get('total_tokens'), coste=usage.get('cost'))
+            if not isinstance(usage, dict):
+                return None
             try:
                 zero_cost = Decimal(str(usage.get('cost'))) == 0
             except InvalidOperation:
@@ -128,11 +136,13 @@ class OpenRouter:
             if response.get('model') != self.model or not zero_cost:
                 self.blocked = True
                 return None
+            tokens = usage.get('total_tokens')
+            metric.update(proveedor=self.route, tokens=tokens if type(tokens) is int and tokens >= 0 else None, coste=0)
             choice = response['choices'][0]
             if self.mode == 'tools':
                 if choice['finish_reason'] not in ('tool_calls', 'stop'):
                     return None
-                calls = choice['message'].get('tool_calls') or []
+                calls = choice['message']['tool_calls'] or []
                 if len(calls) != 1 or calls[0]['function']['name'] != name:
                     return None
                 result = calls[0]['function']['arguments']
@@ -140,6 +150,8 @@ class OpenRouter:
                 if choice['finish_reason'] != 'stop':
                     return None
                 result = choice['message']['content']
+            if not isinstance(result, str) or len(result.encode('utf-8')) > COMPLETION_LIMIT:
+                return None
             if not isinstance(json.loads(result), dict):
                 return None
             metric['estado'] = 'respuesta'

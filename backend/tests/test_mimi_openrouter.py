@@ -77,6 +77,37 @@ def test_presentation_cannot_rewrite_distance(tmp_path):
     assert provider.present(QUESTION, 'Distancia: 325,31 m.') == 'Distancia: 325,31 m.'
 
 
+@pytest.mark.parametrize('body', [[], {'model': MODEL, 'usage': {'cost': 0}, 'choices': [None]},
+                                  {'usage': 'inválido'}])
+def test_provider_shapes_do_not_escape_fallback(tmp_path, body):
+    provider, _ = adapter(tmp_path)
+    original = provider.transport
+    provider.transport = lambda path, payload=None: body if path == '/chat/completions' else original(path, payload)
+    assert provider(QUESTION) is None
+    assert provider.metrics[-1]['estado'] == 'rechazado'
+
+
+def test_completion_rejects_oversized_bodies_even_with_valid_json_prefix(tmp_path, monkeypatch):
+    from backend.modules.mimi import openrouter
+
+    raw = b'{}' + b' ' * openrouter.COMPLETION_LIMIT
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self, limit):
+            return raw[:limit]
+
+    monkeypatch.setattr(openrouter.OPENER, 'open', lambda *_, **__: Response())
+    provider, _ = adapter(tmp_path)
+    with pytest.raises(ValueError, match='por encima del límite'):
+        provider._request('/chat/completions')
+
+
 def test_shared_quota_is_atomic(tmp_path):
     path = tmp_path / 'budget.sqlite'
     with ThreadPoolExecutor(max_workers=6) as pool:
