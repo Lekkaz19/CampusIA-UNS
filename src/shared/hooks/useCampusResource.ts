@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CampusApiError } from '../services/campus';
+import { CampusApiError } from '../services/http';
 
 type State<T> =
   | { status: 'idle' | 'loading' }
