@@ -160,7 +160,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
 
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
     {destination?.geometria && <GeographicMap key={destination.fid} locations={NO_LOCATIONS}
-      campusLocations={[destination]} destination={destination} device={device}
+      routeMode destination={destination} device={device}
       arrival={gpsRoute?.estado === 'mismo_nodo' ? gpsRoute.llegada.coordinates : undefined}
       gpsStart={gpsRoute?.estado === 'mismo_nodo' ? gpsRoute.origen_gps.coordinates : undefined}
       networkPoint={gpsRoute?.estado === 'mismo_nodo' ? gpsRoute.validacion.conexion?.punto.coordinates : undefined} />}
@@ -170,7 +170,8 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
       {!roomName && destination?.categoria && <Text style={ui.meta}>{destination.categoria}</Text>}
       {origin && <Text style={ui.meta}>Origen manual · {locationName(origin)}</Text>}
       {destination?.ruta_disponible && <><Text accessibilityLiveRegion="polite" style={ui.meta}>{status}</Text>{navigationButton}{retryGps}</>}
-      {!!entries.length && <TextAction label="Opciones de ruta" onPress={() => setOptions(true)} />}
+      {destination?.ruta_disponible && !live && !origin && <TextAction label="Elegir origen manual" onPress={openOrigin} />}
+      {!!entries.length && <Button label="Opciones de ruta" icon="ellipsis-horizontal" secondary compact onPress={() => setOptions(true)} />}
       <RequestFeedback resource={locations} label="Cargando posibles puntos de partida…" />
       <RequestFeedback resource={route} label="Calculando el recorrido…" />
       {locations.status === 'success' && !destination && <Empty title="Destino inexistente"
@@ -180,7 +181,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
       <RequestFeedback resource={coordinate} label="Calculando desde tu ubicación…" />
       {gpsRoute?.estado === 'origen_no_apto' && live && <Text style={ui.meta}>{gpsRoute.validacion.mensaje}</Text>}
       {gpsRoute?.estado === 'mismo_nodo' && <Empty title="El recorrido conecta con el punto exterior"
-        detail="La red marca 0 m desde la proyección. La llegada se confirma con el GPS del dispositivo." />}
+        detail="La red marca 0 m desde la proyección. Puedes confirmar la llegada al alcanzar el punto exterior." />}
       {gpsRoute?.estado === 'sin_ruta' && <Empty title="Sin recorrido disponible"
         detail="Acércate a otro camino o usa un origen manual." />}
       {result?.estado === 'nodo_compartido' && <Empty title="Mismo punto de llegada"
@@ -213,7 +214,7 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, on
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [options, setOptions] = useState(false);
-  const [cameraAction, setCameraAction] = useState<{ kind: 'route' }>();
+  const [cameraAction, setCameraAction] = useState<{ kind: 'route' | 'layers' }>();
   useFocusEffect(useCallback(() => () => { setPlaying(false); setStarted(false); setFrame(0); }, []));
   const finished = frame === PREVIEW_FRAMES;
   const path = result.geometria?.coordinates;
@@ -248,36 +249,38 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, on
   const minutes = Math.max(1, Math.round(duration ?? result.distancia_m / METERS_PER_MINUTE));
 
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
-    <GeographicMap locations={NO_LOCATIONS} origin={origin} destination={destination} route={result.geometria} preview={preview}
-      device={device} gpsStart={gpsStart} networkPoint={networkPoint} cameraAction={cameraAction} />
-    <View style={local.card}>
-      <ScrollView contentContainerStyle={local.information} keyboardShouldPersistTaps="handled">
+    <GeographicMap routeMode locations={NO_LOCATIONS} origin={origin} destination={destination} route={result.geometria} preview={preview}
+      device={device} gpsStart={gpsStart} networkPoint={separation !== undefined && separation > 3 ? networkPoint : undefined} cameraAction={cameraAction} />
+    <ScrollView style={local.card} contentContainerStyle={local.information} keyboardShouldPersistTaps="handled">
+        <Text accessibilityRole="header" style={local.destination}>{roomName ?? locationName(destination)}</Text>
         <View style={local.totals}>
-          <Text accessibilityRole="header" style={local.duration}>{minutes} min a pie</Text>
+          <Text style={local.duration}>{minutes} min a pie</Text>
           <Text style={local.distance}>{distance} m</Text>
         </View>
-        <Text style={local.destination}>{roomName ?? locationName(destination)}</Text>
         {roomName && <Text style={ui.meta}>Llegada exterior · {locationName(destination)}</Text>}
         <Text style={ui.meta}>{origin ? 'Origen manual · ' + locationName(origin) : 'Origen · Mi ubicación'} · Llegada aproximada</Text>
         {separation !== undefined && separation > 3 && <Text style={ui.meta}>
-          A {separation.toLocaleString('es-PE')} m de la red. La conexión punteada es referencial.
+          A unos {Math.round(separation).toLocaleString('es-PE')} m de la red. La conexión punteada es referencial.
         </Text>}
         {!canNavigate && gpsMessage && <Text accessibilityLiveRegion="polite" style={ui.meta}>{gpsMessage}</Text>}
         {navigationButton}
-        {started && <View style={local.actions}>
-          <TextAction label={finished ? 'Repetir vista previa' : playing ? 'Pausar vista previa' : 'Reanudar vista previa'} onPress={toggle} />
-          <TextAction label="Cerrar vista previa" onPress={() => {
-            setPlaying(false);
-            setStarted(false);
-            setFrame(0);
-          }} />
+        {started && <View style={local.previewControls}>
+          <Text style={ui.rowTitle}>{finished ? 'Vista previa completada' : 'Vista previa animada'}</Text>
+          <View style={local.actions}>
+            <View style={local.action}><Button compact secondary
+              label={finished ? 'Repetir' : playing ? 'Pausar' : 'Reanudar'}
+              icon={finished ? 'refresh-outline' : playing ? 'pause-outline' : 'play-outline'} onPress={toggle} /></View>
+            <View style={local.action}><Button compact secondary label="Cerrar vista previa" icon="close-outline" onPress={() => {
+              setPlaying(false);
+              setStarted(false);
+              setFrame(0);
+            }} /></View>
+          </View>
         </View>}
         {retryGps}
-        <TextAction label="Opciones de ruta" onPress={() => setOptions(true)} />
+        <Button label="Opciones de ruta" icon="ellipsis-horizontal" secondary compact onPress={() => setOptions(true)} />
         <ActivityFeedback />
-        {started && <Text style={ui.meta}>{finished ? 'Vista previa completada.' : 'Vista previa animada · No usa el movimiento GPS.'}</Text>}
-      </ScrollView>
-    </View>
+    </ScrollView>
     <BottomSheet compact visible={options} title="Opciones de ruta" onClose={() => setOptions(false)}>
       <NavigationOption icon="locate-outline" title="Cambiar origen" detail="Elegir otro punto de partida"
         onPress={() => { setOptions(false); onOrigin(); }} />
@@ -285,6 +288,7 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, on
       <NavigationOption icon="walk-outline" title="Ver vista previa" detail="Recorrido animado"
         onPress={() => { setOptions(false); if (!playing || finished) toggle(); }} />
       <NavigationOption icon="scan-outline" title="Centrar recorrido" onPress={() => { setOptions(false); setCameraAction({ kind: 'route' }); }} />
+      <NavigationOption icon="layers-outline" title="Cambiar capa del mapa" onPress={() => { setOptions(false); setCameraAction({ kind: 'layers' }); }} />
       <NavigationOption icon="map-outline" title="Elegir origen en el mapa" onPress={() => { setOptions(false); onMapOrigin(); }} />
     </BottomSheet>
   </SafeAreaView>;
@@ -293,12 +297,14 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, on
 const local = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   fallback: { padding: 16, gap: 9 },
-  card: { maxHeight: '48%', backgroundColor: colors.white, borderTopColor: colors.border, borderTopWidth: 1 },
-  information: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 5 },
+  card: { flexGrow: 0, flexShrink: 1, maxHeight: '52%', backgroundColor: colors.white, borderTopColor: colors.border, borderTopWidth: 1 },
+  information: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 7 },
   totals: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   title: { fontSize: 23, color: colors.text, fontWeight: '900' },
   duration: { fontSize: 23, color: colors.navy, fontWeight: '900' },
   distance: { fontSize: 15, color: colors.muted, fontWeight: '700' },
-  destination: { color: colors.text, fontWeight: '800', fontSize: 15 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingTop: 4 },
+  destination: { color: colors.text, fontWeight: '800', fontSize: 18 },
+  previewControls: { padding: 9, gap: 7, alignItems: 'center', backgroundColor: colors.background, borderRadius: 14 },
+  actions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  action: { flex: 1, minWidth: 124 },
 });
