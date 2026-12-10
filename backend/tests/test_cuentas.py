@@ -112,6 +112,62 @@ def test_expired_session_and_inactive_account(client, roles):
             assert response.json() == {"detail": "La sesión venció o ya no está activa."}
 
 
+def test_session_and_password_changes_roll_back_if_issuance_fails(client, roles, monkeypatch):
+    from backend.modules.auth import service
+    from backend.modules.auth.contracts import PasswordChange
+
+    conn = client.database
+    auth = headers(roles["miembro"]["token"])
+    current = service.resolve_session(conn, auth["Authorization"])
+    password = secrets.token_urlsafe(24)
+    original = password_hash(password)
+    conn.execute("UPDATE campusia.usuarios SET clave=%s WHERE id=%s", (original, current["id"]))
+
+    def issuance_failure(*_args):
+        raise RuntimeError("Fallo de emisión QA")
+
+    monkeypatch.setattr(service, "issue", issuance_failure)
+    with pytest.raises(RuntimeError, match="Fallo de emisión QA"), conn.transaction():
+        service.refresh(current, conn)
+    assert service.resolve_session(conn, auth["Authorization"]) == current
+
+    data = PasswordChange(actual=password, nueva=secrets.token_urlsafe(24))
+    with pytest.raises(RuntimeError, match="Fallo de emisión QA"), conn.transaction():
+        service.change_password(data, current, TransactionWriter(conn), address="127.0.0.42")
+    assert service.resolve_session(conn, auth["Authorization"]) == current
+    stored = conn.execute("SELECT clave FROM campusia.usuarios WHERE id=%s", (current["id"],)).fetchone()
+    assert service.verify(password, stored["clave"])
+
+
+def test_account_and_notice_changes_roll_back_if_audit_fails(client, roles, monkeypatch):
+    from backend.modules.auth.service import resolve_session
+    from backend.modules.avisos import service
+    from backend.modules.avisos.contracts import Notice, StatusChange
+    from backend.modules.usuarios import administration
+    from backend.modules.usuarios.contracts import AccountChange
+
+    conn = client.database
+    admin = resolve_session(conn, headers(roles["administrador"]["token"])["Authorization"])
+    employee_auth = headers(roles["empleado"]["token"])["Authorization"]
+    employee = resolve_session(conn, employee_auth)
+    notice = service.create(Notice(titulo="QA de auditoría", descripcion="Prueba transaccional",
+                                   categoria="comunicado"), employee, conn, sample=True)
+
+    def audit_failure(*_args):
+        raise RuntimeError("Fallo de auditoría QA")
+
+    monkeypatch.setattr(administration, "audit", audit_failure)
+    with pytest.raises(RuntimeError, match="Fallo de auditoría QA"), conn.transaction():
+        administration.change_account(employee["id"], AccountChange(rol="miembro", activo=False), admin, conn)
+    assert resolve_session(conn, employee_auth) == employee
+
+    monkeypatch.setattr(service, "audit", audit_failure)
+    with pytest.raises(RuntimeError, match="Fallo de auditoría QA"), conn.transaction():
+        service.status(notice["id"], StatusChange(estado="publicado"), employee, conn)
+    restored = service.manage_detail(notice["id"], employee, conn)
+    assert restored["estado"] == "borrador" and restored["publicado"] is None
+
+
 def test_navigation_history_isolated_and_without_coordinates(client, roles):
     member = headers(roles['miembro']['token'])
     staff = headers(roles['empleado']['token'])
