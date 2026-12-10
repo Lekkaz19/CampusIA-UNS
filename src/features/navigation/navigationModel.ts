@@ -221,7 +221,7 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     fix.accuracy<=NAV.arrivalAccuracyM && !!local && local.separation<=NAV.onRouteM && !gap;
   progress.arrival = canArrive && !progress.joiningFrom ? countEvidence(progress.arrival,fix.timestamp) : undefined;
   if (progress.arrival && progress.arrival.count>=NAV.arrivalSamples && fix.timestamp-progress.arrival.since>=NAV.arrivalMs) {
-    return { progress, status:'arrived' as const };
+    return { progress, status:'near' as const };
   }
-  return { progress,status:remaining<=20 && air<=20 ? 'near' as const : 'onRoute' as const };
+  return { progress,status:'onRoute' as const };
 }

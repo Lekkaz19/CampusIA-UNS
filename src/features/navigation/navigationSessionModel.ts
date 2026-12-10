@@ -1,6 +1,7 @@
 import type { NavigationEnd, NavigationHistory } from '../profile/activityService.ts';
 import type { GpsRoute } from './gpsModel.ts';
-import { buildTrack, type Progress, type Track } from './navigationModel.ts';
+import { buildTrack, meters, NAV, usableFix, type Progress, type Track } from './navigationModel.ts';
+import type { GpsFix } from './gpsModel.ts';
 
 export type NavigationTarget = { fid: number; name: string; ficha?: string };
 export type Route = Extract<GpsRoute, { estado: 'ok' | 'mismo_nodo' }>;
@@ -25,6 +26,23 @@ export function sessionId() {
 
 export function activeDuration(session: NavigationSession, now = Date.now()) {
   return Math.max(0, session.activeMs + (session.activeFrom === undefined ? 0 : now-session.activeFrom));
+}
+
+export function finishNavigation(session: NavigationSession, action: 'confirmArrival' | 'finish' | 'cancel', now = Date.now()) {
+  if (session.end || session.startedAt === undefined || (action === 'confirmArrival' && !session.route)) return;
+  const end = action === 'confirmArrival' ? 'llegada_aproximada' : action === 'finish' ? 'finalizada' : 'cancelada';
+  return { ...session, stage: action === 'confirmArrival' ? 'arrived' : 'ended', end,
+    activeMs: activeDuration(session, now), activeFrom: undefined, follow: false } satisfies NavigationSession;
+}
+
+export function arrivalNeedsWarning(session: NavigationSession, fix: GpsFix | undefined, now = Date.now()) {
+  return !session.route || !usableFix(fix, now) ||
+    meters(fix.position, session.route.llegada.coordinates) + fix.accuracy > NAV.arrivalM;
+}
+
+export function distanceSummary(session: NavigationSession) {
+  const distance = session.committedDistance + session.progress.travelled;
+  return distance < 3 ? 'No disponible' : distance < 5 ? 'Menos de 10 m' : Math.round(distance / 10) * 10 + ' m';
 }
 
 export function record(session: NavigationSession, now = Date.now()): NavigationHistory {

@@ -16,6 +16,7 @@ import { useCampusNotices } from '../notices/CampusNotices';
 import { locationName } from '../catalog/catalogEntry';
 import { useGps } from './GpsProvider';
 import { activeDuration, type Stage, useNavigationSession } from './NavigationProvider';
+import { arrivalNeedsWarning, distanceSummary } from './navigationSessionModel';
 import { meters, navigationMetrics, pointAt, project, splitTrack, usableFix, type Turn } from './navigationModel';
 import { useCampus } from '../auth/session';
 import { ProximityBanner } from '../notices/ProximityAlerts';
@@ -39,7 +40,7 @@ const maneuvers: Record<Turn['move'], { icon: IconName; label: string }> = {
 };
 
 export default function NavigationScreen() {
-  const { session, start, pause, resume, end, retry, setFollow } = useNavigationSession();
+  const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow } = useNavigationSession();
   const gps = useGps();
   const { account } = useCampus();
   const notices = useCampusNotices();
@@ -48,6 +49,7 @@ export default function NavigationScreen() {
   const destination = places.find(item=>item.fid===session?.target.fid);
   const [center,setCenter] = useState<Position>();
   const [closedArrival,setClosedArrival] = useState<string>();
+  const [dismissedSuggestion,setDismissedSuggestion] = useState<string>();
   const [options, setOptions] = useState(false);
   const setExplore = useCallback(() => setFollow(false),[setFollow]);
   const good = gps.status === 'tracking' && usableFix(gps.fix);
@@ -82,14 +84,15 @@ export default function NavigationScreen() {
   </SafeAreaView>;
 
   function close() {
-    end();
+    if (session?.end) dismiss();
+    else end('cancelada');
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }
 
   const route = session.route;
-  const metrics = track ? navigationMetrics(track,at) : undefined;
-  const progress = track?.total === 0 && session.end==='llegada_aproximada' ? 100 : metrics?.percent;
+  const metrics = track && !session.end ? navigationMetrics(track,at) : undefined;
+  const progress = metrics?.percent;
   const turn = session.progress.next ?? track?.turns.find(item => item.at >= at);
   const step = maneuvers[turn?.move ?? 'continue'];
   const turnDistance = turn ? Math.max(0,Math.round(turn.at-at)) : undefined;
@@ -99,11 +102,20 @@ export default function NavigationScreen() {
     session.stage === 'signal' && gps.status !== 'tracking' ? gps.message : messages[session.stage]);
   const activeMinutes = Math.floor(activeDuration(session)/60000);
   const activeSeconds = Math.floor(activeDuration(session)/1000)%60;
-  const walked = Math.round((session.committedDistance+session.progress.travelled)/10)*10;
+  const walked = distanceSummary(session);
   const destinationHref = placeHref(session.target.ficha ?? 'u-'+session.target.fid);
   const paused = session.stage==='paused';
   const showArrival = session.stage==='arrived' && closedArrival!==session.id;
   const upcomingNotice = routeNotices.filter(item => item.at >= at).sort((a, b) => a.at - b.at)[0];
+  const suggestArrival = session.stage === 'near' && dismissedSuggestion !== session.id;
+  function askToConfirmArrival() {
+    if (!session || session.end || !session.route) return;
+    if (arrivalNeedsWarning(session, device)) {
+      Alert.alert('¿Confirmas que llegaste?', 'El GPS no confirma la cercanía. Confirma solo si ya estás en el destino.', [
+        { text: 'Seguir navegando', style: 'cancel' }, { text: 'He llegado', onPress: confirmArrival },
+      ]);
+    } else confirmArrival();
+  }
 
   return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     <View style={local.instruction}>
@@ -139,6 +151,12 @@ export default function NavigationScreen() {
       {progress !== undefined && <View accessibilityRole="progressbar" accessibilityValue={{ min:0,max:100,now:progress }} style={local.progress}>
         <View style={[local.bar,{ width:progress+'%' }]} />
       </View>}
+      {suggestArrival && <View>
+        <Text style={ui.rowTitle}>¿Ya llegaste?</Text>
+        <Text style={ui.meta}>Estás cerca del punto de referencia exterior.</Text>
+        <Button label="He llegado" onPress={askToConfirmArrival} compact />
+        <Button label="Continuar navegación" onPress={() => setDismissedSuggestion(session.id)} secondary compact />
+      </View>}
       {(session.stage==='preparing' || session.stage==='resuming' || session.stage==='blocked' ||
         session.stage==='retry' || session.stage==='outside' || session.stage==='signal') && <>
         <Button label={gps.status==='blocked' ? 'Abrir Ajustes' : gps.status==='disabled' ? 'Activar ubicación' :
@@ -166,6 +184,7 @@ export default function NavigationScreen() {
         ]);
       }} />}
       {session.end && <Button label="Ver ficha" compact secondary onPress={() => router.push(destinationHref)} />}
+      {options && route && !session.end && <Button label="Confirmar llegada" secondary compact onPress={askToConfirmArrival} />}
       {!session.end && <ProximityBanner />}
       {options && !session.end && <LocationNotices fid={session.target.fid} notices={notices.locations[session.target.fid]} compact />}
       {!session.end && upcomingNotice && <Chip label={'Aviso en el recorrido · ' + locationName(upcomingNotice.place)} icon="notifications-outline"
@@ -173,7 +192,7 @@ export default function NavigationScreen() {
           referencia: String(upcomingNotice.place.fid) } })} />}
       <ActivityFeedback />
     </ScrollView>
-    <BottomSheet compact visible={showArrival} title="Llegada aproximada" closeLabel="Cerrar resumen de llegada"
+    <BottomSheet compact visible={showArrival} title="¡Has llegado!" closeLabel="Cerrar resumen de llegada"
       onClose={() => setClosedArrival(session.id)} footer={<View style={local.arrivalActions}>
         <View style={ui.fill}><Button label="Ver ficha" icon="information-circle-outline" secondary onPress={() => {
           setClosedArrival(session.id);
@@ -184,13 +203,13 @@ export default function NavigationScreen() {
       <View style={local.arrivalHero}>
         <View style={local.arrivalIcon}><Ionicons name="flag-outline" size={23} color={colors.green} /></View>
         <View style={ui.fill}>
-          <Text style={local.arrivalTitle}>Llegaste al punto exterior</Text>
+          <Text style={local.arrivalTitle}>Llegada confirmada por ti</Text>
           <Text style={ui.rowTitle}>{session.target.name}</Text>
         </View>
       </View>
       <View style={local.arrivalStats}>
         <Metric label="Tiempo activo" value={activeMinutes+' min '+activeSeconds+' s'} />
-        <Metric label="Distancia en la ruta, est." value={walked+' m'} />
+        <Metric label="Distancia recorrida est." value={walked} />
       </View>
     </BottomSheet>
   </SafeAreaView>;

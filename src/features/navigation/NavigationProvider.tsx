@@ -1,20 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
-import type { NavigationEnd } from '../profile/activityService';
 import { navigationApi } from './navigationService';
 import { useGps } from './GpsProvider';
 import { toMeasurement, type GpsFix } from './gpsModel';
 import { acquisition, activeNavigationFix, advance, collectInitialFix, currentNavigationReply, emptyProgress, meters, NAV, project,
   recalculationAvailable, stableInitialFix, usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
-import { activeDuration, activelyTracking, preparedTrack, record, sessionId, stopped,
+import { activeDuration, activelyTracking, finishNavigation, preparedTrack, record, sessionId, stopped,
   type NavigationSession, type NavigationTarget } from './navigationSessionModel';
 
 export { activeDuration, type NavigationSession, type NavigationTarget, type Stage } from './navigationSessionModel';
 
 type Context = {
   session?: NavigationSession; start: (target: NavigationTarget) => boolean; pause: () => void; resume: () => void;
-  end: (reason?: NavigationEnd) => void; retry: () => void; setFollow: (enabled: boolean) => void;
+  end: (reason?: 'finalizada' | 'cancelada') => void; confirmArrival: () => void; dismiss: () => void;
+  retry: () => void; setFollow: (enabled: boolean) => void;
 };
 const NavigationContext = createContext<Context | null>(null);
 export function NavigationProvider({ children }: PropsWithChildren) {
@@ -65,23 +65,22 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     return () => clearTimeout(timer);
   }, [preparingId, preparingSince, cancelRequest, update]);
 
-  const terminate = useCallback((reason: NavigationEnd, keep: boolean) => {
+  const terminate = useCallback((action: 'confirmArrival' | 'finish' | 'cancel', keep: boolean) => {
     const currentSession = current.current;
-    if (!currentSession || currentSession.owner !== scope.current) return;
+    if (!currentSession || currentSession.owner !== scope.current || currentSession.end) return;
     cancelRequest();
-    if (currentSession.end || !currentSession.startedAt) {
+    const ended = finishNavigation(currentSession, action);
+    if (!ended) {
       update();
       return;
     }
-    const ended: NavigationSession = { ...currentSession, stage: reason === 'llegada_aproximada' ? 'arrived' : 'ended',
-      end: reason, activeMs: activeDuration(currentSession), activeFrom: undefined, follow: false };
-    actions.current.save(record(ended));
     update(keep ? ended : undefined);
+    actions.current.save(record(ended));
   }, [cancelRequest, update]);
 
   const start = useCallback((target: NavigationTarget) => {
     if (owner === 'closed') return false;
-    if (current.current && !current.current.end) terminate('cancelada', false);
+    if (current.current && !current.current.end) terminate('cancel', false);
     cancelRequest();
     const now = Date.now();
     const next: NavigationSession = { id:sessionId(), owner:scope.current, target, progress:emptyProgress(),
@@ -228,11 +227,6 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       update({ ...value, progress:next.progress });
       return;
     }
-    if (next.status === 'arrived') {
-      current.current = { ...value, progress:next.progress };
-      terminate('llegada_aproximada',true);
-      return;
-    }
     const stage = next.status === 'checking' || next.status === 'deviated' ? 'checking' :
       next.status === 'unstable' || next.status === 'ambiguous' ? 'signal' : next.status === 'near' ? 'near' : 'active';
     const updateValue: NavigationSession = { ...value, stage, activeFrom:value.activeFrom ?? Date.now(), message: next.status === 'ambiguous' ?
@@ -241,7 +235,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (next.status === 'deviated' && recalculationAvailable(!!flight.current,value.lastRequest)) {
       void calculate(updateValue,fix,'reroute');
     } else update(updateValue);
-  }, [fix, gps.status, session?.stage, calculate, terminate, update]);
+  }, [fix, gps.status, session?.stage, calculate, update]);
 
   const retry = useCallback(() => {
     const value = current.current;
@@ -263,7 +257,10 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   }, [update]);
 
   return <NavigationContext.Provider value={{ session:session?.owner === owner ? session : undefined, start,
-    pause:() => pauseSession(), resume, end:reason => terminate(reason ?? 'finalizada',true), retry, setFollow }}>
+    pause:() => pauseSession(), resume, end:reason => terminate(reason === 'cancelada' ? 'cancel' : 'finish',true),
+    confirmArrival:() => terminate('confirmArrival',true),
+    dismiss:() => { if (current.current?.owner === scope.current && current.current.end) update(); },
+    retry, setFollow }}>
     {children}
   </NavigationContext.Provider>;
 }
