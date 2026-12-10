@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker, Polyline } from 'react-native-maps';
 import type { LatLng, Region } from 'react-native-maps';
-import type { GpsFix } from '../navigation/gpsModel';
+import { quality, separation, type GpsFix } from '../navigation/gpsModel';
 import type { LineString, Location, Position } from '../../shared/services/campus';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { locationName } from '../catalog/catalogEntry';
@@ -11,6 +11,7 @@ import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 import { colors } from '../../shared/components/CampusUI';
 import { Chip } from '../../shared/components/CampusUI';
 import { IconAction } from '../../shared/components/OverlayControls';
+import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
 import { clusterImage, destinationImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
 const ROUTE_BLUE = '#1769D2';
@@ -39,7 +40,7 @@ const NO_NOTICES: NoticeMap['ubicaciones'] = {};
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showSatellite = false, device, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius, navigationMode = false, cameraAction,
+  showSatellite = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius, navigationMode = false, routeMode = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -68,9 +69,12 @@ export const GeographicMap = memo(function GeographicMap({
   reveal?: { position: Position };
   preferredSatellite?: boolean;
   navigationMode?: boolean;
-  cameraAction?: { kind: 'route' | 'campus' | 'layers' };
+  routeMode?: boolean;
+  ahead?: Position;
+  cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
   const map = useRef<MapView>(null);
+  const device = reading && quality(reading) !== 'stale' && reading.position.every(Number.isFinite) ? reading : undefined;
   const [satellite, setSatellite] = useState(preferredSatellite);
   useEffect(() => { setSatellite(preferredSatellite); }, [preferredSatellite]);
   const [nativeReady, setNativeReady] = useState(false);
@@ -91,17 +95,23 @@ export const GeographicMap = memo(function GeographicMap({
     return [...points, { latitude: centerLatitude - lat, longitude: centerLongitude - lon },
       { latitude: centerLatitude + lat, longitude: centerLongitude + lon }];
   }, [radius, centerLongitude, centerLatitude, points]);
-  const region = useMemo(() => coordinates ? bounds(coordinates, 0.0007) : resultBounds ? bounds(resultBounds, 0.0007) :
-    points.length ? bounds(points) : arrival ? bounds([mapCoordinates(arrival)], 0.0007) : undefined,
-  [points, coordinates, arrival, resultBounds]);
+  const routeContext = routeMode || navigationMode;
+  const endPoint = arrival ?? destination?.geometria?.coordinates;
+  const contextualPoints = useMemo(() => [
+    ...(route?.coordinates ?? []), ...(gpsStart ? [gpsStart] : []),
+    ...(endPoint ? [endPoint] : []),
+  ], [route, gpsStart, endPoint]);
+  const frame = useMemo(() => routeContext ? routeViewport(contextualPoints, size) : undefined,
+    [routeContext, contextualPoints, size]);
+  const region = frame ?? (resultBounds ? bounds(resultBounds, 0.0007) : points.length ? bounds(points) : undefined);
   const [laidOut, setLaidOut] = useState(false);
   const initialized = useRef(false);
   useEffect(() => {
-    if (nativeReady && laidOut && !coordinates && !resultBounds && !reveal && !initialized.current && points.length > 1) {
+    if (nativeReady && laidOut && !routeContext && !coordinates && !resultBounds && !reveal && !initialized.current && points.length > 1) {
       initialized.current = true;
       map.current?.fitToCoordinates(points, { edgePadding: { top: 72, right: 34, bottom: 34, left: 34 }, animated: false });
     }
-  }, [nativeReady, laidOut, coordinates, reveal, points, resultBounds]);
+  }, [nativeReady, laidOut, routeContext, coordinates, reveal, points, resultBounds]);
   useEffect(() => {
     if (nativeReady && laidOut && resultBounds && !reveal) map.current?.fitToCoordinates(resultBounds,
       { edgePadding: { top: 60, right: 22, bottom: 22, left: 22 }, animated: false });
@@ -116,18 +126,45 @@ export const GeographicMap = memo(function GeographicMap({
     if (!nativeReady || !reveal) return;
     map.current?.animateToRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
   }, [nativeReady, reveal]);
+  const lastCommand = useRef<typeof cameraAction>(undefined);
+  const lastFramed = useRef<{ route: typeof route; destination?: number; arrival?: Position }>(undefined);
+  const lastFollow = useRef<Position>(undefined);
+  const explored = useRef(false);
+  function userGesture() {
+    explored.current = true;
+    onCameraInteraction?.();
+  }
   useEffect(() => {
-    if (nativeReady && trackingCenter) map.current?.animateCamera({ center: mapCoordinates(trackingCenter) }, { duration: 420 });
-  }, [nativeReady, trackingCenter]);
-  useEffect(() => {
-    if (!nativeReady || !cameraAction) return;
-    if (cameraAction.kind === 'layers') setSatellite(value => !value);
-    else if (cameraAction.kind === 'campus' && points.length > 1) {
+    if (!nativeReady || !laidOut) return;
+    const command = cameraAction !== lastCommand.current ? cameraAction : undefined;
+    lastCommand.current = cameraAction;
+    if (command?.kind === 'layers') setSatellite(value => !value);
+    if (command?.kind === 'campus' && points.length > 1) {
+      explored.current = true;
       map.current?.fitToCoordinates(points, { edgePadding: { top: 62, right: 34, bottom: 34, left: 34 }, animated: true });
-    } else if (region) map.current?.animateToRegion(region, 250);
-  // El comando se ejecuta una vez. Los cambios de región no lo repiten.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cameraAction, nativeReady]);
+      return;
+    }
+    const previous = lastFramed.current;
+    const newFrame = !!frame && (!previous || previous.route !== route ||
+      previous.destination !== destination?.fid || previous.arrival !== arrival);
+    if (newFrame || command?.kind === 'route' || command?.kind === 'follow') {
+      lastFramed.current = { route, destination: destination?.fid, arrival };
+      if (command?.kind === 'route') explored.current = navigationMode;
+      if (command?.kind === 'follow' || newFrame && trackingCenter) explored.current = false;
+      if ((!explored.current || command?.kind === 'route') && frame) {
+        const follow = navigationMode && command?.kind !== 'route' ? trackingCenter : undefined;
+        const next = follow ? walkingViewport(contextualPoints, follow, ahead, size) ?? frame : frame;
+        map.current?.animateToRegion(next, previous ? 300 : 230);
+        lastFollow.current = follow;
+        return;
+      }
+    }
+    if (!explored.current && trackingCenter && lastFollow.current !== trackingCenter && navigationMode) {
+      lastFollow.current = trackingCenter;
+      map.current?.animateCamera({ center: mapCoordinates(trackingCenter) }, { duration: 400 });
+    }
+  }, [nativeReady, laidOut, cameraAction, points, frame, route, destination?.fid, arrival,
+    navigationMode, trackingCenter, contextualPoints, ahead, size]);
   if (!region) return null;
 
   function chooseGroup(group: Location[]) {
@@ -156,7 +193,10 @@ export const GeographicMap = memo(function GeographicMap({
   }
 
   const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid);
-  const start = coordinates?.[0] ?? (origin?.geometria && mapCoordinates(origin.geometria.coordinates));
+  const originPoint = route?.coordinates[0] ?? origin?.geometria?.coordinates;
+  const showOrigin = origin && originPoint && (!device || separation(device.position, originPoint) > 5);
+  const start = showOrigin ? mapCoordinates(originPoint) : undefined;
+  const accuracy = device ? visibleGpsAccuracy(device.accuracy) : undefined;
   const end = coordinates?.at(-1) ?? (arrival && mapCoordinates(arrival)) ?? (destination?.geometria && mapCoordinates(destination.geometria.coordinates));
   return <View style={styles.container}
     onLayout={event => {
@@ -167,10 +207,11 @@ export const GeographicMap = memo(function GeographicMap({
     <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={region}
       mapType={satellite ? 'satellite' : 'standard'} accessibilityLabel={route ? 'Mapa del recorrido' : destination ? 'Mapa del destino' : 'Mapa del Campus I'}
       toolbarEnabled={false} rotateEnabled={false} pitchEnabled={false} moveOnMarkerPress={false}
-      onPanDrag={onCameraInteraction}
+      onPanDrag={userGesture}
+      onTouchMove={routeContext ? event => { if (event.nativeEvent.touches.length > 1) userGesture(); } : undefined}
       onMapReady={() => setNativeReady(true)} onRegionChangeComplete={(frame, details) => {
         if (!coordinates) setCamera(frame);
-        if (details?.isGesture) onCameraInteraction?.();
+        if (details?.isGesture) userGesture();
       }}>
       {clusters.map(cluster => {
         if (cluster.locations.length === 1) return renderPlace(cluster.locations[0]);
@@ -198,31 +239,31 @@ export const GeographicMap = memo(function GeographicMap({
         anchor={{ x: 0.5, y: 0.5 }} title={destination ? locationName(destination) : 'Llegada aproximada'} />}
       {gpsStart && networkPoint && <Polyline coordinates={[mapCoordinates(gpsStart), mapCoordinates(networkPoint)]}
         strokeColor="#9A5C0A" strokeWidth={3} lineDashPattern={[7, 6]} zIndex={3} />}
-      {networkPoint && <Circle center={mapCoordinates(networkPoint)} radius={3.5} fillColor="#FFFFFF" strokeColor="#9A5C0A" strokeWidth={2} zIndex={4} />}
-      {gpsStart && !navigationMode && <Circle center={mapCoordinates(gpsStart)} radius={2.8} fillColor="#E4ECF5" strokeColor="#1769D2" strokeWidth={2} zIndex={4} />}
-      {!device && lastKnown && !navigationMode && <Circle center={mapCoordinates(lastKnown)} radius={3.5} fillColor="#A5B0BD" strokeColor="#FFFFFF" strokeWidth={2} />}
+      {gpsStart && networkPoint && <Marker coordinate={mapCoordinates(networkPoint)}
+        anchor={{ x: .5, y: .5 }} title="Conexión aproximada a la red" tracksViewChanges={false} zIndex={4}>
+        <View style={styles.networkDot} />
+      </Marker>}
       {searchRadius && <Circle center={mapCoordinates(searchRadius.center)} radius={searchRadius.meters}
         fillColor="#21856A15" strokeColor="#21856A" strokeWidth={1} />}
-      {device && <>
-        {device.accuracy !== null && device.accuracy > 0 && <Circle center={mapCoordinates(device.position)}
-          radius={device.accuracy} fillColor={navigationMode ? '#1769D217' : '#1769D226'}
-          strokeColor={navigationMode ? '#1769D249' : '#1769D26B'} strokeWidth={1} zIndex={2} />}
-        {!navigationMode && <Circle center={mapCoordinates(device.position)} radius={3.5} fillColor="#1769D2" strokeColor="#FFFFFF" strokeWidth={2} zIndex={5} />}
-      </>}
-      {navigationMode && (device || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)}
+      {device && accuracy !== undefined && <Circle center={mapCoordinates(device.position)}
+        radius={accuracy} fillColor="#1769D211" strokeColor="#1769D23B" strokeWidth={1} zIndex={2} />}
+      {(device || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)}
         anchor={{ x: .5, y: .5 }} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
         title={device ? 'Mi ubicación GPS' : 'Última posición aceptada'} tracksViewChanges={false} zIndex={6}>
         <View style={[styles.liveDot, !device && styles.staleDot]} />
       </Marker>}
-      {preview && <Marker key="peaton" coordinate={mapCoordinates(preview)} zIndex={7} image={pedestrianImage}
+      {preview && <Marker key="peaton" coordinate={mapCoordinates(preview)} zIndex={5} image={pedestrianImage}
         anchor={{ x: 0.5, y: 0.5 }} title="Persona caminando · Vista previa" />}
     </MapView>
+    {device && accuracy === undefined && <View pointerEvents="none" style={styles.uncertainty}>
+      <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
+    </View>}
     <View style={styles.controls}>
       {showSatellite && <IconAction label={satellite ? 'Mapa normal' : 'Mapa satelital'} icon="layers-outline"
         selected={satellite} onPress={() => setSatellite(value => !value)} />}
-      {route && !navigationMode && <IconAction label="Centrar recorrido" icon="scan-outline"
+      {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"
         onPress={() => { onCameraInteraction?.(); map.current?.animateToRegion(region, 250); }} />}
-      {(!navigationMode && (!route || showCampusControl)) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
+      {(!routeContext && (!route || showCampusControl)) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
           onCameraInteraction?.();
           const frame = resultBounds ?? points;
           if (nativeReady && laidOut && frame.length > 1) map.current?.fitToCoordinates(frame,
@@ -235,7 +276,11 @@ export const GeographicMap = memo(function GeographicMap({
 });
 
 const styles = StyleSheet.create({
-  liveDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
+  liveDot: { width: GPS_DOT_SIZE, height: GPS_DOT_SIZE, borderRadius: GPS_DOT_SIZE / 2, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
+  networkDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: '#9A5C0A', backgroundColor: '#FFFFFF' },
+  uncertainty: { position: 'absolute', left: 10, bottom: 10, maxWidth: '70%', borderRadius: 10,
+    backgroundColor: colors.white, paddingVertical: 5, paddingHorizontal: 9 },
+  uncertaintyText: { color: colors.navy, fontSize: 12, fontWeight: '600' },
   staleDot: { backgroundColor: '#657386' },
   container: { flex: 1, overflow: 'hidden', backgroundColor: '#DCEBDA' },
   controls: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 7 },
