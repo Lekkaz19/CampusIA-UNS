@@ -114,7 +114,7 @@ export function splitTrack(track: Track, at: number) {
 
 export type Progress = { at: number; travelled: number; sample?: GpsFix; anchor?: GpsFix; projection?: Projection;
   smoothed?: Position; deviation?: { since: number; count: number }; arrival?: { since: number; count: number }; reverse: number;
-  next?: Turn; joiningFrom?: Position; motion?: { direction: number; count: number } };
+  next?: Turn; joiningFrom?: Position; uncreditedSteps?: number; motion?: { direction: number; count: number } };
 export const emptyProgress = (): Progress => ({ at:0, travelled:0, reverse:0 });
 export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is GpsFix & { accuracy: number } {
   return !!fix && fix.accuracy !== null && fix.accuracy > 0 && fix.accuracy <= NAV.maxAccuracyM &&
@@ -123,7 +123,7 @@ export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is Gps
 }
 
 export function canStartNavigation(gpsStatus: string, fix: GpsFix | undefined, connectedDestination: boolean, now = Date.now()) {
-  return connectedDestination && (gpsStatus === 'ready' || gpsStatus === 'validating') && usableFix(fix, now);
+  return connectedDestination && (gpsStatus === 'ready' || gpsStatus === 'validating' || gpsStatus === 'ambiguous') && usableFix(fix, now);
 }
 
 export function activeNavigationFix(status: string, fix: GpsFix | undefined, since: number, now = Date.now()):
@@ -156,11 +156,8 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   const gap = elapsed > NAV.maxAgeMs / 1000;
   const step = previous.sample ? meters(previous.sample.position,fix.position) : 0;
   if (previous.sample && !gap && step > 4*Math.max(1,elapsed)+Math.max(9, fix.accuracy+(previous.sample.accuracy ?? 0))) {
-    return { progress: { ...previous, deviation:undefined, arrival:undefined }, status:'unstable' as const };
+    return { progress: { ...previous, deviation:undefined, arrival:undefined, motion:undefined, uncreditedSteps:0 }, status:'unstable' as const };
   }
-  const matched = project(track,fix.position,previous.at,Math.max(24,Math.min(60,step*2+10)));
-  const nearest = matched.nearest;
-  const local = matched.nearby;
   const direction = previous.sample && !gap && step >= Math.max(1.5, Math.min(4, fix.accuracy * .3))
     ? bearing(previous.sample.position, fix.position) : undefined;
   const motion = direction === undefined ? undefined : { direction,
@@ -168,7 +165,13 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   const anchor = gap ? undefined : previous.anchor;
   const moving = !!anchor && !!motion && motion.count >= 2 &&
     meters(anchor.position, fix.position) >= Math.max(3.5, (fix.accuracy + (anchor.accuracy ?? fix.accuracy)) * .75);
-  const progress: Progress = { ...previous, sample:fix, motion, projection:local,
+  // Retain a bounded budget across bends while each step stays physically plausible.
+  const uncreditedSteps = direction === undefined ? 0 : Math.min(28, (previous.uncreditedSteps ?? 0) + step);
+  const reach = Math.max(24, Math.min(48, uncreditedSteps * 1.45 + 4));
+  const matched = project(track, fix.position, previous.at, moving ? reach : 24);
+  const nearest = matched.nearest;
+  const local = matched.nearby;
+  const progress: Progress = { ...previous, sample:fix, motion, projection:local, uncreditedSteps,
     smoothed: moving || !previous.smoothed ? fix.position : previous.smoothed };
   if (!anchor || (motion?.count === 1 && previous.sample && !gap)) progress.anchor = previous.sample && !gap ? previous.sample : fix;
   if (gap) {
@@ -185,6 +188,7 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     if (local && local.separation <= NAV.onRouteM && local.at <= 12) {
       progress.joiningFrom = undefined;
       progress.anchor = fix;
+      progress.uncreditedSteps = 0;
     } else if (!away || meters(previous.joiningFrom, fix.position) < Math.max(10, fix.accuracy)) {
       progress.deviation = undefined;
       progress.arrival = undefined;
@@ -203,14 +207,14 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   }
 
   if (local && local.separation <= NAV.onRouteM && !gap) {
-    const movement = progress.anchor ? meters(progress.anchor.position,fix.position) : 0;
     const delta = local.at-previous.at;
     const threshold = Math.max(NAV.minimumMovementM,fix.accuracy*.46);
     const aligned = !!motion && Math.abs(signedTurn(motion.direction, local.direction + (delta<0 ? 180 : 0))) <= 80;
-    if (!previous.joiningFrom && moving && aligned && Math.abs(delta)>=threshold && Math.abs(delta)<=movement*1.7+4) {
+    if (!previous.joiningFrom && moving && aligned && Math.abs(delta)>=threshold && Math.abs(delta)<=uncreditedSteps*1.45+4) {
       progress.at=local.at;
       progress.travelled+=Math.abs(delta);
       progress.anchor=fix;
+      progress.uncreditedSteps=0;
     }
   }
   const retained = previous.next && previous.next.at >= progress.at-3 && progress.at >= previous.at-5;
