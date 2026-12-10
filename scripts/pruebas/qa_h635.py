@@ -17,6 +17,7 @@ from psycopg import connect, sql
 import uvicorn
 
 from backend.modules.auth.credentials import password_hash
+from scripts.migracion.preparar_catalogo_h import TABLES
 
 HOST = '127.0.0.1'
 DATABASE = 'uns_campusia_dev'
@@ -127,7 +128,10 @@ def main():
             run(*psql, '-q', '-f', catalog / 'catalogo.sql', env={**env, 'PGPASSWORD': admin})
             with connect(**options, dbname=DATABASE) as db:
                 db.execute('GRANT USAGE ON SCHEMA public TO uns_campusia_api')
-                db.execute('GRANT SELECT ON ALL TABLES IN SCHEMA public TO uns_campusia_api')
+                readable = sorted(TABLES - {'accesos_uns'})
+                db.execute(sql.SQL('GRANT SELECT ON {} TO {}').format(
+                    sql.SQL(', ').join(sql.Identifier('public', table) for table in readable),
+                    sql.Identifier(READER)))
             for migration in sorted(Path('backend/migrations').glob('*.sql')):
                 run(*psql, '-q', '-f', migration, env={**env, 'PGPASSWORD': admin})
 

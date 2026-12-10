@@ -90,6 +90,9 @@ def main():
     if evidence['sha'] != candidate['sha']:
         parser.error('La evidencia QA corresponde a otro commit.')
     candidate['qa'] = evidence
+    contract = json.loads(git(args.clon, 'show', 'HEAD:documentacion/h62/contrato_http_base.json'))
+    candidate['contrato_verificado_en_qa'] = {'operaciones': len(contract['rutas']),
+                                               'openapi_sha256': contract['openapi_sha256']}
     for name, document in (('h61', 'h61/metricas_base.json'), ('h62', 'h62/metricas_posteriores.json')):
         historical = json.loads((ROOT / 'documentacion' / document).read_text(encoding='utf-8'))
         metrics[name]['evidencia_historica'] = {'pytest_colectadas': historical['pruebas_pytest_colectadas'],
