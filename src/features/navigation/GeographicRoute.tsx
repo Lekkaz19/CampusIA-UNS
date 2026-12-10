@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { campusApi } from '../../shared/services/campus';
 import type { Location, Position, WalkingRoute } from '../../shared/services/campus';
@@ -37,6 +38,7 @@ function coordinateRequest(key: string, signal: AbortSignal) {
 }
 
 export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, selectMapOrigin = false }: { fid: number; initialOrigin?: number; ficha?: string; forceGps?: boolean; selectMapOrigin?: boolean }) {
+  const showDialog = useCampusDialog();
   const { manualOrigin, chooseOrigin, useAutomaticOrigin } = useCampus();
   const gps = useGps();
   const starting = useRef(false);
@@ -85,7 +87,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
     const different = origin && gps.fix && origin.geometria &&
       distanceBetween(origin.geometria.coordinates, gps.fix.position) > Math.max(12, gps.fix.accuracy ?? 0);
     if (different || (navigation.session && !navigation.session.end)) {
-      Alert.alert('¿Iniciar desde tu ubicación?', [
+      showDialog('¿Iniciar desde tu ubicación?', [
         origin ? 'Origen seleccionado: ' + locationName(origin) : undefined,
         'Nuevo origen: Mi ubicación actual', 'Destino: ' + target.name,
       ].filter(Boolean).join('\n'), [

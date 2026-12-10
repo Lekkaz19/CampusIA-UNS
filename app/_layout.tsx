@@ -6,10 +6,12 @@ import { NavigationProvider } from '../src/features/navigation/NavigationProvide
 import { ProximityAlerts } from '../src/features/notices/ProximityAlerts';
 import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/features/auth/session';
 import { colors } from '../src/shared/components/CampusUI';
+import { CampusDialogs } from '../src/shared/components/CampusDialog';
 
 export default function RootLayout() {
   return (
     <CampusSession>
+      <CampusDialogs>
       <GpsProvider>
         <NavigationProvider>
         <CampusNotices>
@@ -20,6 +22,7 @@ export default function RootLayout() {
         </CampusNotices>
         </NavigationProvider>
       </GpsProvider>
+      </CampusDialogs>
     </CampusSession>
   );
 }

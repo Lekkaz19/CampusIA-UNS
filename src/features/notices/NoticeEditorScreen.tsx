@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { noticeApi } from './noticeService';
 import type { Notice, NoticeCategory, NoticeDraft } from './types';
 import { adminApi } from '../admin/admin';
@@ -51,6 +52,7 @@ export default function NoticeEditor() {
 }
 
 function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
+  const showDialog = useCampusDialog();
   const router = useRouter();
   const navigation = useNavigation();
   const locations = useCampusResource('locations', locationsRequest);
@@ -80,7 +82,7 @@ function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
   const [discarded, setDiscarded] = useState(false);
   const allowExit = usePreventRemove(!discarded && (busy || signature !== baseline.current), ({ repeat }) => {
     if (busy) return;
-    Alert.alert('Cambios sin guardar', '¿Quieres salir del editor y descartar los cambios?', [
+    showDialog('Cambios sin guardar', '¿Quieres salir del editor y descartar los cambios?', [
       { text: 'Seguir editando', style: 'cancel' },
       { text: 'Descartar', style: 'destructive', onPress: () => { setDiscarded(true); repeat(); } },
     ]);
@@ -142,9 +144,10 @@ function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
     if (!publish && !published) { void save(data, false); return; }
     const action = published ? 'Guardar cambios' : scheduled ? 'Programar aviso' : 'Publicar aviso';
     const cancel = () => { if (submitting.current === 'confirmando') submitting.current = undefined; };
-    Alert.alert(action, data.titulo, [
-      { text: 'Cancelar', style: 'cancel', onPress: cancel }, { text: 'Confirmar', onPress: () => { void save(data, publish); } },
-    ], { cancelable: true, onDismiss: cancel });
+    showDialog(action, data.titulo + (published ? '\n\nSe actualizará el aviso existente.'
+      : '\n\nEl aviso estará disponible según su fecha de publicación.'), [
+      { text: 'Cancelar', style: 'cancel', onPress: cancel }, { text: published ? 'Guardar cambios' : scheduled ? 'Programar' : 'Publicar', onPress: () => { void save(data, publish); } },
+    ], { onDismiss: cancel, icon: 'send-outline' });
   }
 
   return <Page header>

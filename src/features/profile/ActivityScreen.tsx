@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Text, TextInput } from 'react-native';
+import { ActivityIndicator, Text, TextInput } from 'react-native';
 import type { ActivityRoute, NavigationHistory } from '../../shared/services/account';
 import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -57,6 +58,7 @@ async function loadCatalog(key: string, signal: AbortSignal) {
 }
 
 export default function ActivityScreen() {
+  const showDialog = useCampusDialog();
   const { section } = useLocalSearchParams<{ section: string }>();
   const { activity, catalogEntries: remembered, favorites, recentEntries, routeEntries, navigationEntries, toggleFavorite } = useCampus();
   const [query, setQuery] = useState('');
@@ -79,7 +81,7 @@ export default function ActivityScreen() {
     <ActivityFeedback />
     <RequestFeedback resource={catalog} label="Consultando nombres del catálogo…" />
     {!activity.loaded && !activity.problem && <ActivityIndicator color={colors.red} />}
-    {!isFavorites && !isRoutes && !!recentEntries.length && <TextAction label="Limpiar recientes" onPress={() => Alert.alert(
+    {!isFavorites && !isRoutes && !!recentEntries.length && <TextAction label="Limpiar recientes" onPress={() => showDialog(
       'Limpiar recientes', 'Se quitarán las fichas consultadas de esta lista.', [
         { text: 'Cancelar', style: 'cancel' }, { text: 'Limpiar', onPress: () => activity.deleteRecent() },
       ])} />}
@@ -131,7 +133,7 @@ export default function ActivityScreen() {
             id: 'u-' + selectedRoute.destino, ...(selectedRoute.origen === null ? { automatico: '1' } : { origen: String(selectedRoute.origen) }),
           } });
         }} />
-        <TextAction label="Quitar del historial" onPress={() => Alert.alert('Quitar ruta', 'Se quitará del historial.', [
+        <TextAction label="Quitar del historial" onPress={() => showDialog('Quitar ruta', 'Se quitará del historial.', [
           { text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', onPress: () => {
             activity.deleteRoute(selectedRoute); setSelectedRoute(undefined);
           } },

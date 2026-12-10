@@ -1,7 +1,8 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { accountApi } from '../../shared/services/account';
 import type { Account, AccountRole } from '../../shared/services/account';
 import { adminApi } from './admin';
@@ -63,6 +64,7 @@ function UsersPageKey(key: string, signal: AbortSignal) {
   return adminApi.users(new URLSearchParams(query), token, signal);
 }
 export function UsersModule({ token, self }: { token: string; self: string }) {
+  const showDialog = useCampusDialog();
   const [query, setQuery] = useState('');
   const defaults = { role: 'todos' as typeof roles[number], state: 'todos' as 'todos'|'activo'|'inactivo', tests: false };
   const [filters, setFilters] = useState(defaults);
@@ -78,9 +80,10 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   const data = useCampusResource(JSON.stringify([token, request.toString()]), UsersPageKey, query ? 240 : 0);
   function confirm(active: boolean, newRole: AccountRole) {
     if (!selected || busy || selected.id === self) return;
-    Alert.alert('Confirmar cambio de cuenta', selected.nombre + ' · ' + accountRoleLabels[newRole] + ' · ' + (active ? 'activa' : 'inactiva') +
+    showDialog(active !== selected.activo ? (active ? 'Activar cuenta' : 'Desactivar cuenta') : 'Cambiar rol', selected.nombre + ' · ' + accountRoleLabels[newRole] + ' · ' + (active ? 'activa' : 'inactiva') +
       '. Sus sesiones vigentes se cerrarán.', [{ text: 'Cancelar', style: 'cancel' }, {
-        text: 'Confirmar', onPress: () => {
+        text: active !== selected.activo ? (active ? 'Activar' : 'Desactivar') : 'Cambiar rol',
+        style: !active && active !== selected.activo ? 'destructive' : 'default', onPress: () => {
           setBusy(true); setError('');
           void accountApi.updateUser(token, selected.id, newRole, active).then(() => {
             setSelected(undefined); data.retry();

@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -25,6 +26,7 @@ const managed = (key: string, signal: AbortSignal) => {
 type NoticeAction = 'publicado' | 'retirado';
 
 export default function ManageNotices() {
+  const showDialog = useCampusDialog();
   const router = useRouter();
   const { token, role } = useCampus();
   const allowed = canManageNotices(role) ? token : undefined;
@@ -66,7 +68,8 @@ export default function ManageNotices() {
     operation.current = 'confirmando';
     const action = next === 'publicado' ? 'Publicar' : 'Retirar';
     const cancel = () => { if (operation.current === 'confirmando') operation.current = undefined; };
-    Alert.alert(action + ' aviso', notice.titulo, [
+    showDialog(action + ' aviso', notice.titulo + (next === 'retirado'
+      ? '\n\nDejará de estar visible para la comunidad.' : '\n\nEstará disponible según su fecha de publicación.'), [
       { text: 'Cancelar', style: 'cancel', onPress: cancel },
       { text: action, style: next === 'retirado' ? 'destructive' : 'default', onPress: async () => {
         if (operation.current !== 'confirmando') return;
@@ -81,7 +84,7 @@ export default function ManageNotices() {
           setError(failure instanceof Error ? failure.message : 'No se pudo cambiar el estado.');
         } finally { operation.current = undefined; setPending(undefined); }
       } },
-    ], { cancelable: true, onDismiss: cancel });
+    ], { onDismiss: cancel, icon: next === 'retirado' ? 'archive-outline' : 'send-outline' });
   }
 
   return <Page header>

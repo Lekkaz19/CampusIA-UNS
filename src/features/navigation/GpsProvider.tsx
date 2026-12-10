@@ -1,7 +1,8 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { runGpsObserver, type State, type Status } from './gpsObserver';
 
 const messages: Record<Status, string> = {
@@ -20,6 +21,7 @@ type Context = State & { samples?: number; sampleInterval?: number; message: str
 const GpsContext = createContext<Context | null>(null);
 
 export function GpsProvider({ children }: PropsWithChildren) {
+  const showDialog = useCampusDialog();
   const [state, setState] = useState<State>({ status: 'unknown' });
   const [diagnostic, setDiagnostic] = useState<{ samples?: number; sampleInterval?: number }>({});
   const [watchers, setWatchers] = useState(0);
@@ -71,12 +73,12 @@ export function GpsProvider({ children }: PropsWithChildren) {
       return;
     }
     if (stateRef.current.status === 'unknown' || stateRef.current.status === 'denied') {
-      Alert.alert('Usar ubicación durante el uso', 'CampusIA usa tu ubicación para orientarte y calcular rutas dentro del campus.', [
+      showDialog('Usar ubicación durante el uso', 'CampusIA usa tu ubicación para orientarte y calcular rutas dentro del campus.', [
         { text: 'Elegir más tarde', style: 'cancel' },
         { text: 'Continuar', onPress: () => { void run(true, navigating); } },
       ]);
     } else refresh();
-  }, [refresh, navigating, run]);
+  }, [refresh, navigating, run, showDialog]);
 
   const access = state.status === 'ready' && state.validation?.acceso?.nombre;
   const message = access ? 'Cerca de ' + access + ' · Cobertura referencial' : messages[state.status];

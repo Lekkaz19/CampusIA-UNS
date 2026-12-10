@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from './CampusUI';
 import { KeyboardViewport } from './KeyboardViewport';
+import { useSheetDialog } from './CampusDialog';
 import type { IconName } from './CampusUI';
 
 export function IconAction({ label, icon, onPress, disabled, selected, busy }: {
@@ -31,7 +32,9 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
   compact?: boolean; dismissDisabled?: boolean; closeLabel?: string;
 }>) {
   const insets = useSafeAreaInsets();
+  const dialog = useSheetDialog(visible);
   function dismiss() {
+    if (dialog) { dialog.dismiss(); return; }
     if (!dismissDisabled) onClose();
   }
   return <Modal transparent={!fullScreen} visible={visible} animationType="slide" onRequestClose={dismiss}>
@@ -39,7 +42,8 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
       fullScreen ? { backgroundColor: colors.background } : { paddingTop: insets.top + 8 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" style={StyleSheet.absoluteFill}
         disabled={dismissDisabled} onPress={dismiss} />
-      <View accessibilityViewIsModal style={[styles.sheet, compact && styles.compactSheet,
+      <View accessibilityViewIsModal accessibilityElementsHidden={!!dialog}
+        importantForAccessibility={dialog ? 'no-hide-descendants' : 'auto'} style={[styles.sheet, compact && styles.compactSheet,
         fullScreen && { flex: 1, maxHeight: '100%', borderRadius: 0 },
         { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.handle} />
@@ -60,7 +64,7 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
         </ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}
       </View>
-    </View></KeyboardViewport>
+    </View>{dialog?.content}</KeyboardViewport>
   </Modal>;
 }
 

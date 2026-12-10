@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { ActivityFeedback } from './ActivityFeedback';
 import { Button, Chip, colors, Page, Row, Section, styles } from '../../shared/components/CampusUI';
 import { useProximityPreferences } from '../notices/ProximityAlerts';
@@ -12,6 +13,7 @@ const alertOptions = [['high','Importancia alta'],['event','Eventos'],
   ['maintenance','Mantenimiento'],['statement','Comunicados']] as const;
 
 export default function Profile() {
+  const showDialog = useCampusDialog();
   const { prefs, loaded: alertPrefsLoaded, save } = useProximityPreferences();
   const { role, account, signOut, savePreference, sessionError, favorites, recent, routeEntries, navigationEntries, activity } = useCampus();
   const [error, setError] = useState('');
@@ -65,7 +67,7 @@ export default function Profile() {
           void savePreference(value).catch(report).finally(() => setSaving(false));
         }} />} />
       <Row title="Cambiar contraseña" icon="lock-closed-outline" tone="navy" onPress={() => router.push('/password')} />
-      <Row title="Cerrar sesión" icon="log-out-outline" onPress={() => Alert.alert('Cerrar sesión', 'Podrás recuperar tu actividad al ingresar nuevamente.', [
+      <Row title="Cerrar sesión" icon="log-out-outline" onPress={() => showDialog('Cerrar sesión', 'Podrás recuperar tu actividad al ingresar nuevamente.', [
         { text: 'Cancelar', style: 'cancel' }, { text: 'Cerrar sesión', onPress: () => { void signOut().catch(report); } },
       ])} />
     </> : <Button label="Iniciar sesión o crear cuenta" onPress={() => router.push('/access')} />}

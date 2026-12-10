@@ -1,6 +1,7 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import { accountApi, type CatalogText } from '../../shared/services/account';
 import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -14,6 +15,7 @@ import { FieldLabel, TextAction } from '../../shared/components/WorkspaceUI';
 export function LocationEditor({ fid, token, onClose, onSaved }: {
   fid: number; token: string; onClose: () => void; onSaved: (texts: CatalogText) => void;
 }) {
+  const showDialog = useCampusDialog();
   const resource = useCampusResource(fid, campusApi.freshLocation);
   const location = resource.status === 'success' ? resource.data : undefined;
   const [descriptionDraft, setDescription] = useState<string>();
@@ -34,7 +36,7 @@ export function LocationEditor({ fid, token, onClose, onSaved }: {
     if (saving.current) return;
     Keyboard.dismiss();
     if (!dirty) { action(); return; }
-    Alert.alert('Cambios sin guardar', '¿Quieres salir y descartar los cambios?', [
+    showDialog('Cambios sin guardar', '¿Quieres salir y descartar los cambios?', [
       { text: 'Seguir editando', style: 'cancel' },
       { text: 'Descartar', style: 'destructive', onPress: action },
     ]);
@@ -58,7 +60,7 @@ export function LocationEditor({ fid, token, onClose, onSaved }: {
   function confirm() {
     if (!valid || saving.current) return;
     Keyboard.dismiss();
-    Alert.alert('Guardar cambios', 'Los cambios se mostrarán en la ficha pública del lugar.', [
+    showDialog('Guardar cambios', 'Los cambios se mostrarán en la ficha pública del lugar.', [
       { text: 'Seguir editando', style: 'cancel' },
       { text: 'Confirmar guardado', onPress: () => { void save(); } },
     ]);
