@@ -1,261 +1,115 @@
-"""Actividad privada, preferencias y administraci?n de cuentas."""
+"""Adaptadores HTTP de actividad privada y administración."""
 from datetime import date
-import re
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 from psycopg import Connection
-from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, Field
 
 from backend.infrastructure.postgres import connection
-from backend.modules.auth.router import ACCOUNT, DB, Role, Session, account, audit, require
-from backend.modules.navegacion.geografia import route
+from backend.modules.auth.dependencies import DB, Session
+from backend.modules.auth.policies import Role
+from . import activity, administration
+from .contracts import (
+    AccountChange, CatalogChange, GPSHistoryRecord, HistoryRecord, NavigationEnd, NavigationStart, Preferences,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["Cuentas"])
 
 
-class AccountChange(BaseModel):
-    rol: Role
-    activo: bool
-
-
-class HistoryRecord(BaseModel):
-    tipo: Literal['consulta', 'vista_previa'] = 'consulta'
-    origen: int = Field(gt=0, le=2**63 - 1)
-    destino: int = Field(gt=0, le=2**63 - 1)
-
-
-class CatalogChange(BaseModel):
-    descripcion: str | None = Field(default=None, max_length=1000)
-    referencia: str | None = Field(default=None, max_length=500)
-
-
 @router.get("/auth/preferencias")
 def preferences(current: Session, conn: DB):
-    return account(conn, current["id"])["preferencias"]
-
-
-class Preferences(BaseModel):
-    mapa_satelital: bool = False
+    return activity.preferences(current, conn)
 
 
 @router.put("/auth/preferencias")
 def update_preferences(data: Preferences, current: Session, conn: DB):
-    conn.execute("UPDATE campusia.usuarios SET preferencias=%s,actualizado=now() WHERE id=%s",
-                 (Jsonb(data.model_dump()), current["id"]))
-    return data
-
-
-def canonical_ficha(conn, ficha):
-    match = re.fullmatch(r"(u|e)-([1-9]\d{0,15})(?:-a-([1-9]\d{0,15}))?", ficha)
-    if not match:
-        return False
-    kind, first, room = match.groups()
-    if kind == "u":
-        return ficha if not room and conn.execute('SELECT 1 FROM public.ubicaciones_uns WHERE fid=%s', (int(first),)).fetchone() else None
-    if room:
-        match = conn.execute("""SELECT 1 FROM public.ambientes_uns a JOIN public.pisos_uns p ON p.id=a.piso_id
-                               WHERE p.edificio_id=%s AND a.id=%s""", (int(first), int(room))).fetchone()
-        return ficha if match else None
-    building = conn.execute("SELECT 1 FROM public.edificios_uns WHERE id=%s", (int(first),)).fetchone()
-    if not building:
-        return None
-    linked = conn.execute("""
-        SELECT e.ubicacion_id, (SELECT count(*) FROM public.edificios_ubicaciones_uns m
-          WHERE m.ubicacion_id=e.ubicacion_id) AS asociados
-        FROM public.edificios_ubicaciones_uns e WHERE e.edificio_id=%s
-    """, (int(first),)).fetchall()
-    return f"u-{linked[0]['ubicacion_id']}" if len(linked) == 1 and linked[0]['asociados'] == 1 else ficha
+    return activity.update_preferences(data, current, conn)
 
 
 @router.get("/auth/favoritos")
 def favorites(current: Session, conn: DB):
-    return conn.execute("SELECT ficha,creado FROM campusia.favoritos WHERE usuario=%s ORDER BY creado DESC",
-                        (current["id"],)).fetchall()
+    return activity.favorites(current, conn)
 
 
 @router.put("/auth/favoritos/{ficha}", status_code=204)
 def add_favorite(ficha: str, current: Session, conn: DB):
-    canonical = canonical_ficha(conn, ficha)
-    if not canonical:
-        raise HTTPException(404, "Ficha no disponible.")
-    conn.execute("INSERT INTO campusia.favoritos(usuario,ficha) VALUES (%s,%s) ON CONFLICT DO NOTHING",
-                 (current["id"], canonical))
+    return activity.add_favorite(ficha, current, conn)
 
 
 @router.delete("/auth/favoritos/{ficha}", status_code=204)
 def delete_favorite(ficha: str, current: Session, conn: DB):
-    conn.execute("DELETE FROM campusia.favoritos WHERE usuario=%s AND ficha=%s", (current["id"], canonical_ficha(conn, ficha) or ficha))
+    return activity.delete_favorite(ficha, current, conn)
 
 
 @router.get("/auth/recorridos")
 def history(current: Session, conn: DB):
-    return conn.execute("""
-        SELECT r.origen,r.destino,r.usado,u.nombre,o.nombre AS origen_nombre,r.distancia_m,r.tipo,'manual' AS modo
-        FROM campusia.recorridos r JOIN public.ubicaciones_uns u ON u.fid=r.destino
-        JOIN public.ubicaciones_uns o ON o.fid=r.origen WHERE r.usuario=%s
-        UNION ALL
-        SELECT NULL,g.destino,g.usado,u.nombre,NULL,g.distancia_m,'vista_previa','gps'
-        FROM campusia.recorridos_gps g JOIN public.ubicaciones_uns u ON u.fid=g.destino WHERE g.usuario=%s
-        ORDER BY usado DESC,origen,destino
-    """, (current["id"], current["id"])).fetchall()
+    return activity.history(current, conn)
 
 
 @router.put("/auth/recorridos", status_code=204)
 def add_history(data: HistoryRecord, current: Session, conn: DB, geo: Annotated[Connection, Depends(connection)]):
-    rows = conn.execute("SELECT ubicacion_id FROM public.ubicaciones_red_uns WHERE ubicacion_id IN (%s,%s)",
-                        (data.origen, data.destino)).fetchall()
-    if {row["ubicacion_id"] for row in rows} != {data.origen, data.destino}:
-        raise HTTPException(404, "Recorrido no disponible.")
-    distance = None
-    if data.tipo == 'vista_previa':
-        result = route(geo, data.origen, data.destino)
-        if not result['tramos'] or result['distancia_m'] is None:
-            raise HTTPException(422, 'La vista previa no tiene un trazado disponible.')
-        distance = round(result['distancia_m'], 2)
-    conn.execute("""
-        INSERT INTO campusia.recorridos(usuario,origen,destino,distancia_m,tipo) VALUES (%s,%s,%s,%s,%s)
-        ON CONFLICT(usuario,origen,destino) DO UPDATE SET usado=CASE
-            WHEN EXCLUDED.tipo='consulta' AND campusia.recorridos.tipo='vista_previa' THEN campusia.recorridos.usado
-            ELSE now() END,
-          distancia_m=coalesce(EXCLUDED.distancia_m,campusia.recorridos.distancia_m),
-          tipo=CASE WHEN EXCLUDED.tipo='vista_previa' THEN EXCLUDED.tipo ELSE campusia.recorridos.tipo END
-    """, (current["id"], data.origen, data.destino, distance, data.tipo))
+    return activity.add_history(data, current, conn, geo)
 
 
 @router.delete('/auth/recorridos/{origen}/{destino}', status_code=204)
 def delete_history(origen: Annotated[int, Path(gt=0, le=2**63-1)], destino: Annotated[int, Path(gt=0, le=2**63-1)], current: Session, conn: DB):
-    conn.execute('DELETE FROM campusia.recorridos WHERE usuario=%s AND origen=%s AND destino=%s',
-                 (current['id'], origen, destino))
-
-
-class NavigationStart(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    destino: int = Field(gt=0, le=2**63-1)
-
-
-class NavigationEnd(BaseModel):
-    model_config = ConfigDict(extra='forbid')
-    estado: Literal['llegada_aproximada','finalizada','cancelada']
-    segundos_activos: int = Field(ge=0, le=43200)
-    distancia_aprox_m: int | None = Field(default=None, ge=0, le=60000, multiple_of=10)
-    recalculos: int = Field(default=0, ge=0, le=3600)
+    return activity.delete_history(origen, destino, current, conn)
 
 
 @router.get('/auth/navegaciones')
 def navigation_history(current: Session, conn: DB):
-    return conn.execute("""
-        SELECT n.id,n.destino,u.nombre,n.inicio,n.fin,n.estado,n.segundos_activos,n.distancia_aprox_m,n.recalculos
-        FROM campusia.navegaciones n JOIN public.ubicaciones_uns u ON u.fid=n.destino
-        WHERE usuario=%s ORDER BY inicio DESC,id
-    """, (current['id'],)).fetchall()
+    return activity.navigation_history(current, conn)
 
 
 @router.put('/auth/navegaciones/{session_id}', status_code=204)
 def start_navigation(session_id: UUID, data: NavigationStart, current: Session, conn: DB):
-    if not conn.execute('SELECT 1 FROM public.ubicaciones_red_uns WHERE ubicacion_id=%s', (data.destino,)).fetchone():
-        raise HTTPException(404, 'Destino sin conexión peatonal.')
-    inserted = conn.execute("""
-        INSERT INTO campusia.navegaciones(usuario,id,destino) VALUES (%s,%s,%s)
-        ON CONFLICT(usuario,id) DO NOTHING RETURNING destino
-    """, (current['id'], session_id, data.destino)).fetchone()
-    if not inserted:
-        existing = conn.execute('SELECT destino FROM campusia.navegaciones WHERE usuario=%s AND id=%s',
-                                (current['id'], session_id)).fetchone()
-        if existing['destino'] != data.destino:
-            raise HTTPException(409, 'La sesión pertenece a otro destino.')
+    return activity.start_navigation(session_id, data, current, conn)
 
 
 @router.put('/auth/navegaciones/{session_id}/fin', status_code=204)
 def end_navigation(session_id: UUID, data: NavigationEnd, current: Session, conn: DB):
-    entry = conn.execute("""
-        SELECT estado FROM campusia.navegaciones WHERE usuario=%s AND id=%s FOR UPDATE
-    """, (current['id'], session_id)).fetchone()
-    if not entry:
-        raise HTTPException(404, 'Sesión de navegación inexistente.')
-    if entry['estado'] != 'iniciada':
-        if entry['estado'] != data.estado:
-            raise HTTPException(409, 'La sesión ya fue finalizada.')
-        return
-    conn.execute("""
-        UPDATE campusia.navegaciones SET fin=now(),estado=%s,segundos_activos=%s,distancia_aprox_m=%s,recalculos=%s
-        WHERE usuario=%s AND id=%s
-    """, (data.estado, data.segundos_activos, data.distancia_aprox_m, data.recalculos, current['id'], session_id))
-
-
-class GPSHistoryRecord(BaseModel):
-    destino: int = Field(gt=0, le=2**63-1)
-    distancia_m: int = Field(ge=0, le=20000, multiple_of=10)
+    return activity.end_navigation(session_id, data, current, conn)
 
 
 @router.put('/auth/recorridos-gps', status_code=204)
 def add_gps_history(data: GPSHistoryRecord, current: Session, conn: DB):
-    if not conn.execute('SELECT 1 FROM public.ubicaciones_red_uns WHERE ubicacion_id=%s', (data.destino,)).fetchone():
-        raise HTTPException(404, 'Destino sin conexión peatonal.')
-    conn.execute("""
-        INSERT INTO campusia.recorridos_gps(usuario,destino,distancia_m) VALUES (%s,%s,%s)
-        ON CONFLICT(usuario,destino) DO UPDATE SET usado=now(),distancia_m=EXCLUDED.distancia_m
-    """, (current['id'], data.destino, data.distancia_m))
+    return activity.add_gps_history(data, current, conn)
 
 
 @router.delete('/auth/recorridos-gps/{destino}', status_code=204)
 def delete_gps_history(destino: Annotated[int, Path(gt=0, le=2**63-1)], current: Session, conn: DB):
-    conn.execute('DELETE FROM campusia.recorridos_gps WHERE usuario=%s AND destino=%s', (current['id'], destino))
+    return activity.delete_gps_history(destino, current, conn)
 
 
 @router.get('/auth/recientes')
 def recent_entries(current: Session, conn: DB):
-    return conn.execute('SELECT ficha,consultado FROM campusia.recientes WHERE usuario=%s ORDER BY consultado DESC,ficha',
-                        (current['id'],)).fetchall()
+    return activity.recent_entries(current, conn)
 
 
 @router.put('/auth/recientes/{ficha}', status_code=204)
 def add_recent(ficha: str, current: Session, conn: DB):
-    key = canonical_ficha(conn, ficha)
-    if not key:
-        raise HTTPException(404, 'Ficha no disponible.')
-    conn.execute("""
-        INSERT INTO campusia.recientes(usuario,ficha) VALUES (%s,%s)
-        ON CONFLICT(usuario,ficha) DO UPDATE SET consultado=now()
-    """, (current['id'], key))
+    return activity.add_recent(ficha, current, conn)
 
 
 @router.delete('/auth/recientes/{ficha}', status_code=204)
 def delete_recent(ficha: str, current: Session, conn: DB):
-    key = canonical_ficha(conn, ficha) or ficha
-    conn.execute('DELETE FROM campusia.recientes WHERE usuario=%s AND ficha=%s', (current['id'], key))
+    return activity.delete_recent(ficha, current, conn)
 
 
 @router.delete('/auth/recientes', status_code=204)
 def clear_recent(current: Session, conn: DB):
-    conn.execute('DELETE FROM campusia.recientes WHERE usuario=%s', (current['id'],))
+    return activity.clear_recent(current, conn)
 
 
 @router.get("/admin/usuarios")
 def users(current: Session, conn: DB):
-    require(current, "administrador")
-    return conn.execute("SELECT " + ACCOUNT + " FROM campusia.usuarios ORDER BY creado DESC LIMIT 200").fetchall()
+    return administration.users(current, conn)
 
 
 @router.get("/admin/resumen")
 def admin_summary(current: Session, conn: DB):
-    require(current, "administrador")
-    counts = conn.execute("""
-        SELECT count(*) FILTER (WHERE activo) AS activos,
-          count(*) FILTER (WHERE rol='miembro') AS miembros,
-          count(*) FILTER (WHERE rol='empleado') AS empleados,
-          count(*) FILTER (WHERE rol='administrador') AS administradores
-        FROM campusia.usuarios WHERE correo !~ '^qa-'
-    """).fetchone()
-    notices = conn.execute("""
-        SELECT count(*) FILTER (WHERE estado='publicado' AND inicio<=now()
-          AND (vence IS NULL OR vence>now())) AS publicados,
-          count(*) FILTER (WHERE estado='publicado' AND inicio>now()) AS programados,
-          count(*) FILTER (WHERE estado='borrador') AS borradores FROM campusia.avisos
-    """).fetchone()
-    return {"usuarios": counts, "avisos": notices, "actividad": audit_trail(current, conn, limite=5)}
+    return administration.admin_summary(current, conn)
 
 
 @router.get("/admin/usuarios/pagina")
@@ -263,44 +117,12 @@ def users_page(current: Session, conn: DB, q: str = Query("", max_length=120),
                rol: Role | None = None, estado: Literal["todos", "activo", "inactivo"] = "todos",
                pruebas: bool = False, orden: Literal["reciente", "nombre"] = "reciente",
                limite: int = Query(12, ge=1, le=50), offset: int = Query(0, ge=0)):
-    require(current, "administrador")
-    filters = """ FROM campusia.usuarios WHERE (%s::text IS NULL OR rol=%s)
-      AND (%s='todos' OR activo=(%s='activo'))
-      AND (%s OR correo !~ '^qa-')
-      AND (strpos(lower(nombre), %s)>0 OR strpos(lower(correo), %s)>0)"""
-    term = q.strip().lower()
-    params = (rol, rol, estado, estado, pruebas, term, term)
-    total = conn.execute("SELECT count(*) AS total" + filters, params).fetchone()["total"]
-    ordering = "lower(nombre),id" if orden == "nombre" else "creado DESC,id"
-    items = conn.execute("SELECT " + ACCOUNT + ", correo ~ '^qa-' AS prueba" + filters +
-                         " ORDER BY " + ordering + " LIMIT %s OFFSET %s", (*params, limite, offset)).fetchall()
-    return {"total": total, "items": items}
+    return administration.users_page(current, conn, q, rol, estado, pruebas, orden, limite, offset)
 
 
 @router.put("/admin/usuarios/{user}")
 def change_account(user: UUID, data: AccountChange, current: Session, conn: DB):
-    require(current, "administrador")
-    conn.execute('SELECT pg_advisory_xact_lock(294012)')
-    actor = account(conn, current['id'])
-    if not actor or not actor['activo'] or actor['rol'] != 'administrador':
-        raise HTTPException(403, 'La cuenta ya no tiene permiso de administración.')
-    if user == current["id"]:
-        raise HTTPException(409, "Gestiona tu propia cuenta desde Perfil.")
-    target = account(conn, user)
-    if not target:
-        raise HTTPException(404, "Usuario no encontrado.")
-    if target['rol'] == 'administrador' and target['activo'] and (not data.activo or data.rol != 'administrador'):
-        remaining = conn.execute(
-            "SELECT count(*) AS total FROM campusia.usuarios WHERE activo AND rol='administrador' AND id<>%s",
-            (user,)).fetchone()['total']
-        if not remaining:
-            raise HTTPException(409, "Debe quedar al menos un administrador activo.")
-    if not conn.execute("UPDATE campusia.usuarios SET rol=%s,activo=%s,actualizado=now() WHERE id=%s RETURNING id",
-                        (data.rol, data.activo, user)).fetchone():
-        raise HTTPException(404, "Usuario no encontrado.")
-    conn.execute("DELETE FROM campusia.sesiones WHERE usuario=%s", (user,))
-    audit(conn, current["id"], "cuenta.actualizar", user)
-    return account(conn, user)
+    return administration.change_account(user, data, current, conn)
 
 
 @router.get("/admin/auditoria")
@@ -308,33 +130,9 @@ def audit_trail(current: Session, conn: DB, tipo: str = "", usuario: str = "",
                 desde: date | None = None, hasta: date | None = None,
                 limite: Annotated[int, Query(ge=1, le=100)] = 40,
                 offset: Annotated[int, Query(ge=0)] = 0):
-    require(current, "administrador")
-    return conn.execute("""
-        SELECT a.id,a.operacion,a.fecha,u.nombre AS responsable,
-          coalesce(obj.nombre,n.titulo,g.nombre,'Registro no disponible') AS entidad,
-          'Completada' AS resultado
-        FROM campusia.auditoria a JOIN campusia.usuarios u ON u.id=a.autor
-        LEFT JOIN campusia.usuarios obj ON strpos(a.operacion,'cuenta.')=1 AND obj.id::text=a.objeto
-        LEFT JOIN campusia.avisos n ON strpos(a.operacion,'aviso.')=1 AND n.id::text=a.objeto
-        LEFT JOIN public.ubicaciones_uns g ON strpos(a.operacion,'ubicacion.')=1 AND g.fid::text=a.objeto
-        WHERE strpos(a.operacion,%s)=1 AND strpos(lower(u.nombre || ' ' || u.correo),%s)>0
-          AND (%s::date IS NULL OR (a.fecha AT TIME ZONE 'America/Lima')::date >= %s)
-          AND (%s::date IS NULL OR (a.fecha AT TIME ZONE 'America/Lima')::date <= %s)
-        ORDER BY a.fecha DESC,a.id LIMIT %s OFFSET %s
-    """, (tipo, usuario.lower().strip(), desde, desde, hasta, hasta, limite, offset)).fetchall()
+    return administration.audit_trail(current, conn, tipo, usuario, desde, hasta, limite, offset)
 
 
 @router.patch("/admin/ubicaciones/{fid}")
 def update_location(fid: int, data: CatalogChange, current: Session, conn: DB):
-    require(current, "administrador")
-    fields = data.model_fields_set
-    if not fields:
-        raise HTTPException(422, "Indica al menos un campo.")
-    row = conn.execute("""
-        UPDATE public.ubicaciones_uns SET descripcion=CASE WHEN %s THEN %s ELSE descripcion END,
-          referencia=CASE WHEN %s THEN %s ELSE referencia END WHERE fid=%s RETURNING fid,descripcion,referencia
-    """, ("descripcion" in fields, data.descripcion, "referencia" in fields, data.referencia, fid)).fetchone()
-    if not row:
-        raise HTTPException(404, "Ubicación no encontrada.")
-    audit(conn, current["id"], "ubicacion.texto", fid)
-    return row
+    return administration.update_location(fid, data, current, conn)
