@@ -1,6 +1,6 @@
 # H.6.3.5 · Integración y cierre técnico
 
-Candidato de código `ba790440c3b5de37c0f2abc695a12e1b937dc1bb` de `h6/refactor-h63`. Base de la fase `d710469`. Versión estable publicada `60c83ff4abf67cc68163cbfb4abae825a855e2a0`. La validación física permanece pendiente de confirmación.
+Candidato de código `ba790440c3b5de37c0f2abc695a12e1b937dc1bb` de `h6/refactor-h63`. Base de la fase `d710469`. Versión estable publicada `60c83ff4abf67cc68163cbfb4abae825a855e2a0`. El usuario aprobó la aceptación funcional tras probar H.6.3 manualmente en su celular mediante Expo Go.
 
 ## Compatibilidad y seguridad
 
@@ -33,7 +33,7 @@ La primera ejecución del clúster aislado recopiló y ejecutó 147 pruebas, con
 | Contrato HTTP | 54 operaciones, incluidas las dos privadas de revisión de Mimi. Huella OpenAPI `d17c725cafb68f056b5bae9037ca3c27f12ebcb218bac2ea004829a18f88a477`. Las pruebas de configuración alojada conservaron el cierre de documentación pública. |
 | Cartografía | 34 ubicaciones, 107 caminos, 9 categorías, 14 edificios, 36 pisos, 140 ambientes, 313 aristas, 223 nodos y una componente. Puerta 1 → EPISI mantuvo 325,31 m y 20 tramos. |
 | Huellas del grafo | Aristas `dc629139fc69930bf9c8cf534424f9d6` y nodos `56777b55f8d0921f4fb197196e8cdf79`. |
-| Pendiente | Validación manual en Expo Go, recorrido GPS real y comparación visual en Android. |
+| Validación manual | Aceptación funcional confirmada por el usuario en Expo Go. Quedan pendientes los recorridos GPS físicos dentro del campus y la evaluación externa de OpenRouter. |
 
 ## Comparación cuantitativa
 
@@ -68,8 +68,8 @@ La exportación se ejecutó con caché limpia, dependencias propias del clon y c
 | `f70b5cd` | Asistente QA aislado y medición por SHA |
 | `ba79044` | Permisos mínimos del lector QA y trazabilidad del contrato |
 
-## Aceptación pendiente
+## Aceptación funcional del usuario
 
-Los comandos para Expo Go y la lista de aceptación están en el [protocolo Android](protocolo_android.md). La modalidad A prueba el frontend frente a Render y la B prueba la integración completa en desarrollo local. El GPS en campo, la interacción nativa y la comparación visual requieren el dispositivo.
+El 10 de diciembre de 2026, el usuario confirmó que ejecutó H.6.3 desde su celular mediante Expo Go y que todas las funcionalidades que probó funcionaron correctamente. La aceptación corresponde al alcance probado por el usuario. La confirmación no enumera casos individuales ni identifica cuál modalidad utilizó. Los recorridos GPS físicos dentro del campus y los 71 turnos de evaluación externa de OpenRouter quedan pendientes. El punto local de recuperación es la etiqueta `h6.3-estable`. [Protocolo Android](protocolo_android.md)
 
 Render, Supabase, Tailscale y la cuota exterior quedaron intactos. Los 71 turnos históricos de evaluación externa siguen pendientes. La fase tuvo un coste de S/ 0,00 y se conserva en commits locales. Para H.6.4 quedan la revisión compatible de minimatch y las mediciones controladas de arranque, búsqueda, navegación y latencia de Mimi.

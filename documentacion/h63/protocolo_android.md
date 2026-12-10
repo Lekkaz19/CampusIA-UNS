@@ -1,6 +1,6 @@
 # Protocolo de aceptación en Android
 
-La validación física está pendiente. Usa Expo Go compatible con SDK 58 y un celular con permisos de ubicación controlables.
+El usuario confirmó la aceptación funcional de H.6.3 en su celular mediante Expo Go. Este protocolo conserva los pasos para reproducirla y completar los recorridos GPS físicos pendientes. Usa Expo Go compatible con SDK 58 y un celular con permisos de ubicación controlables.
 
 ## A · Frontend candidato y API publicada
 
