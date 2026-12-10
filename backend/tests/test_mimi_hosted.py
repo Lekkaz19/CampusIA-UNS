@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from psycopg import connect, sql
+from psycopg.conninfo import conninfo_to_dict
 import pytest
 
 from backend.core.config import Settings
@@ -78,7 +79,11 @@ def test_postgres_migration_persists_budget_and_limits_concurrency():
     password = os.getenv('UNS_QA_PG_ADMIN')
     if not password:
         pytest.skip('Se requiere PostgreSQL de QA local para esta prueba aislada.')
-    options = {'host': '127.0.0.1', 'user': 'postgres', 'password': password}
+    settings = Settings.load()
+    address = conninfo_to_dict(settings.conninfo)
+    assert settings.environment == 'development'
+    assert address['host'] in ('127.0.0.1', 'localhost', '::1') and address['dbname'] == 'uns_campusia_dev'
+    options = {'host': address['host'], 'port': address['port'], 'user': 'postgres', 'password': password}
     name = 'campusia_quota_qa_' + uuid4().hex[:8]
     migration = Path(__file__).parents[1] / 'migrations/009_mimi_quota.sql'
     with connect(**options, dbname='postgres', autocommit=True) as admin:
