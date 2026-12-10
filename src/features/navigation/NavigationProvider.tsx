@@ -1,52 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
-import type { NavigationEnd, NavigationHistory } from '../../shared/services/account';
-import { campusApi } from '../../shared/services/campus';
+import type { NavigationEnd } from '../profile/activityService';
+import { navigationApi } from './navigationService';
 import { useGps } from './GpsProvider';
-import { toMeasurement, type GpsFix, type GpsRoute } from './gpsModel';
+import { toMeasurement, type GpsFix } from './gpsModel';
 import { advance, buildTrack, currentNavigationReply, emptyProgress, NAV, project, recalculationAvailable,
-  usableFix, type Progress, type Track } from './navigationModel';
+  usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
+import { activeDuration, activelyTracking, preparedTrack, record, sessionId, stopped,
+  type NavigationSession, type NavigationTarget, type Route } from './navigationSessionModel';
 
-export type NavigationTarget = { fid: number; name: string; ficha?: string };
-type Route = Extract<GpsRoute, { estado: 'ok' | 'mismo_nodo' }>;
-export type Stage = 'preparing' | 'resuming' | 'active' | 'paused' | 'signal' | 'checking' | 'recalculating'
-  | 'retry' | 'outside' | 'near' | 'arrived' | 'ended' | 'blocked';
-export type NavigationSession = {
-  id: string; owner: string; target: NavigationTarget; route?: Route; track?: Track; progress: Progress;
-  stage: Stage; version: number; recalculations: number; committedDistance: number; startedAt?: number;
-  activeFrom?: number; activeMs: number; minReading: number; lastRequest?: number; follow: boolean;
-  message?: string; suspended?: boolean; end?: NavigationEnd;
-};
+export { activeDuration, type NavigationSession, type NavigationTarget, type Stage } from './navigationSessionModel';
+
 type Context = {
   session?: NavigationSession; start: (target: NavigationTarget, prepared?: Route) => boolean; pause: () => void; resume: () => void;
   end: (reason?: NavigationEnd) => void; retry: () => void; setFollow: (enabled: boolean) => void;
 };
 const NavigationContext = createContext<Context | null>(null);
-const stopped = (stage: Stage) => stage === 'paused' || stage === 'ended' || stage === 'arrived' || stage === 'blocked';
-const activelyTracking = (stage: Stage) => ['active','signal','checking','near','retry','outside'].includes(stage);
-
-function sessionId() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, mark => {
-    const bit = Math.floor(Math.random()*16);
-    return (mark === 'x' ? bit : (bit & 3) | 8).toString(16);
-  });
-}
-
-export function activeDuration(session: NavigationSession, now = Date.now()) {
-  return Math.max(0, session.activeMs + (session.activeFrom === undefined ? 0 : now-session.activeFrom));
-}
-
-function record(session: NavigationSession): NavigationHistory {
-  const measured = session.committedDistance + session.progress.travelled;
-  return { id: session.id, destino: session.target.fid, nombre: session.target.name,
-    inicio: new Date(session.startedAt ?? Date.now()).toISOString(), fin: session.end ? new Date().toISOString() : null,
-    estado: session.end ?? 'iniciada',
-    segundos_activos: session.end ? Math.min(43200, Math.round(session.activeMs/1000)) : null,
-    distancia_aprox_m: session.end && measured >= 3 ? Math.min(60000, Math.round(measured/10)*10) : null,
-    recalculos: session.end ? Math.min(3600, session.recalculations) : null };
-}
-
 export function NavigationProvider({ children }: PropsWithChildren) {
   const { account, activity, authPhase } = useCampus();
   const owner = account?.id ?? (authPhase === 'guest' ? 'guest' : 'closed');
@@ -95,11 +65,9 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   }, [cancelRequest, update]);
 
   const start = useCallback((target: NavigationTarget, prepared?: Route) => {
-    if (owner === 'closed' || (prepared && prepared.destino !== target.fid)) return false;
-    const track = prepared && buildTrack(prepared.geometria?.coordinates ?? [prepared.llegada.coordinates]);
-    if (prepared && (!track || !track.points.every(point => point.length===2 && point.every(Number.isFinite)) ||
-      (prepared.estado === 'ok' && (track.total <= 0 ||
-        Math.abs(track.total-prepared.distancia_red_m)>Math.max(1,prepared.distancia_red_m*.02))))) return false;
+    if (owner === 'closed') return false;
+    const track = prepared && preparedTrack(target, prepared);
+    if (prepared && !track) return false;
     if (current.current && !current.current.end) terminate('cancelada', false);
     cancelRequest();
     const now = Date.now();
@@ -149,7 +117,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
 
     try {
       if (kind === 'resume' && matched?.nearby && matched.nearby.separation <= NAV.onRouteM && !matched.ambiguous) {
-        const validation = await campusApi.validatePosition(measurement,controller.signal);
+        const validation = await navigationApi.validatePosition(measurement,controller.signal);
         if (!fresh()) return;
         if (!validation.navegable) {
           const value = current.current!;
@@ -163,7 +131,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
         return;
       }
 
-      const route = await campusApi.coordinateRoute(measurement,session.target.fid,controller.signal);
+      const route = await navigationApi.coordinateRoute(measurement,session.target.fid,controller.signal);
       if (!fresh()) return;
       const value = current.current!;
       if (!('llegada' in route)) {

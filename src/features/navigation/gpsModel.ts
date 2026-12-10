@@ -1,5 +1,16 @@
 import type { LineString, Point, Position } from '../../shared/types/geography.ts';
 
+export function validationStatus(state: GpsValidation['estado']) {
+  return { apto: 'ready', fuera: 'outside', sin_conexion: 'disconnected', ambigua: 'ambiguous',
+    imprecisa: 'imprecise', desactualizada: 'stale', fecha_futura: 'stale' }[state] as
+    'ready' | 'outside' | 'disconnected' | 'ambiguous' | 'imprecise' | 'stale';
+}
+
+export function shouldReuseValidation(previous: { fix: GpsFix; time: number } | undefined, fix: GpsFix, now: number) {
+  return !!previous && (now - previous.time < GPS.minInterval ||
+    (now - previous.time < GPS.refresh && separation(previous.fix.position, fix.position) < GPS.displacement));
+}
+
 export type GpsMeasurement = { latitud: number; longitud: number; precision_m: number; medido: string };
 export type GpsFix = {
   position: Position; accuracy: number | null; timestamp: number;

@@ -2,9 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
-import { campusApi } from '../../shared/services/campus';
+import { navigationApi } from './navigationService';
 import { NAV } from './navigationModel';
-import { GPS, permissionStage, quality, separation, toMeasurement, type GpsFix, type GpsMeasurement, type GpsValidation } from './gpsModel';
+import { GPS, permissionStage, quality, separation, toMeasurement, validationStatus, shouldReuseValidation, type GpsFix, type GpsMeasurement, type GpsValidation } from './gpsModel';
 
 type Status = 'unknown' | 'denied' | 'blocked' | 'disabled' | 'acquiring' | 'imprecise' | 'stale'
   | 'validating' | 'tracking' | 'ready' | 'outside' | 'disconnected' | 'ambiguous' | 'locationError' | 'backendError';
@@ -103,8 +103,7 @@ export function GpsProvider({ children }: PropsWithChildren) {
       }, Math.max(0, maximumAge - (Date.now() - fix.timestamp)));
       if (navigation) { publish({ ...facts, status: 'tracking' }); return; }
       const now = Date.now();
-      if (lastSent && (now - lastSent.time < GPS.minInterval ||
-        (now - lastSent.time < GPS.refresh && separation(lastSent.fix.position, fix.position) < GPS.displacement))) {
+      if (shouldReuseValidation(lastSent, fix, now)) {
         publish({ ...stateRef.current, ...facts });
         return;
       }
@@ -116,10 +115,9 @@ export function GpsProvider({ children }: PropsWithChildren) {
       request = pending;
       publish({ ...facts, status: 'validating' });
       try {
-        const validation = await campusApi.validatePosition(measurement, pending.signal);
+        const validation = await navigationApi.validatePosition(measurement, pending.signal);
         if (cancelled || pending.signal.aborted) return;
-        const status: Status = { apto: 'ready', fuera: 'outside', sin_conexion: 'disconnected', ambigua: 'ambiguous',
-          imprecisa: 'imprecise', desactualizada: 'stale', fecha_futura: 'stale' }[validation.estado] as Status;
+        const status = validationStatus(validation.estado);
         publish({ ...stateRef.current, status, validation, approved: validation.navegable ? measurement : undefined });
       } catch {
         if (!cancelled && !pending.signal.aborted) publish({ ...stateRef.current, status: 'backendError', approved: undefined });

@@ -1,4 +1,4 @@
-import type { Position } from '../../shared/services/campus.ts';
+import type { Position } from '../../shared/types/geography.ts';
 import type { GpsFix } from './gpsModel.ts';
 
 export const NAV = {
