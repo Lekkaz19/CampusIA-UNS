@@ -1,0 +1,64 @@
+import ast
+from pathlib import Path
+from unittest.mock import Mock
+
+from backend.modules.mimi import conversacion, service
+from backend.modules.mimi.contracts import CampusTools, Consulta, Contexto
+from backend.modules.mimi.nlu import Interpretation
+
+
+def test_social_turn_does_not_use_campus_services():
+    tools = Mock(spec=CampusTools)
+    context = Contexto(destino=10)
+    answer, eligible = service.hybrid_response(tools, Consulta(mensaje='Nos estamos viendo', contexto=context))
+    assert answer.intencion == 'despedida'
+    assert answer.contexto == context and answer.contexto is not context
+    assert not eligible and tools.mock_calls == []
+
+
+def test_route_interpretation_uses_campus_distance_and_actions():
+    tools = Mock(spec=CampusTools)
+    places = {2: {'id': 2, 'nombre': 'Puerta 1', 'tipo': 'ubicacion', 'ubicaciones_fid': [2], 'ruta_disponible': True},
+              10: {'id': 10, 'nombre': 'EPISI', 'tipo': 'ubicacion', 'ubicaciones_fid': [10], 'ruta_disponible': True}}
+    tools.ranked_search.side_effect = lambda name, _: [(100, next(place for place in places.values() if place['nombre'] == name))]
+    tools.location.side_effect = places.__getitem__
+    tools.route_nodes.return_value = {2: 7, 10: 15}
+    tools.route.return_value = {'distancia_m': 325.31}
+    answer = service.apply_interpretation(
+        tools, Consulta(mensaje='Cuánto camino de Puerta 1 a EPISI'), Contexto(),
+        Interpretation(intent='ruta', origin='Puerta 1', target='EPISI'),
+    )
+    assert answer.distancia_m == 325.31
+    assert answer.contexto.herramienta == 'ruta'
+    assert (answer.acciones[0].origen, answer.acciones[0].destino) == (2, 10)
+    tools.route.assert_called_once_with(2, 10)
+
+
+def test_missing_external_entity_keeps_hybrid_answer(monkeypatch):
+    tools = Mock(spec=CampusTools)
+    tools.ranked_search.return_value = []
+    interpreter = Mock(return_value=Interpretation(intent='ubicacion', target='observatorio'))
+    request = Consulta(mensaje='Muéstrame el observatorio')
+    expected, eligible = service.hybrid_response(tools, request)
+    assert eligible
+    monkeypatch.setattr(conversacion, 'PostgresCampusTools', lambda _: tools)
+    assert conversacion.respond(None, request, interpreter=interpreter) == expected
+    interpreter.assert_called_once_with(request.mensaje)
+    tools.route.assert_not_called()
+
+
+def test_application_modules_have_no_router_sql_or_transport_imports():
+    root = Path(service.__file__).parent
+    forbidden = {'fastapi', 'psycopg', 'urllib', 'httpx', 'requests'}
+    for name in ('service.py', 'use_cases.py', 'entities.py', 'route_cases.py', 'contracts.py'):
+        syntax = ast.parse((root / name).read_text(encoding='utf8'))
+        for node in ast.walk(syntax):
+            if isinstance(node, ast.Import):
+                paths = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                paths = [node.module or '', *[alias.name for alias in node.names]]
+            else:
+                continue
+            assert all(path.split('.')[0] not in forbidden and
+                       not path.endswith(('router', '.tools', '.hosted', '.openrouter', '.conversacion'))
+                       for path in paths)
