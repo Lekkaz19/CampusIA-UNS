@@ -63,6 +63,10 @@ Commits locales de este bloque: `5fcac29` (diagnóstico), `e72f9a0` y `3c29ac7` 
 
 Usa el backend local de esta revisión con `.\scripts\campusia.ps1 local -PuertoApi 8000 -PuertoExpo 8081` desde la red de desarrollo y abre el QR con Expo Go. Comprueba en el Centro Cultural y el auditorio la inmovilidad durante 60 s, el inicio cerca de caminos paralelos y entre 20–25 m de la red, el paso de vista previa a GPS, la recuperación al perder señal, el desvío sostenido y la llegada explícita. Comprueba también el marcador con distintos niveles de zoom y las hojas con un tamaño de fuente grande.
 
+## H.6.4.5 · Pulido visual posterior
+
+El candidato `45c7515` unifica la representación GPS, ajusta el encuadre al área visible y mejora los controles de consulta, vista previa y llegada. La aceptación de H.6.4.4 cubre el comportamiento funcional. La revisión de cámara, gestos y distribución de H.6.4.5 queda pendiente en Android. [Informe y guion de comprobación](informe_h645.md)
+
 ## H.6.4.3 · Referencia histórica
 
 La prueba física anterior detectó que iniciar exigía demasiada cercanía al camino, que la transición desde vista previa se parecía a un recorrido animado y que la interfaz y el panel de llegada estaban saturados.
