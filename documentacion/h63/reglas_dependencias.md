@@ -1,0 +1,10 @@
+# Reglas de dependencias
+
+1. Los routers conocen los servicios de aplicación y adaptan HTTP. Los servicios de navegación, autenticación, actividad y avisos pueden invocarse con sus dependencias explícitas.
+2. Mimi consume el puerto `CampusTools`. Su autorización alojada usa el servicio de sesiones y la política de roles. El adaptador alojado aún conoce HTTP para comunicar errores de la revisión privada.
+3. Los repositorios conservan el acceso a PostgreSQL. La infraestructura de conexiones conoce la configuración y los tipos de la frontera de FastAPI. Los módulos de negocio se componen en `main.py`.
+4. Las pantallas de Expo componen la interfaz. Las reglas puras, observadores, clientes de dominio, transporte y caché tienen sus responsabilidades verificables de forma independiente. Las fachadas `shared/services/campus.ts` y `account.ts` mantienen 18 referencias de compatibilidad hacia las funcionalidades. Los clientes específicos importan el transporte directamente.
+5. Los verificadores MJS siguen consumiendo ambas fachadas. Los delegadores de pantallas y scripts conservan rutas y puntos de entrada históricos. Retirarlos requiere migrar a esos consumidores y comprobar usos externos.
+6. La vinculación de peticiones privadas mantiene las excepciones para renovar y revocar tokens salientes. El mensaje específico de Mimi por 404 se resuelve en `mimiService.ts`, con caracterización del 404 genérico y el de la fachada histórica.
+
+`verificar-arquitectura-frontend.mjs` comprueba importaciones relativas, tipos, reexportaciones, delegación y ciclos. Pytest comprueba fronteras de routers y servicios, transacciones y proveedores simulados. `medir_h63.py` computa el grafo estático desde blobs de Git e incluye imports Python dentro de funciones y referencias literales de TypeScript y MJS. Las llamadas indirectas, los nombres calculados y el proveedor en ejecución se evalúan mediante las pruebas de comportamiento y el entorno QA, donde los proveedores externos permanecen desactivados.

@@ -1,0 +1,177 @@
+{
+  "h61": {
+    "sha": "03b4566a986bd7d180248b46be9b4645f4bb85eb",
+    "fuente": "blobs del commit mediante git archive",
+    "versionados": 619,
+    "grupos": {
+      "frontend": {
+        "archivos": 74,
+        "lineas": 6931
+      },
+      "backend": {
+        "archivos": 37,
+        "lineas": 4025
+      },
+      "pruebas": {
+        "archivos": 12,
+        "lineas": 1435
+      },
+      "documentacion": {
+        "archivos": 21,
+        "lineas": 1050
+      },
+      "herramientas": {
+        "archivos": 31,
+        "lineas": 2337
+      },
+      "delegadores": {
+        "archivos": 1,
+        "lineas": 46
+      }
+    },
+    "pantallas": 19,
+    "layouts": 2,
+    "png": 429,
+    "importaciones_estaticas": 624,
+    "ciclos_estaticos": [
+      [
+        "backend/api.py",
+        "backend/auth.py",
+        "backend/conversacion.py",
+        "backend/db.py",
+        "backend/gps.py",
+        "backend/mimi_hosted.py",
+        "backend/proximidad.py"
+      ],
+      [
+        "src/api/account.ts",
+        "src/data/mapNotices.ts"
+      ],
+      [
+        "src/api/campus.ts",
+        "src/data/gpsModel.ts"
+      ]
+    ],
+    "evidencia_historica": {
+      "pytest_colectadas": 126,
+      "endpoints_ast": 54
+    }
+  },
+  "h62": {
+    "sha": "60c83ff4abf67cc68163cbfb4abae825a855e2a0",
+    "fuente": "blobs del commit mediante git archive",
+    "versionados": 682,
+    "grupos": {
+      "frontend": {
+        "archivos": 75,
+        "lineas": 6897
+      },
+      "delegadores": {
+        "archivos": 6,
+        "lineas": 95
+      },
+      "backend": {
+        "archivos": 39,
+        "lineas": 4002
+      },
+      "pruebas": {
+        "archivos": 28,
+        "lineas": 2386
+      },
+      "documentacion": {
+        "archivos": 42,
+        "lineas": 1926
+      },
+      "herramientas": {
+        "archivos": 46,
+        "lineas": 1755
+      }
+    },
+    "pantallas": 19,
+    "layouts": 2,
+    "png": 429,
+    "importaciones_estaticas": 650,
+    "ciclos_estaticos": [],
+    "evidencia_historica": {
+      "pytest_colectadas": 128,
+      "endpoints_ast": 54
+    }
+  },
+  "h63": {
+    "sha": "ba790440c3b5de37c0f2abc695a12e1b937dc1bb",
+    "fuente": "blobs del commit mediante git archive",
+    "versionados": 744,
+    "grupos": {
+      "frontend": {
+        "archivos": 92,
+        "lineas": 7110
+      },
+      "delegadores": {
+        "archivos": 15,
+        "lineas": 104
+      },
+      "backend": {
+        "archivos": 62,
+        "lineas": 4497
+      },
+      "pruebas": {
+        "archivos": 35,
+        "lineas": 3074
+      },
+      "documentacion": {
+        "archivos": 47,
+        "lineas": 2267
+      },
+      "herramientas": {
+        "archivos": 46,
+        "lineas": 1755
+      }
+    },
+    "pantallas": 19,
+    "layouts": 2,
+    "png": 429,
+    "importaciones_estaticas": 812,
+    "ciclos_estaticos": [],
+    "clon_limpio": true,
+    "exportacion": {
+      "archivos": 476,
+      "total_bytes": 9395653,
+      "hermes_bytes": 3477250
+    },
+    "qa": {
+      "sha": "ba790440c3b5de37c0f2abc695a12e1b937dc1bb",
+      "postgres_qa_puerto": 55435,
+      "mjs_aprobados": [
+        "verificar-arquitectura-frontend.mjs",
+        "verificar-avisos-c6.mjs",
+        "verificar-c7-2.mjs",
+        "verificar-calendario-c4.mjs",
+        "verificar-cuentas-http.mjs",
+        "verificar-etiquetas-c7-1.mjs",
+        "verificar-frontend-h634.mjs",
+        "verificar-gps-d.mjs",
+        "verificar-integracion.mjs",
+        "verificar-interfaz-f1.mjs",
+        "verificar-navegacion-e.mjs",
+        "verificar-presentacion-c7.mjs",
+        "verificar-proximidad-f.mjs",
+        "verificar-sesion-g1.mjs"
+      ],
+      "postgresql": "17.11",
+      "extensiones": {
+        "postgis": "3.6.2",
+        "pgrouting": "4.0.1"
+      },
+      "pytest": {
+        "tests": 147,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0
+      }
+    },
+    "contrato_verificado_en_qa": {
+      "operaciones": 54,
+      "openapi_sha256": "d17c725cafb68f056b5bae9037ca3c27f12ebcb218bac2ea004829a18f88a477"
+    }
+  }
+}
