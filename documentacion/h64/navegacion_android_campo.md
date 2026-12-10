@@ -2,7 +2,7 @@
 
 ## H.6.4.4 · Segunda corrección
 
-La validación física de `a09fc9f` y `97be067` cerca del Centro Cultural UNS y del auditorio reveló deriva e interrupciones por llegada involuntaria. La primera corrección queda como referencia histórica en la sección final. La segunda sigue pendiente de aceptación en campo.
+La validación física de `a09fc9f` y `97be067` cerca del Centro Cultural UNS y del auditorio reveló deriva e interrupciones por llegada involuntaria. La primera corrección queda como referencia histórica en la sección final. El 10 de diciembre de 2026, el usuario confirmó que probó H.6.4.4 en Android dentro del campus y aceptó el comportamiento general, incluida la navegación real, la separación de la vista previa, el seguimiento GPS y la confirmación manual. Su aceptación cubre lo que probó. Reportó detalles visuales y de cámara para H.6.4.5.
 
 ### Diagnóstico reproducido
 
@@ -59,7 +59,7 @@ Commits locales de este bloque: `5fcac29` (diagnóstico), `e72f9a0` y `3c29ac7` 
 - TypeScript estricto aprobó con Node 24.23.0, Expo Doctor obtuvo **20/20** y la exportación Android con caché limpia generó el bundle Hermes en `dist/android-h644`. Pytest emitió un aviso de deprecación de OpenTelemetry procedente de FastAPI.
 - Se conservaron las **54 operaciones HTTP** y la huella OpenAPI `d17c725cafb68f056b5bae9037ca3c27f12ebcb218bac2ea004829a18f88a477`. El análisis estático dio cero ciclos, 19 pantallas, dos layouts y 429 PNG. El grafo conservó las mismas huellas de **313 aristas, 223 nodos y una componente**. Puerta 1 → EPISI mantuvo **325,31 m y 20 tramos**.
 
-### Validación física pendiente
+### Guion de repetición en Android
 
 Usa el backend local de esta revisión con `.\scripts\campusia.ps1 local -PuertoApi 8000 -PuertoExpo 8081` desde la red de desarrollo y abre el QR con Expo Go. Comprueba en el Centro Cultural y el auditorio la inmovilidad durante 60 s, el inicio cerca de caminos paralelos y entre 20–25 m de la red, el paso de vista previa a GPS, la recuperación al perder señal, el desvío sostenido y la llegada explícita. Comprueba también el marcador con distintos niveles de zoom y las hojas con un tamaño de fuente grande.
 
