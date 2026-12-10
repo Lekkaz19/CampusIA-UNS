@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from '../../src/features/map/routeViewport.ts';
 import { replay } from './caracterizar_campo_h644.mjs';
-import { finishNavigation, distanceSummary, arrivalNeedsWarning, record } from '../../src/features/navigation/navigationSessionModel.ts';
+import { exitNavigation, prepareNavigation, finishNavigation, distanceSummary, arrivalNeedsWarning, record, stopped } from '../../src/features/navigation/navigationSessionModel.ts';
 import { campusApi } from '../../src/shared/services/campus.ts';
-import { activeNavigationFix, advance, buildTrack, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, meters, NAV, navigationMetrics,
+import { activeNavigationFix, advance, buildTrack, canStartNavigation, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, meters, NAV, navigationMetrics,
   pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
 
 const { signal } = new AbortController();
@@ -64,10 +64,42 @@ assert.equal(arrivalNeedsWarning(draftSession, sample([0, 0], 0), timestamp), tr
 assert.equal(arrivalNeedsWarning(draftSession, sample(arrival, 0), timestamp), false);
 const consultSource = readFileSync(new URL('../../src/features/navigation/GeographicRoute.tsx', import.meta.url), 'utf8');
 const sessionSource = readFileSync(new URL('../../src/features/navigation/NavigationProvider.tsx', import.meta.url), 'utf8');
+const sessionModel = readFileSync(new URL('../../src/features/navigation/navigationSessionModel.ts', import.meta.url), 'utf8');
+const navigationScreen = readFileSync(new URL('../../src/features/navigation/NavigationScreen.tsx', import.meta.url), 'utf8');
+const nearbySheet = readFileSync(new URL('../../src/features/notices/NavigationNearbyNotices.tsx', import.meta.url), 'utf8');
 assert.doesNotMatch(consultSource, /remember(?:Catalog|Gps)Route|saveNavigation/);
 assert.match(consultSource, /setPlaying\(false\); setStarted\(false\); setFrame\(0\)/);
-assert.match(sessionSource, /progress:emptyProgress\(\),\s*stage:'preparing'/);
+assert.match(sessionModel, /progress:emptyProgress\(\),\s*stage:'preparing'/);
+assert.match(sessionSource, /update\(prepareNavigation\(scope.current, target\)\)/);
 assert.doesNotMatch(sessionSource, /setInterval|next\.status === 'arrived'/);
+assert.match(navigationScreen, /title="Avisos cercanos"\s+onPress=\{\(\) => \{ setOptions\(false\); setNearbyFor\(session\.id\);/);
+assert.doesNotMatch(navigationScreen, /\/\(tabs\)\/notices/);
+assert.match(navigationScreen, /useFocusEffect\(useCallback\(\(\) => \(\) => leave\(\)/);
+assert.match(nearbySheet, /proximityApi\.nearbyNotices/);
+assert.match(nearbySheet, /reply\?\.estado === 'ok' && !items\.length/);
+assert.doesNotMatch(nearbySheet, /router\.|useNavigationSession/);
+assert.match(sessionSource, /const result = exitNavigation\(current\.current, id, scope\.current\);\s*if \(!result\) return;\s*cancelRequest\(\);\s*update\(\);/);
+
+// An orphan active session keeps the shared observer in tracking, which the next route cannot start from.
+const firstSession = { ...prepareNavigation('guest', { fid:10, name:'EPISI' }, timestamp),
+  stage:'active', startedAt:timestamp, activeFrom:timestamp, progress:{ ...emptyProgress(), at:26, travelled:26 } };
+assert.equal(stopped(firstSession.stage), false);
+assert.equal(canStartNavigation('tracking', first, true, timestamp), false);
+assert.equal(canStartNavigation('ready', first, true, timestamp), true);
+const left = exitNavigation(firstSession, firstSession.id, 'guest', timestamp + 5000);
+assert.equal(left.history.estado, 'cancelada');
+assert.equal(left.history.id, firstSession.id);
+assert.equal(exitNavigation(undefined, firstSession.id, 'guest'), undefined);
+const pausedSession = { ...firstSession, stage:'paused', activeMs:3000, activeFrom:undefined };
+assert.equal(exitNavigation(pausedSession, pausedSession.id, 'guest', timestamp + 5000).history.segundos_activos, 3);
+const finished = finishNavigation(firstSession, 'finish', timestamp + 5000);
+assert.equal(exitNavigation(finished, finished.id, 'guest').history, undefined);
+const secondSession = prepareNavigation('guest', { fid:2, name:'Puerta 1' }, timestamp + 5000);
+assert.notEqual(firstSession.id, secondSession.id);
+assert.equal(secondSession.progress.at, 0);
+assert.equal(exitNavigation(secondSession, firstSession.id, 'guest'), undefined);
+assert.equal(exitNavigation(secondSession, secondSession.id, 'otra-cuenta'), undefined);
+assert.equal(currentNavigationReply(secondSession, firstSession, 'guest', signal), false);
 assert.ok(!/0 m/.test(distanceSummary(confirmed)));
 const first = sample([0, 0], 0);
 const coherent = [first, sample([.00001, 0], 1), sample([.00002, 0], 2)];
