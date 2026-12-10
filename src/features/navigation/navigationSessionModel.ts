@@ -1,6 +1,6 @@
 import type { NavigationEnd, NavigationHistory } from '../profile/activityService.ts';
 import type { GpsRoute } from './gpsModel.ts';
-import { buildTrack, meters, NAV, usableFix, type Progress, type Track } from './navigationModel.ts';
+import { buildTrack, emptyProgress, meters, NAV, usableFix, type Progress, type Track } from './navigationModel.ts';
 import type { GpsFix } from './gpsModel.ts';
 
 export type NavigationTarget = { fid: number; name: string; ficha?: string };
@@ -26,6 +26,17 @@ export function sessionId() {
 
 export function activeDuration(session: NavigationSession, now = Date.now()) {
   return Math.max(0, session.activeMs + (session.activeFrom === undefined ? 0 : now-session.activeFrom));
+}
+
+export function prepareNavigation(owner: string, target: NavigationTarget, now = Date.now()): NavigationSession {
+  return { id:sessionId(), owner, target, progress:emptyProgress(), stage:'preparing', version:0, recalculations:0,
+    committedDistance:0, activeMs:0, minReading:now, follow:true };
+}
+
+export function exitNavigation(session: NavigationSession | undefined, id: string, owner: string, now = Date.now()) {
+  if (!session || session.id !== id || session.owner !== owner) return;
+  const cancelled = finishNavigation(session, 'cancel', now);
+  return { history: cancelled ? record(cancelled, now) : undefined };
 }
 
 export function finishNavigation(session: NavigationSession, action: 'confirmArrival' | 'finish' | 'cancel', now = Date.now()) {

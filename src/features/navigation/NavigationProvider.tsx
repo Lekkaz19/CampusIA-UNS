@@ -6,7 +6,7 @@ import { toMeasurement, type GpsFix } from './gpsModel';
 import { acquisition, activeNavigationFix, advance, collectInitialFix, currentNavigationReply, emptyProgress, meters, NAV, project,
   recalculationAvailable, stableInitialFix, usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
-import { activeDuration, activelyTracking, finishNavigation, preparedTrack, record, sessionId, stopped,
+import { activeDuration, activelyTracking, exitNavigation, finishNavigation, prepareNavigation, preparedTrack, record, stopped,
   type NavigationSession, type NavigationTarget } from './navigationSessionModel';
 
 export { activeDuration, type NavigationSession, type NavigationTarget, type Stage } from './navigationSessionModel';
@@ -14,7 +14,7 @@ export { activeDuration, type NavigationSession, type NavigationTarget, type Sta
 type Context = {
   session?: NavigationSession; start: (target: NavigationTarget) => boolean; pause: () => void; resume: () => void;
   end: (reason?: 'finalizada' | 'cancelada') => void; confirmArrival: () => void; dismiss: () => void;
-  retry: () => void; setFollow: (enabled: boolean) => void;
+  retry: () => void; setFollow: (enabled: boolean) => void; leaveScreen: (id: string) => void;
 };
 const NavigationContext = createContext<Context | null>(null);
 export function NavigationProvider({ children }: PropsWithChildren) {
@@ -82,13 +82,17 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (owner === 'closed') return false;
     if (current.current && !current.current.end) terminate('cancel', false);
     cancelRequest();
-    const now = Date.now();
-    const next: NavigationSession = { id:sessionId(), owner:scope.current, target, progress:emptyProgress(),
-      stage:'preparing', version:0, recalculations:0, committedDistance:0,
-      activeMs:0, minReading:now, follow:true };
-    update(next);
+    update(prepareNavigation(scope.current, target));
     return true;
   }, [owner, terminate, cancelRequest, update]);
+
+  const leaveScreen = useCallback((id: string) => {
+    const result = exitNavigation(current.current, id, scope.current);
+    if (!result) return;
+    cancelRequest();
+    update();
+    if (result.history) actions.current.save(result.history);
+  }, [cancelRequest, update]);
 
   const pauseSession = useCallback((suspended = false) => {
     const value = current.current;
@@ -260,7 +264,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     pause:() => pauseSession(), resume, end:reason => terminate(reason === 'cancelada' ? 'cancel' : 'finish',true),
     confirmArrival:() => terminate('confirmArrival',true),
     dismiss:() => { if (current.current?.owner === scope.current && current.current.end) update(); },
-    retry, setFollow }}>
+    retry, setFollow, leaveScreen }}>
     {children}
   </NavigationContext.Provider>;
 }

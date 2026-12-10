@@ -1,7 +1,8 @@
+import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { campusApi, type Position } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -10,7 +11,8 @@ import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, colors, Empty, styles as ui, type IconName } from '../../shared/components/CampusUI';
 import { GeographicMap } from '../map/GeographicMap';
 import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
-import { LocationNotices } from '../notices/NoticeDetails';
+import { LocationNotices, NoticeDetails } from '../notices/NoticeDetails';
+import { NavigationNearbyNotices } from '../notices/NavigationNearbyNotices';
 import { NavigationOption } from './NavigationOption';
 import { OriginPicker } from './OriginPicker';
 import { useCampusNotices } from '../notices/CampusNotices';
@@ -41,7 +43,14 @@ const maneuvers: Record<Turn['move'], { icon: IconName; label: string }> = {
 };
 
 export default function NavigationScreen() {
-  const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow } = useNavigationSession();
+  const showDialog = useCampusDialog();
+  const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow, leaveScreen } = useNavigationSession();
+  const screenSession = useRef(session?.id);
+  screenSession.current = session?.id;
+  const leave = useCallback(() => {
+    if (screenSession.current) leaveScreen(screenSession.current);
+  }, [leaveScreen]);
+  useFocusEffect(useCallback(() => () => leave(), [leave]));
   const gps = useGps();
   const { account } = useCampus();
   const notices = useCampusNotices();
@@ -54,6 +63,9 @@ export default function NavigationScreen() {
   const [options, setOptions] = useState(false);
   const [pickingDestination, setPickingDestination] = useState(false);
   const [showNotices, setShowNotices] = useState(false);
+  const [showGpsStatus, setShowGpsStatus] = useState(false);
+  const [nearbyFor, setNearbyFor] = useState<string>();
+  const [noticeDetail, setNoticeDetail] = useState<{ session: string; id: string }>();
   const [cameraAction, setCameraAction] = useState<{kind: 'route' | 'campus' | 'layers' | 'follow'}>();
   const setExplore = useCallback(() => setFollow(false),[setFollow]);
   const good = gps.status === 'tracking' && usableFix(gps.fix);
@@ -122,9 +134,9 @@ export default function NavigationScreen() {
   function askToConfirmArrival() {
     if (!session || session.end || !session.route) return;
     if (arrivalNeedsWarning(session, good ? gps.fix : undefined)) {
-      Alert.alert('¿Confirmas que llegaste?', 'El GPS no confirma la cercanía. Confirma solo si ya estás en el destino.', [
+      showDialog('¿Confirmas que llegaste?', 'El GPS no confirma la cercanía. Confirma solo si ya estás en el destino.', [
         { text: 'Seguir navegando', style: 'cancel' }, { text: 'He llegado', onPress: confirmArrival },
-      ]);
+      ], { icon:'flag-outline' });
     } else confirmArrival();
   }
 
@@ -202,9 +214,9 @@ export default function NavigationScreen() {
         </>}
         <Pressable accessibilityRole="button" style={[ui.fill, local.textAction]} onPress={() => {
           if (!route) { close(); return; }
-          Alert.alert('Finalizar navegación', 'Se guardará como finalizada manualmente.', [
+          showDialog('Finalizar navegación', 'Se guardará como finalizada manualmente.', [
             {text:'Continuar',style:'cancel'}, {text:'Finalizar',style:'destructive',onPress:() => end('finalizada')},
-          ]);
+          ], { icon:'stop-outline' });
         }}><Text style={local.finishText}>{route ? 'Finalizar navegación' : 'Volver a la ruta'}</Text></Pressable>
       </View>}
       {session.end && !showArrival && <>
@@ -221,14 +233,14 @@ export default function NavigationScreen() {
           <View style={local.endAction}><Button label="Cerrar" compact onPress={close} /></View>
         </View>
       </>}
-      {!session.end && <ProximityBanner />}
-      {showNotices && !session.end && <LocationNotices fid={session.target.fid} notices={notices.locations[session.target.fid]} compact />}
+      {!session.end && <ProximityBanner onOpen={id => setNoticeDetail({ session:session.id, id })} />}
+      {showNotices && !session.end && <LocationNotices fid={session.target.fid} notices={notices.locations[session.target.fid]} compact contextual />}
       {!session.end && upcomingNotice && <Chip label={'Aviso en el recorrido · ' + locationName(upcomingNotice.place)} icon="notifications-outline"
-        onPress={() => router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: upcomingNotice.notice.id,
-          referencia: String(upcomingNotice.place.fid) } })} />}
+        onPress={() => setNoticeDetail({ session:session.id, id:upcomingNotice.notice.id })} />}
       <ActivityFeedback />
     </ScrollView>
-    <BottomSheet compact visible={options && !session.end} title="Opciones de navegación" onClose={() => setOptions(false)}>
+    <BottomSheet compact visible={options && !session.end} title="Opciones de navegación"
+      onClose={() => { setOptions(false); setShowGpsStatus(false); }}>
       {!!places.length && <NavigationOption icon="flag-outline" title="Cambiar destino"
         onPress={() => { setOptions(false); setPickingDestination(true); }} />}
       <NavigationOption icon="scan-outline" title="Ver recorrido completo"
@@ -241,20 +253,25 @@ export default function NavigationScreen() {
         title={showNotices ? 'Ocultar avisos del destino' : 'Ver avisos del destino'}
         onPress={() => { setOptions(false); setShowNotices(value => !value); }} />}
       <NavigationOption icon="notifications-outline" title="Avisos cercanos"
-        onPress={() => { setOptions(false); router.push({ pathname:'/(tabs)/notices', params:{modo:'cercanos'} }); }} />
-      <NavigationOption icon="locate-outline" title="Estado del GPS" onPress={() => {
-        setOptions(false);
-        const detail = gps.fix?.accuracy;
-        Alert.alert('Estado del GPS', [gps.message, good && detail ? 'Precisión estimada: ' + Math.round(detail) + ' m' : null].filter(Boolean).join('\n'));
-      }} />
+        onPress={() => { setOptions(false); setNearbyFor(session.id); }} />
+      <NavigationOption icon="locate-outline" title={showGpsStatus ? 'Ocultar estado del GPS' : 'Estado del GPS'}
+        onPress={() => setShowGpsStatus(value => !value)} />
+      {showGpsStatus && <Text style={ui.meta} accessibilityLiveRegion="polite">
+        {gps.message}{good && gps.fix?.accuracy ? ' · Precisión estimada: ' + Math.round(gps.fix.accuracy) + ' m' : ''}
+      </Text>}
       <NavigationOption icon="checkmark-circle-outline" title="Confirmar llegada"
-        onPress={() => { setOptions(false); askToConfirmArrival(); }} />
+        onPress={askToConfirmArrival} />
     </BottomSheet>
+    {!session.end && nearbyFor === session.id &&
+      <NavigationNearbyNotices key={session.id} paused={paused} close={() => setNearbyFor(undefined)} />}
+    <NoticeDetails contextual selection={!session.end && noticeDetail?.session === session.id ? { id:noticeDetail.id } : undefined}
+      onSelect={selection => { if ('id' in selection) setNoticeDetail({ session:session.id, id:selection.id }); }}
+      close={() => setNoticeDetail(undefined)} />
     {!!places.length && !session.end && <OriginPicker mode="destination" locations={places} origin={destination}
       open={pickingDestination} onOpenChange={setPickingDestination} onSelect={fid => {
         const next = places.find(item=>item.fid===fid);
         if (!next || fid===session.target.fid) return;
-        Alert.alert('Cambiar destino', 'Se calculará una nueva ruta desde tu ubicación actual.', [
+        showDialog('Cambiar destino', 'Se calculará una nueva ruta desde tu ubicación actual.', [
           {text:'Cancelar',style:'cancel'}, {text:'Cambiar',onPress:() => start({fid,name:locationName(next)})},
         ]);
       }} />}

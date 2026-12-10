@@ -128,12 +128,16 @@ export function ProximityAlerts({ children }: PropsWithChildren) {
   </PreferenceContext.Provider>;
 }
 
-export function ProximityBanner() {
+export function ProximityBanner({ onOpen }: { onOpen?: (id: string) => void } = {}) {
   const { item, close } = useContext(BannerContext);
   if (!item) return null;
   return <ProximityNoticeCard item={item} close={close}
-    open={() => { close(); router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: item.id } }); }}
-    locate={() => { close(); router.navigate({ pathname: '/(tabs)', params: { ubicacion: String(item.fid) } }); }} />;
+    open={() => {
+      close();
+      if (onOpen) onOpen(item.id);
+      else router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: item.id } });
+    }}
+    locate={onOpen ? undefined : () => { close(); router.navigate({ pathname: '/(tabs)', params: { ubicacion: String(item.fid) } }); }} />;
 }
 
 function ProximityNoticeCard({ item, close, open, locate }: {

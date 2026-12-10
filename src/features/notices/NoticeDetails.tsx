@@ -18,8 +18,8 @@ type Selection = { id: string; fromFid?: number } | { fid: number };
 const loadDetail = (key: string, signal: AbortSignal) => noticeApi.notice(key, signal);
 const loadList = (key: number, signal: AbortSignal) => noticeApi.noticesAt(key, signal);
 
-export function NoticeDetails({ selection, close, onSelect }: {
-  selection?: Selection; close: () => void; onSelect: (selection: Selection) => void;
+export function NoticeDetails({ selection, close, onSelect, contextual = false }: {
+  selection?: Selection; close: () => void; onSelect: (selection: Selection) => void; contextual?: boolean;
 }) {
   const id = selection && 'id' in selection ? selection.id : undefined;
   const fromFid = selection && 'id' in selection ? selection.fromFid : undefined;
@@ -30,7 +30,7 @@ export function NoticeDetails({ selection, close, onSelect }: {
   const point = useCampusResource(item?.fid ?? undefined, catalogApi.location);
   const place = point.status === 'success' ? point.data : undefined;
   const onlyTests = list.status === 'success' && list.data.length > 0 && list.data.every(notice => notice.prueba);
-  const footer = item?.fid ? <View style={local.actions}>
+  const footer = item?.fid && !contextual ? <View style={local.actions}>
     <View style={styles.fill}><Button label="Ver ubicación" icon="map-outline" secondary compact onPress={() => {
       close();
       router.navigate({ pathname: '/(tabs)', params: { ubicacion: String(item.fid) } });
@@ -72,8 +72,8 @@ export function NoticeDetails({ selection, close, onSelect }: {
   </BottomSheet>;
 }
 
-export function LocationNotices({ fid, notices, scope, compact = false }: {
-  fid: number; notices?: NoticeLocation; scope?: string; compact?: boolean;
+export function LocationNotices({ fid, notices, scope, compact = false, contextual }: {
+  fid: number; notices?: NoticeLocation; scope?: string; compact?: boolean; contextual?: boolean;
 }) {
   const [selection, setSelection] = useState<Selection>();
   if (!notices?.total && !selection) return null;
@@ -94,7 +94,7 @@ export function LocationNotices({ fid, notices, scope, compact = false }: {
         count={count} showTest={!onlyTests} onPress={() => setSelection({ id: featured.id })} />
       {count > 1 && <TextAction label={'Ver los ' + count + ' avisos'} onPress={() => setSelection({ fid })} />}
     </>}
-    <NoticeDetails selection={selection} onSelect={setSelection} close={() => setSelection(undefined)} />
+    <NoticeDetails selection={selection} contextual={contextual} onSelect={setSelection} close={() => setSelection(undefined)} />
   </View>;
 }
 
