@@ -66,3 +66,7 @@ Los avisos próximos permanecen en navegación y al abandonar realmente la panta
 El usuario confirmó el funcionamiento general del candidato anterior. Este ajuste mueve el estado GPS al panel inferior y permite actualizar el origen desde una lectura válida dentro de la misma sesión, conservando el destino y el historial. Si origen y destino coinciden, la consulta ofrece cambiar cualquiera de los dos. El encuadre final usa las dimensiones reales del mapa y diferencia la finalización anticipada de la llegada confirmada. La sugerencia de llegada usa la cercanía al punto exterior y al tramo final, incluso si se ha rezagado el progreso proyectado. Solo una confirmación explícita registra la llegada.
 
 TypeScript estricto y el verificador focalizado de navegación aprobaron. Se comprobaron cuatro recorridos contra FastAPI local, incluida la ruta Puerta 1 → EPISI de 325,31 m y 20 tramos, y se reprodujo la cercanía con progreso proyectado rezagado. La comprobación visual de estos ajustes queda pendiente en Android.
+
+## Aceptación y cierre
+
+El 10 de diciembre de 2026 el usuario confirmó una nueva prueba física en Android y aprobó H.6.4.5 y su complemento de diálogos, avisos contextuales, navegación y GPS dentro del alcance probado. El código aprobado corresponde a `551d1c2`. [Inicio de la consolidación H.6.5](../h65/informe_h65.md)
