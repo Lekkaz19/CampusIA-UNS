@@ -3,8 +3,9 @@ $keytool = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.17.10-hotspot\bin\keytool
 $directory = Join-Path $env:LOCALAPPDATA 'UNS CampusIA\firma'
 $keystore = Join-Path $directory 'campusia-release.p12'
 $credential = Join-Path $directory 'campusia-release.secret'
+$backup = Join-Path $directory 'campusia-release-respaldo.p12'
 if (!(Test-Path -LiteralPath $keytool)) { throw 'No se encontró keytool de Java 17.' }
-if ((Test-Path -LiteralPath $keystore) -or (Test-Path -LiteralPath $credential)) {
+if ((Test-Path -LiteralPath $keystore) -or (Test-Path -LiteralPath $credential) -or (Test-Path -LiteralPath $backup)) {
     throw 'Ya existe material de firma. Conserva ambos archivos y reutiliza la clave existente.'
 }
 
@@ -23,7 +24,7 @@ try {
             -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -validity 10000 `
             -dname 'CN=UNS CampusIA' -storepass:env UNS_I3_KEYSTORE_PASSWORD
         if ($LASTEXITCODE -ne 0) { throw 'No se confirmó la creación de la keystore. Conserva el material para diagnosticar.' }
-        Copy-Item -LiteralPath $keystore -Destination (Join-Path $directory 'campusia-release-respaldo.p12')
+        [IO.File]::Copy($keystore, $backup)
         Write-Output 'Keystore privada, respaldo cifrado y contraseña DPAPI preparados en el perfil de Windows.'
     } finally {
         Remove-Item Env:UNS_I3_KEYSTORE_PASSWORD -ErrorAction SilentlyContinue
