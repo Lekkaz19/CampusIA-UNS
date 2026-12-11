@@ -23,15 +23,19 @@ if ($badging -notcontains "application-label:'$($config.name)'") { throw 'El nom
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($apkPath)
 try {
-    $icon = $archive.Entries | Where-Object FullName -Match '^res/mipmap-mdpi(?:-v4)?/ic_launcher.webp$' | Select-Object -First 1
-    $nativeIcon = 'C:ciaandroidappsrcmainesmipmap-mdpiic_launcher.webp'
-    if (!$icon -or !(Test-Path -LiteralPath $nativeIcon)) { throw 'Falta el recurso generado del icono aprobado.' }
-    $iconStream = $icon.Open()
-    try {
-        if ((Get-FileHash -InputStream $iconStream).Hash -ne (Get-FileHash -LiteralPath $nativeIcon).Hash) {
-            throw 'El icono del APK difiere del recurso generado.'
-        }
-    } finally { $iconStream.Dispose() }
+    # AAPT2 acorta las rutas de res en release. Compara el contenido de los WebP.
+    $packagedIcons = @{}
+    foreach ($icon in ($archive.Entries | Where-Object FullName -Match '^res/.+\.webp$')) {
+        $iconStream = $icon.Open()
+        try { $packagedIcons[(Get-FileHash -InputStream $iconStream).Hash] = $icon.FullName }
+        finally { $iconStream.Dispose() }
+    }
+    foreach ($name in 'ic_launcher', 'ic_launcher_foreground', 'ic_launcher_monochrome') {
+        $nativeIcon = "C:/cia/android/app/src/main/res/mipmap-mdpi/$name.webp"
+        $expected = (Get-FileHash -LiteralPath $nativeIcon).Hash
+        if (!$packagedIcons.ContainsKey($expected)) { throw "Falta el recurso generado $name en el APK." }
+        Write-Output "$name coincide con $($packagedIcons[$expected])"
+    }
     $entry = $archive.GetEntry('assets/index.android.bundle')
     if (!$entry) { throw 'Falta el bundle JavaScript integrado.' }
     $buffer = [IO.MemoryStream]::new()

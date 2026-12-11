@@ -23,7 +23,7 @@ $copia = 'E:\campusia-release-respaldo.p12'
 (Get-FileHash -LiteralPath $fuente).Hash -eq (Get-FileHash -LiteralPath $copia).Hash
 ```
 
-Mantén el mismo identificador y la misma clave privada para futuras actualizaciones. Aumenta `android.versionCode` en cada entrega. Desde `C:\cia\android`, compila el binario con `gradlew.bat --init-script C:\cia\scripts\administracion\android-release-unsigned.gradle :app:assembleRelease` en la terminal de compilación configurada con Java 17 y la URL anterior. El script de Gradle desactiva la configuración predeterminada de firma de depuración para release. Después, desde la copia principal, firma el archivo generado.
+Mantén el mismo identificador y la misma clave privada para futuras actualizaciones. Aumenta `android.versionCode` en cada entrega. El script de Gradle desactiva la firma de depuración para release. Usa la siguiente configuración para compilar desde el worktree corto.
 
 ```powershell
 Set-Location C:\cia
@@ -35,14 +35,26 @@ $env:EXPO_PUBLIC_API_URL = 'https://uns-campusia-validation.onrender.com'
 $env:EXPO_NO_DOTENV = '1'
 npx.cmd expo prebuild --platform android --no-install
 Set-Location .\android
-.\gradlew.bat --console=plain --init-script C:\cia\scripts\administracion\android-release-unsigned.gradle :app:assembleRelease
+.\gradlew.bat --console=plain --max-workers=2 --init-script C:\cia\scripts\administracion\android-release-unsigned.gradle '-Pandroid.enableMinifyInReleaseBuilds=false' :app:assembleRelease
 ```
+
+La primera ejecución se interrumpió durante R8. La reanudación conservó las bibliotecas nativas y el bundle Hermes, limitó Gradle a dos trabajadores y desactivó la minificación de bytecode Android para completar el empaquetado con D8. Se conserva el tipo release, la firma privada y la configuración sin depuración.
 
 ```powershell
 powershell.exe -NoProfile -File .\scripts\administracion\firmar-release-android.ps1
 ```
 
 El script alinea el APK antes de firmarlo, verifica después el certificado y la alineación y calcula el SHA-256. Conserva la huella pública del certificado como referencia para validar próximas versiones. [Firma de aplicaciones Android](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
+
+## APK generado
+
+- Archivo local `dist/UNS-CampusIA-v1.0.0.apk`, 146 797 060 bytes.
+- SHA-256 `C790EA06AD836DBDBD29D41FDCE994A5ECB4377AEBCAF881DE754CE5E31ECFBD`.
+- `apksigner` confirmó las firmas v2 y v3. El certificado coincide con la huella pública de la keystore. `zipalign` validó la alineación de 16 KiB de bibliotecas.
+- `aapt` confirmó versión 1.0.0, código 2, minSdk 24, targetSdk 36 y las arquitecturas `arm64-v8a`, `armeabi-v7a`, `x86` y `x86_64`. El manifiesto no declara el APK como depurable.
+- Los recursos de icono principal, adaptativo y monocromático coinciden por hash con los WebP generados para el recurso aprobado. AAPT2 acortó sus rutas internas.
+- El APK incorpora el bundle Hermes con la URL HTTPS de Render y la cartografía local. La revisión automatizada no encontró archivos privados ni patrones de credenciales en el bundle.
+- TypeScript estricto y los verificadores de sesión, Expo Router y cartografía pasaron. El primer intento terminó interrumpido durante R8 y la ejecución de reanudación de Gradle pasó.
 
 ## Instalación y comprobación independiente
 
@@ -51,3 +63,5 @@ Copia el APK release firmado al dispositivo y ábrelo mediante un gestor de arch
 La instalación de desarrollo con el mismo identificador usa una firma distinta. Android rechazará reemplazarla con el release. Para conservar esa instalación y sus datos, prueba el release en otro dispositivo o en un emulador independiente. Si luego quieres sustituirla en el teléfono actual, decide y respalda primero lo que necesites conservar. La desinstalación no se automatiza.
 
 Prueba con Metro detenido y USB desconectado. Verifica bienvenida, registro, inicio de sesión, administración, mapa, búsqueda, rutas, vista previa, GPS, favoritos, historial, avisos y Mimi. Comprueba recuperación ante arranque en frío y pérdida de red. El mensaje «Cannot connect to Expo CLI» pertenece al flujo en el que una compilación de desarrollo intenta encontrar su servidor. La prueba de distribución debe confirmar que el bundle integrado se abre por sí solo.
+
+El emulador de solo lectura quedó `offline` durante la comprobación y el teléfono dejó de estar disponible en ADB. La configuración autónoma se verificó en el artefacto firmado. La ejecución de este APK sin Metro, la revisión visual de Expo Router y el recorrido funcional completo en Android físico siguen pendientes. La instalación de desarrollo y sus datos se conservaron.
