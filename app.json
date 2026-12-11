@@ -3,7 +3,7 @@
     "name": "UNS CampusIA",
     "slug": "uns-campusia",
     "scheme": "unscampusia",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/identidad/icon.png",
     "userInterfaceStyle": "light",
@@ -28,6 +28,7 @@
     },
     "android": {
       "package": "pe.edu.uns.campusia",
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/identidad/adaptive-foreground.png",
         "backgroundColor": "#8A0F21",
