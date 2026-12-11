@@ -137,7 +137,7 @@ export function ProximityBanner({ onOpen }: { onOpen?: (id: string) => void } = 
       if (onOpen) onOpen(item.id);
       else router.push({ pathname: '/(tabs)/notices', params: { modo: 'cercanos', aviso: item.id } });
     }}
-    locate={onOpen ? undefined : () => { close(); router.navigate({ pathname: '/(tabs)', params: { ubicacion: String(item.fid) } }); }} />;
+    locate={onOpen ? undefined : () => { close(); router.navigate({ pathname: '/(tabs)/map', params: { ubicacion: String(item.fid) } }); }} />;
 }
 
 function ProximityNoticeCard({ item, close, open, locate }: {

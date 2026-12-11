@@ -46,7 +46,8 @@ for (const role of ['administrador', 'empleado', 'miembro']) {
   assert.deepEqual(f.revoked, [first, next]);
   const reboot = createAuthSession(f.services);
   await reboot.restore();
-  assert.equal(f.states.at(-1).phase, 'guest');
+  assert.equal(f.states.at(-1).phase, 'signedOut');
+  assert.deepEqual(JSON.parse(f.stored), { mode: 'guest' });
 }
 {
   const f = fixture(first);

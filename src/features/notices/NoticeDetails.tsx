@@ -33,7 +33,7 @@ export function NoticeDetails({ selection, close, onSelect, contextual = false }
   const footer = item?.fid && !contextual ? <View style={local.actions}>
     <View style={styles.fill}><Button label="Ver ubicación" icon="map-outline" secondary compact onPress={() => {
       close();
-      router.navigate({ pathname: '/(tabs)', params: { ubicacion: String(item.fid) } });
+      router.navigate({ pathname: '/(tabs)/map', params: { ubicacion: String(item.fid) } });
     }} /></View>
     {place?.ruta_disponible && <View style={styles.fill}><Button label="Cómo llegar" icon="navigate-outline" compact onPress={() => {
       close();

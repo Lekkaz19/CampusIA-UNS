@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../src/shared/components/CampusUI';
 import { useCampus } from '../src/features/auth/session';
 import { ConnectionStatus } from '../src/shared/components/BackendConnection';
 
 export default function Welcome() {
-  const { authPhase } = useCampus();
+  const { authPhase, ready } = useCampus();
   const [focused, setFocused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [pulses] = useState(() => [new Animated.Value(0), new Animated.Value(0)]);
@@ -54,8 +54,7 @@ export default function Welcome() {
     };
   }, [focused, pulses, reduceMotion]);
 
-  if (authPhase === 'authenticated' || authPhase === 'guest') return <Redirect href="/(tabs)" />;
-  if (authPhase === 'expired') return <Redirect href="/access" />;
+  const authenticated = authPhase === 'authenticated';
   return (
     <SafeAreaView style={styles.root}>
       {focused && <StatusBar style="light" />}
@@ -78,9 +77,10 @@ export default function Welcome() {
       <View style={styles.footer}>
         <Text style={styles.description}>Aulas, pabellones y servicios de la Universidad Nacional del Santa.</Text>
         <ConnectionStatus />
-        <Pressable accessibilityRole="button" onPress={() => router.push('/access')} style={styles.start}>
-          <Text style={styles.startText}>Comenzar</Text>
-          <Ionicons name="arrow-forward" size={20} color={colors.red} />
+        <Pressable accessibilityRole="button" accessibilityState={{ busy: !ready, disabled: !ready }} disabled={!ready}
+          onPress={() => authenticated ? router.replace('/(tabs)/map') : router.push('/access')} style={styles.start}>
+          <Text style={styles.startText}>{!ready ? 'Comprobando sesión…' : authenticated ? 'Continuar' : 'Comenzar'}</Text>
+          {!ready ? <ActivityIndicator color={colors.red} /> : <Ionicons name="arrow-forward" size={20} color={colors.red} />}
         </Pressable>
       </View>
     </SafeAreaView>

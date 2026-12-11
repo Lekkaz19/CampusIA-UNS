@@ -75,7 +75,7 @@ export function createAuthSession(services: Services) {
         if (stored.mode === 'authenticated') revoke(stored.token);
         return;
       }
-      if (stored.mode !== 'authenticated') { services.publish({ phase: stored.mode }); return; }
+      if (stored.mode !== 'authenticated') { services.publish({ phase: 'signedOut' }); return; }
       restoring = stored.token;
       if (services.available) {
         const available = await services.available();

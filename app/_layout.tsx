@@ -9,6 +9,8 @@ import { colors } from '../src/shared/components/CampusUI';
 import { CampusDialogs } from '../src/shared/components/CampusDialog';
 import { BackendConnection } from '../src/shared/components/BackendConnection';
 
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function RootLayout() {
   return (
     <BackendConnection>

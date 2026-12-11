@@ -98,14 +98,14 @@ export default function NavigationScreen() {
 
   if (!session) return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     <View style={local.panel}><Empty title="Sin navegación activa" detail="Abre un destino y selecciona Iniciar navegación." />
-      <Button label="Volver al mapa" onPress={() => router.navigate('/(tabs)')} /></View>
+      <Button label="Volver al mapa" onPress={() => router.navigate('/(tabs)/map')} /></View>
   </SafeAreaView>;
 
   function close() {
     if (session?.end) dismiss();
     else end('cancelada');
     if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)');
+    else router.replace('/(tabs)/map');
   }
 
   const route = session.route;

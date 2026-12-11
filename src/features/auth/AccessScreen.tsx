@@ -61,12 +61,12 @@ export default function Access() {
     Keyboard.dismiss();
     setPassword('');
     setError('');
-    try { if (await enterGuest()) router.replace('/(tabs)'); }
+    try { if (await enterGuest()) router.replace('/(tabs)/map'); }
     catch { setError('No se pudo limpiar la sesión local. Vuelve a intentarlo.'); }
     finally { enteringGuest.current = false; setGuestBusy(false); }
   }
 
-  if (authPhase === 'authenticated') return <Redirect href="/(tabs)" />;
+  if (authPhase === 'authenticated') return <Redirect href="/(tabs)/map" />;
   if (!ready) return <Page header title={authPhase === 'closing' ? 'Cerrando sesión…' : 'Comprobando sesión…'}>
     {authPhase === 'initializing' && <ConnectionStatus compact />}
     <ActivityIndicator accessibilityLabel="Comprobando sesión" color={colors.red} />
