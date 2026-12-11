@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createAvailability } from '../../src/shared/services/availability.ts';
 import { CampusApiError, request } from '../../src/shared/services/http.ts';
 import { createAuthSession } from '../../src/features/auth/authSession.ts';
+import { advance, buildTrack, emptyProgress, pointAt } from '../../src/features/navigation/navigationModel.ts';
 
 const healthy = { estado:'ok', base_de_datos:'disponible' };
 const states = [];
@@ -70,6 +71,15 @@ globalThis.fetch = async () => { calls++; throw new Error('Fallo de red simulado
 try {
   await assert.rejects(request('/acciones', new AbortController().signal, 0, { item:1 }, 'POST'),
     { kind:'network' });
+  assert.equal(calls, 1);
+  const track = buildTrack([[0, 0], [.001, 0]]);
+  const destination = pointAt(track, track.total);
+  let progress = emptyProgress();
+  for (const [index, at] of [0, 5, 10, 15].entries()) {
+    progress = advance(track, progress, { position:pointAt(track, at), timestamp:3500 * index, accuracy:3, speed:1.4 },
+      destination).progress;
+  }
+  assert.ok(progress.travelled >= 10);
   assert.equal(calls, 1);
 } finally {
   globalThis.fetch = originalFetch;
