@@ -69,7 +69,7 @@ El entorno verificado usa Node.js 24.23.0, npm 11.21.3, Expo SDK 58, `expo-locat
 | --- | --- | --- |
 | `UNS_GPS_MAX_ACCURACY_M` | 20 m | Precisión horizontal mínima para considerar una posición apta. |
 | `UNS_GPS_MAX_AGE_S` | 45 s | Antigüedad máxima de la medición. El servidor tolera hasta 8 s de adelanto de reloj. |
-| `UNS_GPS_MAX_SNAP_M` | 18 m | Distancia máxima al punto proyectado. Se comprueba también la distancia más la incertidumbre hasta 23 m con los valores iniciales. |
+| `UNS_GPS_MAX_SNAP_M` | 25 m | Distancia máxima al punto proyectado. Con los valores predeterminados, la separación más la incertidumbre no supera 35 m. |
 | `UNS_GPS_MAX_ACCESS_M` | 30 m | Proximidad a accesos del catálogo conectados a la red. |
 | `UNS_GPS_COVERAGE_M` | 45 m | Radio provisional para distinguir cercanía a la red de una posición fuera de cobertura. |
 

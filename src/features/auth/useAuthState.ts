@@ -6,6 +6,7 @@ import { accountRoleLabels } from './accountLabels';
 import { createAuthSession, type SessionState } from './authSession';
 import { authApi, type Account } from './authService';
 import { activityApi } from '../profile/activityService';
+import { useBackendConnection } from '../../shared/components/BackendConnection';
 
 const base = apiBase();
 const STORE = base?.startsWith('https://')
@@ -17,6 +18,7 @@ export const canManagePlaces = (role: Role) => role === 'Administrador';
 export const canManageNotices = (role: Role) => role === 'Empleado' || canManagePlaces(role);
 
 export function useAuthState(clearPrivate: () => void) {
+  const { state: connection, check } = useBackendConnection();
   const [session, setSession] = useState<SessionState>({ phase: 'initializing' });
   const account = session.phase === 'authenticated' ? session.credentials.perfil : undefined;
   const token = session.phase === 'authenticated' ? session.credentials.token : undefined;
@@ -28,6 +30,7 @@ export function useAuthState(clearPrivate: () => void) {
       read: () => SecureStore.getItemAsync(STORE),
       write: value => SecureStore.setItemAsync(STORE, value),
       erase: () => SecureStore.deleteItemAsync(STORE),
+      available: check,
       renew: authApi.renew, revoke: authApi.logout,
       publish: value => {
         const credentials = value.phase === 'authenticated' ? value.credentials : undefined;
@@ -47,6 +50,12 @@ export function useAuthState(clearPrivate: () => void) {
     return () => { auth.invalidate(); bindPrivateSession(undefined, auth.expire); };
   }, [auth]);
 
+  useEffect(() => {
+    if ((connection === 'available' || connection === 'recovered') && session.phase === 'signedOut' && session.deferred) {
+      void auth.restore();
+    }
+  }, [auth, connection, session]);
+
   const expiry = session.phase === 'authenticated' ? session.credentials.vence : undefined;
   useEffect(() => {
     if (!token || !expiry) return;
@@ -57,6 +66,7 @@ export function useAuthState(clearPrivate: () => void) {
   }, [token, expiry, auth]);
 
   async function signIn(email: string, password: string, name?: string) {
+    if (!await check()) throw new Error('No pudimos conectar. Vuelve a intentarlo.');
     return auth.login(() => authApi.login(email, password, name));
   }
 

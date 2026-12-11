@@ -6,6 +6,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../src/shared/components/CampusUI';
 import { useCampus } from '../src/features/auth/session';
+import { ConnectionStatus } from '../src/shared/components/BackendConnection';
 
 export default function Welcome() {
   const { authPhase } = useCampus();
@@ -76,6 +77,7 @@ export default function Welcome() {
       </View>
       <View style={styles.footer}>
         <Text style={styles.description}>Aulas, pabellones y servicios de la Universidad Nacional del Santa.</Text>
+        <ConnectionStatus />
         <Pressable accessibilityRole="button" onPress={() => router.push('/access')} style={styles.start}>
           <Text style={styles.startText}>Comenzar</Text>
           <Ionicons name="arrow-forward" size={20} color={colors.red} />

@@ -2,10 +2,12 @@ import { cachedRequest } from './requestCache.ts';
 
 export class CampusApiError extends Error {
   readonly status?: number;
+  readonly kind?: 'database' | 'timeout' | 'network' | 'configuration';
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, kind?: CampusApiError['kind']) {
     super(message);
     this.status = status;
+    this.kind = kind;
     this.name = 'CampusApiError';
   }
 }
@@ -15,27 +17,27 @@ export function apiBase(): string | undefined {
 }
 
 export async function request<T>(pathname: string, signal: AbortSignal, ttl = 0, body?: unknown,
-  method?: string, token?: string): Promise<T> {
+  method?: string, token?: string, timeoutMs?: number): Promise<T> {
   const base = apiBase();
   if (!base || !/^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[a-z0-9_./-]*)?$/i.test(base)) {
-    throw new CampusApiError('Configura EXPO_PUBLIC_API_URL con la IP de tu computadora o la URL HTTPS de la API.');
+    throw new CampusApiError('Configura EXPO_PUBLIC_API_URL con la IP de tu computadora o la URL HTTPS de la API.', undefined, 'configuration');
   }
   if (typeof __DEV__ !== 'undefined' && !__DEV__ && !base.startsWith('https://')) {
-    throw new CampusApiError('Esta versión de CampusIA requiere una dirección HTTPS.');
+    throw new CampusApiError('Esta versión de CampusIA requiere una dirección HTTPS.', undefined, 'configuration');
   }
 
   return cachedRequest(base + pathname, signal, token ? 0 : ttl,
-    requestSignal => fetchJson<T>(base + '/api/v1' + pathname, requestSignal, body, method, token));
+    requestSignal => fetchJson<T>(base + '/api/v1' + pathname, requestSignal, body, method, token, timeoutMs));
 }
 
 export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unknown, method?: string,
-  token?: string): Promise<T> {
+  token?: string, timeoutMs?: number): Promise<T> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   signal.addEventListener('abort', cancel, { once: true });
   if (signal.aborted) cancel();
   const hosted = url.startsWith('https://');
-  const timeout = setTimeout(cancel, hosted ? 65000 : 12000);
+  const timeout = setTimeout(cancel, timeoutMs ?? (hosted ? 65000 : 12000));
   try {
     const response = await fetch(url, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
@@ -46,9 +48,12 @@ export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unkn
     });
     if (!response.ok) {
       const body = await response.json().catch(() => undefined);
+      if (response.status === 503 && body?.detail === 'Base de datos no disponible') {
+        throw new CampusApiError(body.detail, response.status, 'database');
+      }
       const detail = response.status < 500 && typeof body?.detail === 'string' ? body.detail : undefined;
       const temporary = hosted && [502, 503, 504].includes(response.status);
-      throw new CampusApiError(detail ?? (temporary ? 'El servidor se está iniciando o está temporalmente ocupado. Reintenta en unos segundos.'
+      throw new CampusApiError(detail ?? (temporary ? 'El servidor no está disponible temporalmente. Reintenta en unos segundos.'
         : 'La API no pudo completar la consulta.'), response.status);
     }
     if (hosted && response.status !== 204 && !response.headers.get('content-type')?.includes('application/json')) {
@@ -59,7 +64,8 @@ export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unkn
     if (error instanceof CampusApiError) throw error;
     throw new CampusApiError(controller.signal.aborted
       ? hosted ? 'El servidor está tardando en responder. Intenta nuevamente.' : 'La consulta superó el tiempo de espera. Intenta nuevamente.'
-      : 'No se pudo conectar con FastAPI. Comprueba la red y la dirección configurada.');
+      : 'No se pudo conectar con FastAPI. Comprueba la red y la dirección configurada.',
+      undefined, controller.signal.aborted ? 'timeout' : 'network');
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener('abort', cancel);

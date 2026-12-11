@@ -7,9 +7,11 @@ import { ProximityAlerts } from '../src/features/notices/ProximityAlerts';
 import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/features/auth/session';
 import { colors } from '../src/shared/components/CampusUI';
 import { CampusDialogs } from '../src/shared/components/CampusDialog';
+import { BackendConnection } from '../src/shared/components/BackendConnection';
 
 export default function RootLayout() {
   return (
+    <BackendConnection>
     <CampusSession>
       <CampusDialogs>
       <GpsProvider>
@@ -24,6 +26,7 @@ export default function RootLayout() {
       </GpsProvider>
       </CampusDialogs>
     </CampusSession>
+    </BackendConnection>
   );
 }
 

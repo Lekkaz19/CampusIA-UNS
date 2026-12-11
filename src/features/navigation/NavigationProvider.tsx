@@ -185,7 +185,8 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     } catch {
       if (!fresh()) return;
       update({ ...current.current!, stage:session.route ? 'retry' : 'blocked',
-        message:'No se pudo obtener una ruta de FastAPI. Puedes reintentar.' });
+        message:session.route ? 'No pudimos actualizar la ruta. Puedes continuar con el trazado actual y reintentar al recuperar la conexión.' :
+          'No se pudo calcular el recorrido. Comprueba la conexión y vuelve a intentarlo.' });
     } finally {
       if (flight.current === controller) flight.current = undefined;
     }

@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, colors, Page, styles } from '../../shared/components/CampusUI';
 import { FieldLabel, Surface, TextAction } from '../../shared/components/WorkspaceUI';
 import { useCampus } from './session';
 import { authApi } from './authService';
-import { apiBase, CampusApiError } from '../../shared/services/campus';
+import { CampusApiError } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
+import { ConnectionStatus } from '../../shared/components/BackendConnection';
 
 async function loadCapabilities(_: string, signal: AbortSignal) {
   try {
@@ -32,15 +33,7 @@ export default function Access() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [guestBusy, setGuestBusy] = useState(false);
-  const [slowHosted, setSlowHosted] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    setSlowHosted(false);
-    if (!busy || !/^https:\/\/[^/]+\.onrender\.com(?:\/|$)/i.test(apiBase() ?? '')) return;
-    const timer = setTimeout(() => setSlowHosted(true), 3500);
-    return () => clearTimeout(timer);
-  }, [busy]);
 
   async function submit() {
     if (!ready || submitting.current || enteringGuest.current) return;
@@ -75,6 +68,7 @@ export default function Access() {
 
   if (authPhase === 'authenticated') return <Redirect href="/(tabs)" />;
   if (!ready) return <Page header title={authPhase === 'closing' ? 'Cerrando sesión…' : 'Comprobando sesión…'}>
+    {authPhase === 'initializing' && <ConnectionStatus compact />}
     <ActivityIndicator accessibilityLabel="Comprobando sesión" color={colors.red} />
     {authPhase === 'initializing' && <TextAction label="Ingresar como visitante" disabled={guestBusy}
       onPress={() => { void guest(); }} />}
@@ -87,6 +81,7 @@ export default function Access() {
       <Text style={access.title} accessibilityRole="header">{register ? 'Crea tu cuenta' : 'Bienvenido al Campus I'}</Text>
       <Text style={access.subtitle}>{register ? 'Guarda tus lugares y recorridos en tu cuenta.' : 'Inicia sesión para recuperar tu actividad.'}</Text>
     </View>
+    <ConnectionStatus compact />
     <Surface>
       {register && <View style={{ gap: 5 }}><FieldLabel>Nombres</FieldLabel><TextInput autoComplete="name" value={name} onChangeText={setName} maxLength={100} editable={!busy && !guestBusy}
         placeholder="Nombres" accessibilityLabel="Nombres" placeholderTextColor={colors.muted} style={styles.input} /></View>}
@@ -112,9 +107,6 @@ export default function Access() {
       {register && <Text style={styles.meta}>El correo queda pendiente de verificación institucional.</Text>}
       {!!error && <Text accessibilityLiveRegion="polite" style={{ color: colors.red }}>{error}</Text>}
       {!!sessionError && <Text accessibilityLiveRegion="polite" style={styles.meta}>{sessionError}</Text>}
-      {busy && slowHosted && <Text accessibilityLiveRegion="polite" style={styles.meta}>
-        Conectando con el servicio. La primera carga puede tardar unos segundos.
-      </Text>}
       <Button label={busy ? register ? 'Creando cuenta…' : 'Iniciando sesión…' : register ? 'Crear cuenta' : 'Ingresar'}
         busy={busy} disabled={guestBusy}
         icon="log-in-outline" onPress={() => { void submit(); }} />

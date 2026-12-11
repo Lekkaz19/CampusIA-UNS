@@ -1,13 +1,14 @@
 import type { Credentials } from './authService.ts';
 
 type Stored = { mode: 'authenticated'; token: string } | { mode: 'guest' | 'signedOut' };
-export type SessionState = { phase: 'initializing' | 'signedOut' | 'guest' | 'closing' | 'expired'; notice?: string }
+export type SessionState = { phase: 'initializing' | 'signedOut' | 'guest' | 'closing' | 'expired'; notice?: string; deferred?: true }
   | { phase: 'authenticated'; credentials: Credentials };
 type Services = {
   read: () => Promise<string | null>;
   write: (value: string) => Promise<void>;
   erase: () => Promise<void>;
   renew: (token: string) => Promise<Credentials>;
+  available?: () => Promise<boolean>;
   revoke: (token: string) => Promise<void>;
   publish: (state: SessionState) => void;
 };
@@ -76,6 +77,14 @@ export function createAuthSession(services: Services) {
       }
       if (stored.mode !== 'authenticated') { services.publish({ phase: stored.mode }); return; }
       restoring = stored.token;
+      if (services.available) {
+        const available = await services.available();
+        if (operation !== generation) return;
+        if (!available) {
+          services.publish({ phase: 'signedOut', deferred: true, notice: 'Tu sesión sigue guardada. La comprobaremos al recuperar la conexión.' });
+          return;
+        }
+      }
       await accept(await services.renew(stored.token), operation);
     } catch (error) {
       if (operation !== generation) return;
