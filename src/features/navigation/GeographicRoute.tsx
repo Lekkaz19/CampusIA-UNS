@@ -251,6 +251,7 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, ro
   }, [playing, finished, frame]);
 
   function toggle() {
+    if (!started || finished) setCameraAction({ kind: 'route' });
     if (finished) {
       setFrame(0);
       setPlaying(true);

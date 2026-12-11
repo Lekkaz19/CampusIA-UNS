@@ -1,5 +1,5 @@
-import { useId, type ReactElement } from 'react';
-import { Image, type ImageSourcePropType } from 'react-native';
+import { cloneElement, useId, type ReactElement } from 'react';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import { GeoJSONSource, Layer, Marker as NativeMarker, ViewAnnotation, Callout, type StyleSpecification } from '@maplibre/maplibre-react-native';
 import type { FeatureCollection, LineString, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
@@ -61,15 +61,18 @@ export function Circle({ center, radius, fillColor, strokeColor, strokeWidth }: 
   </GeoJSONSource>;
 }
 
-export function Marker({ coordinate, image, children, onPress, title, description, accessibilityLabel, zIndex }: {
+export function Marker({ coordinate, image, children, onPress, title, description, accessibilityLabel, zIndex, moving }: {
   coordinate: LatLng; image?: ImageSourcePropType; children?: ReactElement; onPress?: () => void;
-  title?: string; description?: string; accessibilityLabel?: string; zIndex?: number;
+  title?: string; description?: string; accessibilityLabel?: string; zIndex?: number; moving?: boolean;
 }) {
+  const id = useId();
   const point = [coordinate.longitude, coordinate.latitude] as [number, number];
   const picture = children ?? <Image source={image} accessibilityLabel={accessibilityLabel ?? title}
     resizeMode="contain" style={{ width: 36, height: 36 }} />;
-  if (onPress) return <NativeMarker lngLat={point} onPress={onPress} accessibilityRole="button"
-    accessibilityLabel={accessibilityLabel ?? title} style={{ zIndex }}>{picture}</NativeMarker>;
-  return <ViewAnnotation lngLat={point} title={title} snippet={description}
-    children={title ? [picture, <Callout key="title" title={title} />] : picture} />;
+  if (onPress || moving) return <NativeMarker id={id} lngLat={point} onPress={onPress} accessibilityRole={onPress ? 'button' : 'image'}
+    accessibilityLabel={accessibilityLabel ?? title} style={{ zIndex }}>
+    {moving ? <View collapsable={false} pointerEvents="none">{picture}</View> : picture}
+  </NativeMarker>;
+  return <ViewAnnotation id={id} lngLat={point} title={title} snippet={description}
+    children={title ? [cloneElement(picture, { key: 'picture' }), <Callout key="title" title={title} />] : picture} />;
 }

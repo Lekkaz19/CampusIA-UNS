@@ -256,7 +256,7 @@ export const GeographicMap = memo(function GeographicMap({
         title={device ? 'Mi ubicación GPS' : 'Última posición aceptada'} zIndex={6}>
         <View style={[styles.liveDot, !device && styles.staleDot]} />
       </Marker>}
-      {preview && <Marker key="peaton" coordinate={mapCoordinates(preview)} zIndex={5} image={pedestrianImage} title="Persona caminando · Vista previa" />}
+      {preview && <Marker key="peaton" moving coordinate={mapCoordinates(preview)} zIndex={8} image={pedestrianImage} title="Persona caminando · Vista previa" />}
     </Map>
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);

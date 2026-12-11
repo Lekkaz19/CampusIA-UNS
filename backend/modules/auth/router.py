@@ -1,5 +1,6 @@
 """Adaptadores HTTP de cuentas y compatibilidad con backend.auth."""
 from fastapi import APIRouter, Request
+from backend.core.config import registration_enabled
 
 from . import service
 from .contracts import Login, PasswordChange, Register
@@ -16,12 +17,17 @@ router = APIRouter(prefix="/api/v1", tags=["Cuentas"])
 
 @router.get("/auth/capacidades")
 def account_capabilities(request: Request):
-    return {"registro_publico": request.app.state.environment == 'development'}
+    return {"registro_publico": public_registration(request)}
+
+
+def public_registration(request: Request):
+    state = request.app.state
+    return registration_enabled(state.environment, getattr(state, 'registration_setting', None))
 
 
 @router.post("/auth/registro", status_code=201)
 def register(data: Register, request: Request, conn: DB):
-    return service.register(data, conn, address=client_address(request), enabled=request.app.state.environment == 'development')
+    return service.register(data, conn, address=client_address(request), enabled=public_registration(request))
 
 
 @router.post("/auth/login")

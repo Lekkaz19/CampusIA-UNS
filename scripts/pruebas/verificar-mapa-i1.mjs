@@ -29,7 +29,10 @@ assert.match(source, /mapStyle=\{campusStyle\}/);
 assert.match(source, /onRegionWillChange=.*userInteraction/);
 assert.match(source, /openstreetmap\.org\/copyright/);
 assert.doesNotMatch(source, /react-native-maps|demotiles|maps\.google/);
-assert.match(read('src/features/map/CampusMapLayers.tsx'), /<NativeMarker .*onPress=\{onPress\}/);
+const annotations = read('src/features/map/CampusMapLayers.tsx');
+assert.match(annotations, /<NativeMarker .*onPress=\{onPress\}/);
+assert.match(annotations, /cloneElement\(picture, \{ key: 'picture' \}\)/);
+assert.match(source, /<Marker key="peaton" moving\b/);
 assert.match(read('app.json'), /"@maplibre\/maplibre-react-native"/);
 
 const response = await campusApi.map(new AbortController().signal);

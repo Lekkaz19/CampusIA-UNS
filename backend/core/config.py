@@ -20,6 +20,12 @@ def app_environment(env):
     return environment
 
 
+def registration_enabled(environment, setting=None):
+    return environment in ('development', 'validation') and (
+        environment == 'development' if setting is None else setting == '1'
+    )
+
+
 def remote_connection(env, prefix):
     names = ('HOST', 'NAME', 'USER', 'PASSWORD')
     values = [env.get(prefix + name) for name in names]

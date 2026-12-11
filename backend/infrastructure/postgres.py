@@ -7,7 +7,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-from backend.core.config import Settings
+from backend.core.config import Settings, configuration
 
 
 def hosted_session(conn, *, read_only):
@@ -43,6 +43,7 @@ async def database_lifespan(app: FastAPI):
             write_pool.open()
         app.state.writer = write_pool
         app.state.environment = settings.environment
+        app.state.registration_setting = configuration().get('UNS_PUBLIC_REGISTRATION')
         pool.open(wait=settings.environment == 'development', timeout=10)
         app.state.pool = pool
         yield
