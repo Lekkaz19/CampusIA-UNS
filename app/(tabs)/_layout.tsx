@@ -3,8 +3,6 @@ import { router, Tabs } from 'expo-router';
 import type { IconName } from '../../src/shared/components/CampusUI';
 import { colors } from '../../src/shared/components/CampusUI';
 
-export const unstable_settings = { initialRouteName: 'map' };
-
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'map', title: 'Mapa', icon: 'map-outline' },
   { name: 'search', title: 'Buscar', icon: 'search-outline' },

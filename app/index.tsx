@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../src/shared/components/CampusUI';
 import { useCampus } from '../src/features/auth/session';
@@ -66,7 +66,9 @@ export default function Welcome() {
               transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.7] }) }],
             }]} />
           ))}
-          <Image source={require('../assets/identidad/adaptive-foreground.png')} style={styles.mark} resizeMode="contain" />
+          <View style={styles.pin}>
+            <Ionicons name="location" size={46} color={colors.red} />
+          </View>
         </View>
         <Text style={styles.uns}>UNS</Text>
         <Text style={styles.title}>Campus<Text style={styles.accent}>IA</Text></Text>
@@ -91,7 +93,9 @@ const styles = StyleSheet.create({
   logo: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
   ring: { position: 'absolute', width: 86, height: 86, borderRadius: 43, borderWidth: 2, borderColor: '#FFFFFFB3' },
   staticRing: { position: 'absolute', width: 124, height: 124, borderRadius: 62, borderWidth: 1, borderColor: '#FFFFFF65' },
-  mark: { width: 142, height: 142 },
+  pin: { width: 86, height: 86, borderRadius: 43, backgroundColor: colors.white,
+    justifyContent: 'center', alignItems: 'center', elevation: 4,
+    shadowColor: colors.darkRed, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 8 },
   uns: { color: '#FFD5DD', letterSpacing: 6, fontSize: 16, fontWeight: '900' },
   title: { color: colors.white, fontSize: 56, fontWeight: '900', letterSpacing: -2 },
   accent: { color: '#FFD5DD' },
