@@ -41,7 +41,7 @@ function visit(file) {
 for (const file of edges.keys()) visit(file);
 assert.deepEqual(cycles, []);
 assert.equal(screens.length, 19);
-assert.equal(assets.length, 429);
+assert.equal(assets.filter(path => !path.startsWith('assets/identidad/')).length, 429);
 const sharedToFeatures = [...edges].filter(([file]) => file.startsWith('src/shared/'))
   .flatMap(([file, targets]) => targets.filter(target => target.startsWith('src/features/')).map(target => [file, target]));
 if (!baseline) {
@@ -52,7 +52,7 @@ if (!baseline) {
     if (!/^src\/features\/.*(?:Service|Refresh)\.ts$/.test(file)) continue;
     assert.ok(targets.every(target => !facades.has(target) && !target.endsWith('.tsx')), file);
   }
-  for (const route of ['(tabs)/index', '(tabs)/search', '(tabs)/profile', '(tabs)/notices', 'access',
+  for (const route of ['(tabs)/map', '(tabs)/search', '(tabs)/profile', '(tabs)/notices', 'access',
     'navigation', 'manage-notices', 'notice-editor', 'activity/[section]']) {
     assert.match(readFileSync(join(root, 'app', route + '.tsx'), 'utf8').trim(),
       /^export \{ default \} from '[^']+';$/);

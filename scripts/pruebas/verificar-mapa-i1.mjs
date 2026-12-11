@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { campusApi } from '../../src/shared/services/campus.ts';
 import { boundsRegion, geodesicRing, mapCoordinates, regionBounds } from '../../src/features/map/mapGeometry.ts';
 import { meters } from '../../src/features/navigation/navigationModel.ts';
+import { mapLabelIds } from '../../src/features/map/markerClusters.ts';
 
 const read = name => readFileSync(new URL('../../' + name, import.meta.url), 'utf8');
 const campus = JSON.parse(read('assets/cartografia/caminos-campus.json'));
@@ -33,7 +34,25 @@ const annotations = read('src/features/map/CampusMapLayers.tsx');
 assert.match(annotations, /<NativeMarker .*onPress=\{onPress\}/);
 assert.match(annotations, /cloneElement\(picture, \{ key: 'picture' \}\)/);
 assert.match(source, /<Marker key="peaton" moving\b/);
+assert.match(source, /<Marker key="origen" native\b/);
+assert.match(source, /<Marker key="destino" native anchor="bottom"/);
+assert.match(source, /const end = \(destination\?\.geometria/);
 assert.match(read('app.json'), /"@maplibre\/maplibre-react-native"/);
+const viewport = { width: 360, height: 480, longitudeDelta: .002, latitudeDelta: .002 };
+const cluster = (fid, nombre, position) => ({ locations: [{ fid, nombre, edificios_ids: [] }], position });
+const candidates = [cluster(1, 'Comedor', [0, 0]), cluster(2, 'Puerta 1', [.0001, 0]), cluster(3, 'Biblioteca', [.001, 0])];
+assert.deepEqual([...mapLabelIds(candidates, viewport)], [2, 3]);
+assert.equal(mapLabelIds(candidates, { ...viewport, longitudeDelta: .004 }).size, 0);
+
+const { expo } = JSON.parse(read('app.json'));
+assert.equal(expo.android.package, 'pe.edu.uns.campusia');
+assert.equal(expo.android.adaptiveIcon.backgroundColor, '#8A0F21');
+for (const file of [expo.icon, expo.android.adaptiveIcon.foregroundImage, expo.android.adaptiveIcon.monochromeImage]) {
+  const png = readFileSync(new URL('../../' + file, import.meta.url));
+  assert.equal(png.subarray(1, 4).toString('ascii'), 'PNG');
+  assert.equal(png.readUInt32BE(16), 1024);
+  assert.equal(png.readUInt32BE(20), 1024);
+}
 
 const response = await campusApi.map(new AbortController().signal);
 const realPaths = response.features.filter(f => f.properties.tipo_entidad === 'camino')

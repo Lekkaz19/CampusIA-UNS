@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { createAuthSession } from '../../src/features/auth/authSession.ts';
 import { accountRequest, bindPrivateSession } from '../../src/shared/services/campus.ts';
 
@@ -8,6 +9,12 @@ const member = 'm'.repeat(43);
 const credential = (token, rol = 'administrador') => ({ token, vence: new Date(Date.now()+60_000).toISOString(),
   perfil: { id: rol, rol, nombre: rol, correo: rol+'@example.test', activo: true, verificado: false, preferencias: {} } });
 const tick = () => new Promise(resolve => setImmediate(resolve));
+const appFile = name => new URL('../../app/' + name, import.meta.url);
+assert.ok(!existsSync(appFile('(tabs)/index.tsx')));
+assert.ok(existsSync(appFile('(tabs)/map.tsx')));
+const welcome = readFileSync(appFile('index.tsx'), 'utf8');
+assert.doesNotMatch(welcome, /<Redirect/);
+assert.match(welcome, /authenticated \? router\.replace\('\/\(tabs\)\/map'\) : router\.push\('\/access'\)/);
 
 function deferred() {
   let resolve;
