@@ -3,6 +3,8 @@ import { router, Tabs } from 'expo-router';
 import type { IconName } from '../../src/shared/components/CampusUI';
 import { colors } from '../../src/shared/components/CampusUI';
 
+export const unstable_settings = { initialRouteName: 'map' };
+
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'map', title: 'Mapa', icon: 'map-outline' },
   { name: 'search', title: 'Buscar', icon: 'search-outline' },
@@ -13,7 +15,7 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   return (
-    <Tabs initialRouteName="map" backBehavior="history" screenOptions={{
+    <Tabs backBehavior="history" screenOptions={{
       headerShown: false, tabBarActiveTintColor: colors.red, tabBarInactiveTintColor: colors.muted,
       tabBarHideOnKeyboard: true, tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
       tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border },

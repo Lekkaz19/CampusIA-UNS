@@ -29,3 +29,22 @@ export function clusterLocations(locations: Location[], viewport: Viewport, radi
   }
   return clusters;
 }
+
+export function mapLabelIds(clusters: Cluster[], viewport: Viewport): Set<number> {
+  const labels = new Set<number>();
+  if (viewport.longitudeDelta > .003 || viewport.latitudeDelta > .003) return labels;
+  const scaleX = viewport.width / Math.max(viewport.longitudeDelta, .000001);
+  const scaleY = viewport.height / Math.max(viewport.latitudeDelta, .000001);
+  const important = (place: Location) => /puerta|biblioteca|baño|servicios higiénicos/i.test(place.nombre ?? '') ? 2 :
+    Number(place.edificios_ids.length > 0);
+  const candidates = clusters.filter(cluster => cluster.locations.length === 1)
+    .sort((a, b) => important(b.locations[0]) - important(a.locations[0]));
+  const occupied: Position[] = [];
+  for (const { locations: [place], position } of candidates) {
+    if (occupied.some(([lon, lat]) => Math.abs(lon - position[0]) * scaleX < 116 &&
+        Math.abs(lat - position[1]) * scaleY < 58)) continue;
+    occupied.push(position);
+    labels.add(place.fid);
+  }
+  return labels;
+}

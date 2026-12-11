@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { Camera, Map, type CameraRef, type ViewPadding } from '@maplibre/maplibre-react-native';
 import { CampusPaths, campusPathPositions, campusStyle, Circle, Marker, OSMContext, Polyline } from './CampusMapLayers';
 import { boundsRegion, mapCoordinates, regionBounds, type LatLng, type Region } from './mapGeometry';
@@ -7,7 +7,7 @@ import { quality, separation, type GpsFix } from '../navigation/gpsModel';
 import type { LineString, Location, Position } from '../../shared/services/campus';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { locationName } from '../catalog/catalogEntry';
-import { clusterLocations } from './markerClusters';
+import { clusterLocations, mapLabelIds } from './markerClusters';
 import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 import { colors } from '../../shared/components/CampusUI';
 import { Chip } from '../../shared/components/CampusUI';
@@ -129,6 +129,10 @@ export const GeographicMap = memo(function GeographicMap({
     const frame = camera ?? region;
     return frame && !coordinates ? clusterLocations(markers, { ...size, ...frame }) : [];
   }, [camera, region, coordinates, size, markers]);
+  const labels = useMemo(() => {
+    const viewport = camera ?? region;
+    return viewport && mapLabelIds(clusters, { ...size, ...viewport });
+  }, [clusters, camera, region, size]);
   useEffect(() => {
     if (!nativeReady || !reveal) return;
     showRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
@@ -192,11 +196,19 @@ export const GeographicMap = memo(function GeographicMap({
     const notice = notices[place.fid];
     const badge = notice ? notice.alta ? 'high' : 'normal' : undefined;
     const status = notice ? notice.total + (notice.total === 1 ? ' aviso vigente' : ' avisos vigentes') : undefined;
+    const name = locationName(place);
+    const image = locationImage(name, place.categoria ?? '', place.edificios_ids.length > 0, badge);
+    const label = labels?.has(place.fid);
     return <Marker key={place.fid} coordinate={mapCoordinates(place.geometria.coordinates)}
-      accessibilityLabel={status ? locationName(place) + '. ' + status : locationName(place)}
-      title={onSelect ? undefined : locationName(place)} description={onSelect ? undefined : status}
-      image={locationImage(locationName(place), place.categoria ?? '', place.edificios_ids.length > 0, badge)} zIndex={active ? 5 : 1}
-      onPress={onSelect ? () => onSelect(place) : undefined} />;
+      accessibilityLabel={status ? name + '. ' + status : name}
+      title={onSelect ? undefined : name} description={onSelect ? undefined : status}
+      native={label} image={image} zIndex={active ? 5 : 1}
+      onPress={onSelect ? () => onSelect(place) : undefined}>
+      {label ? <View style={styles.labeledPlace}>
+        <Image source={image} style={styles.placeIcon} resizeMode="contain" />
+        <Text numberOfLines={1} style={styles.placeLabel}>{name}</Text>
+      </View> : undefined}
+    </Marker>;
   }
 
   const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid);
@@ -236,7 +248,7 @@ export const GeographicMap = memo(function GeographicMap({
       {!coordinates && selected !== undefined && (selectedPlace?.geometria || selected === origin?.fid && origin.geometria) &&
         <Circle center={mapCoordinates((selectedPlace?.geometria ?? origin!.geometria!).coordinates)} radius={10}
           fillColor="rgba(23,105,210,0.16)" strokeColor="#1769D2" strokeWidth={2} />}
-      {coordinates && <Polyline coordinates={coordinates} strokeColor={colors.white} strokeWidth={11} />}
+      {coordinates && <Polyline coordinates={coordinates} strokeColor={colors.white} strokeWidth={12} />}
       {travelledCoordinates && travelledCoordinates.length > 1 && <Polyline coordinates={travelledCoordinates} strokeColor="#93AFCB" strokeWidth={6} />}
       {pendingCoordinates ? pendingCoordinates.length > 1 && <Polyline coordinates={pendingCoordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />
         : coordinates && <Polyline coordinates={coordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />}
@@ -289,6 +301,10 @@ export const GeographicMap = memo(function GeographicMap({
 });
 
 const styles = StyleSheet.create({
+  labeledPlace: { paddingTop: 19, width: 112, alignItems: 'center' },
+  placeIcon: { width: 36, height: 36 },
+  placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: colors.navy,
+    backgroundColor: '#FFFFFFED', borderRadius: 5, paddingHorizontal: 4, textAlignVertical: 'center' },
   startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: colors.white, borderWidth: 3 },
   destinationMarker: { alignItems: 'center', gap: 4, paddingBottom: 4 },
   destinationLabel: { backgroundColor: colors.white, color: colors.darkRed, fontSize: 11, fontWeight: '800',
