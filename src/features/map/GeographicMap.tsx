@@ -40,7 +40,7 @@ const NO_NOTICES: NoticeMap['ubicaciones'] = {};
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showSatellite = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius, navigationMode = false, routeMode = false, ahead, cameraAction,
+  showSatellite = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredSatellite = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -70,6 +70,7 @@ export const GeographicMap = memo(function GeographicMap({
   preferredSatellite?: boolean;
   navigationMode?: boolean;
   routeMode?: boolean;
+  finalOverview?: boolean;
   ahead?: Position;
   cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
@@ -127,7 +128,7 @@ export const GeographicMap = memo(function GeographicMap({
     map.current?.animateToRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
   }, [nativeReady, reveal]);
   const lastCommand = useRef<typeof cameraAction>(undefined);
-  const lastFramed = useRef<{ route: typeof route; destination?: number; arrival?: Position }>(undefined);
+  const lastFramed = useRef<{ route: typeof route; destination?: number; arrival?: Position; finalSize?: typeof size }>(undefined);
   const lastFollow = useRef<Position>(undefined);
   const explored = useRef(false);
   function userGesture() {
@@ -146,10 +147,11 @@ export const GeographicMap = memo(function GeographicMap({
     }
     const previous = lastFramed.current;
     const newFrame = !!frame && (!previous || previous.route !== route ||
-      previous.destination !== destination?.fid || previous.arrival !== arrival);
+      previous.destination !== destination?.fid || previous.arrival !== arrival ||
+      (finalOverview && previous.finalSize !== size));
     if (newFrame || command?.kind === 'route' || command?.kind === 'follow') {
-      lastFramed.current = { route, destination: destination?.fid, arrival };
-      if (command?.kind === 'route') explored.current = navigationMode;
+      lastFramed.current = { route, destination: destination?.fid, arrival, finalSize: finalOverview ? size : undefined };
+      if (command?.kind === 'route') explored.current = navigationMode && !finalOverview;
       if (command?.kind === 'follow' || newFrame && trackingCenter) explored.current = false;
       if ((!explored.current || command?.kind === 'route') && frame) {
         const follow = navigationMode && command?.kind !== 'route' ? trackingCenter : undefined;
@@ -164,7 +166,7 @@ export const GeographicMap = memo(function GeographicMap({
       map.current?.animateCamera({ center: mapCoordinates(trackingCenter) }, { duration: 400 });
     }
   }, [nativeReady, laidOut, cameraAction, points, frame, route, destination?.fid, arrival,
-    navigationMode, trackingCenter, contextualPoints, ahead, size]);
+    navigationMode, finalOverview, trackingCenter, contextualPoints, ahead, size]);
   if (!region) return null;
 
   function chooseGroup(group: Location[]) {

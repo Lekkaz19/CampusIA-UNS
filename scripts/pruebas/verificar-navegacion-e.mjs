@@ -49,6 +49,14 @@ assert.ok(jitter.every(step => step.progress.at === 0 && step.progress.travelled
 const stationaryNear = replay([11, 11, 11, 11], { ...emptyProgress(), at: 7 });
 assert.equal(stationaryNear.at(-1).status, 'near');
 assert.equal(stationaryNear.at(-1).progress.travelled, 0);
+let lagging = emptyProgress();
+for (let i = 0; i < 3; i++) {
+  const step = advance(syntheticTrack, lagging, sample(arrival, i), arrival);
+  assert.equal(step.status, i === 2 ? 'near' : 'ambiguous');
+  lagging = step.progress;
+}
+assert.equal(lagging.at, 0);
+assert.equal(lagging.travelled, 0);
 const draftSession = { id: 'candidate', target: { fid: 10, name: 'EPISI' }, recalculations: 0, route: { llegada: { coordinates: arrival } }, startedAt: timestamp, stage: 'near',
   activeMs: 0, activeFrom: timestamp, progress: stationaryNear.at(-1).progress, committedDistance: 0 };
 assert.equal(finishNavigation(draftSession, 'finish', timestamp + 4500).end, 'finalizada');
@@ -71,6 +79,10 @@ assert.doesNotMatch(consultSource, /remember(?:Catalog|Gps)Route|saveNavigation/
 assert.match(consultSource, /setPlaying\(false\); setStarted\(false\); setFrame\(0\)/);
 assert.match(sessionModel, /progress:emptyProgress\(\),\s*stage:'preparing'/);
 assert.match(sessionSource, /update\(prepareNavigation\(scope.current, target\)\)/);
+assert.match(sessionSource, /activeNavigationFix\(status, reading, value.minReading\)\) return 'unavailable';\s*void calculate\(value, reading, 'reroute'\)/);
+assert.match(consultSource, /const canNavigate = !sameOrigin && live/);
+assert.match(navigationScreen, /!session.end && showGpsStatus && <View/);
+assert.match(navigationScreen, /near && !suggestArrival && <Chip label="He llegado"/);
 assert.doesNotMatch(sessionSource, /setInterval|next\.status === 'arrived'/);
 assert.match(navigationScreen, /title="Avisos cercanos"\s+onPress=\{\(\) => \{ setOptions\(false\); setNearbyFor\(session\.id\);/);
 assert.doesNotMatch(navigationScreen, /\/\(tabs\)\/notices/);

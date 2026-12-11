@@ -18,6 +18,7 @@ import { OriginPicker } from './OriginPicker';
 import { useCampusNotices } from '../notices/CampusNotices';
 import { locationName } from '../catalog/catalogEntry';
 import { useGps } from './GpsProvider';
+import { quality } from './gpsModel';
 import { activeDuration, type Stage, useNavigationSession } from './NavigationProvider';
 import { arrivalNeedsWarning, distanceSummary } from './navigationSessionModel';
 import { meters, navigationMetrics, pointAt, project, splitTrack, usableFix, type Turn } from './navigationModel';
@@ -44,7 +45,7 @@ const maneuvers: Record<Turn['move'], { icon: IconName; label: string }> = {
 
 export default function NavigationScreen() {
   const showDialog = useCampusDialog();
-  const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow, leaveScreen } = useNavigationSession();
+  const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow, leaveScreen, updateOrigin } = useNavigationSession();
   const screenSession = useRef(session?.id);
   screenSession.current = session?.id;
   const leave = useCallback(() => {
@@ -130,7 +131,14 @@ export default function NavigationScreen() {
   const waiting = ['preparing','resuming','recalculating'].includes(session.stage);
   const instructionIcon = session.stage === 'near' ? 'flag-outline' : showInstruction ? step.icon :
     paused ? 'pause-outline' : session.stage === 'signal' ? 'locate-outline' : 'navigate-outline';
-  const suggestArrival = session.stage === 'near' && dismissedSuggestion !== session.id;
+  const near = session.stage === 'near';
+  const arrivalEpisode = session.id + ':' + session.progress.arrival?.since;
+  const suggestArrival = near && dismissedSuggestion !== arrivalEpisode;
+  const accuracy = gps.fix?.accuracy;
+  const gpsAccuracy = gps.fix && gps.status !== 'stale' && quality(gps.fix) !== 'stale' && typeof accuracy === 'number' &&
+    Number.isFinite(accuracy) && accuracy > 0 ? accuracy : undefined;
+  const gpsLabel = paused ? 'Seguimiento pausado' : good ? 'GPS disponible' :
+    gps.status === 'tracking' ? 'Lectura GPS no utilizable' : gps.message;
   function askToConfirmArrival() {
     if (!session || session.end || !session.route) return;
     if (arrivalNeedsWarning(session, good ? gps.fix : undefined)) {
@@ -166,10 +174,10 @@ export default function NavigationScreen() {
         ahead={ahead}
         onCameraInteraction={setExplore} locateLabel={session.follow ? 'Centrar en mi ubicación' : 'Seguir mi ubicación'}
         onLocate={device && !paused && track ? () => { setCenter({id:session.id,position:[...device.position]}); setFollow(true); setCameraAction({kind:'follow'}); } : undefined}
-        navigationMode cameraAction={cameraAction} preferredSatellite={account?.preferencias.mapa_satelital} />}
+        navigationMode finalOverview={!!session.end} cameraAction={cameraAction} preferredSatellite={account?.preferencias.mapa_satelital} />}
     </View>
     <ScrollView style={local.panel} contentContainerStyle={local.panelContent} keyboardShouldPersistTaps="handled">
-      {!session.end && (showInstruction ? session.stage === 'active' && good : !joining && statusText !== messages[session.stage]) &&
+      {!session.end && (showInstruction ? !showGpsStatus && session.stage === 'active' && good : !joining && statusText !== messages[session.stage]) &&
         <View style={local.status}>
           <Ionicons name={good ? 'locate-outline' : 'information-circle-outline'} size={16} color={colors.navy} />
           <Text accessibilityLiveRegion="polite" style={[ui.meta,ui.fill]}>{showInstruction ? 'Navegación con GPS' : statusText}</Text>
@@ -191,10 +199,20 @@ export default function NavigationScreen() {
         </View>
         <View style={local.arrivalActions}>
           <Button label="He llegado" icon="checkmark-outline" onPress={askToConfirmArrival} compact />
-          <Pressable accessibilityRole="button" style={local.textAction} onPress={() => setDismissedSuggestion(session.id)}>
+          <Pressable accessibilityRole="button" style={local.textAction} onPress={() => setDismissedSuggestion(arrivalEpisode)}>
             <Text style={local.secondaryText}>Continuar navegación</Text>
           </Pressable>
         </View>
+      </View>}
+      {near && !suggestArrival && <Chip label="He llegado" icon="flag-outline" onPress={askToConfirmArrival} />}
+      {!session.end && showGpsStatus && <View style={local.gpsCard}>
+        <Ionicons name="locate-outline" color={colors.navy} size={20} />
+        <View style={ui.fill}>
+          <Text style={ui.rowTitle}>{gpsLabel}</Text>
+          <Text style={ui.meta}>{gpsAccuracy === undefined || paused
+            ? 'Precisión no disponible' : 'Precisión estimada: ' + Math.round(gpsAccuracy) + ' m'}</Text>
+        </View>
+        <IconAction label="Ocultar estado del GPS" icon="close" onPress={() => setShowGpsStatus(false)} />
       </View>}
       {(((session.stage==='preparing' || session.stage==='resuming') && ['blocked','disabled','unknown','denied'].includes(gps.status)) || session.stage==='blocked' ||
         session.stage==='retry' || session.stage==='outside' || session.stage==='signal') && <>
@@ -220,12 +238,13 @@ export default function NavigationScreen() {
         }}><Text style={local.finishText}>{route ? 'Finalizar navegación' : 'Volver a la ruta'}</Text></Pressable>
       </View>}
       {session.end && !showArrival && <>
-        <View style={local.actions}>
+        <View style={local.endHeading}>
           <View style={local.endIcon}><Ionicons name={session.stage === 'arrived' ? 'flag-outline' : 'stop-outline'}
             size={22} color={colors.navy} /></View>
           <View style={ui.fill}>
             <Text accessibilityRole="header" style={ui.rowTitle}>{session.stage === 'arrived' ? 'Llegada confirmada' : messages.ended}</Text>
             <Text style={ui.meta}>{session.target.name}</Text>
+            <Text style={ui.meta}>{session.stage === 'arrived' ? 'Llegada confirmada por ti.' : 'Recorrido finalizado sin confirmar la llegada.'}</Text>
           </View>
         </View>
         <View style={local.endActions}>
@@ -239,8 +258,15 @@ export default function NavigationScreen() {
         onPress={() => setNoticeDetail({ session:session.id, id:upcomingNotice.notice.id })} />}
       <ActivityFeedback />
     </ScrollView>
-    <BottomSheet compact visible={options && !session.end} title="Opciones de navegación"
-      onClose={() => { setOptions(false); setShowGpsStatus(false); }}>
+    <BottomSheet compact visible={options && !session.end} title="Opciones de navegación" onClose={() => setOptions(false)}>
+      {!!route && <NavigationOption icon="navigate-outline" title="Actualizar origen con GPS"
+        detail="Recalcular desde mi ubicación actual" onPress={() => {
+          const outcome = updateOrigin();
+          if (outcome === 'started') { setOptions(false); return; }
+          showDialog('Actualizar origen', outcome === 'paused' ? 'Reanuda la navegación para usar el GPS actual.' :
+            outcome === 'waiting' ? 'Espera unos segundos antes de solicitar otro trazado.' :
+            'Todavía no hay una lectura GPS reciente y precisa.', undefined, { icon:'locate-outline' });
+        }} />}
       {!!places.length && <NavigationOption icon="flag-outline" title="Cambiar destino"
         onPress={() => { setOptions(false); setPickingDestination(true); }} />}
       <NavigationOption icon="scan-outline" title="Ver recorrido completo"
@@ -255,10 +281,7 @@ export default function NavigationScreen() {
       <NavigationOption icon="notifications-outline" title="Avisos cercanos"
         onPress={() => { setOptions(false); setNearbyFor(session.id); }} />
       <NavigationOption icon="locate-outline" title={showGpsStatus ? 'Ocultar estado del GPS' : 'Estado del GPS'}
-        onPress={() => setShowGpsStatus(value => !value)} />
-      {showGpsStatus && <Text style={ui.meta} accessibilityLiveRegion="polite">
-        {gps.message}{good && gps.fix?.accuracy ? ' · Precisión estimada: ' + Math.round(gps.fix.accuracy) + ' m' : ''}
-      </Text>}
+        onPress={() => { setShowGpsStatus(value => !value); setOptions(false); }} />
       <NavigationOption icon="checkmark-circle-outline" title="Confirmar llegada"
         onPress={askToConfirmArrival} />
     </BottomSheet>
@@ -276,12 +299,12 @@ export default function NavigationScreen() {
         ]);
       }} />}
     <BottomSheet compact visible={showArrival} title="¡Has llegado!" closeLabel="Cerrar resumen de llegada"
-      onClose={() => setClosedArrival(session.id)} footer={<View style={local.arrivalActions}>
-        <Button label="Finalizar" onPress={close} />
-        <Button label="Ver ficha" icon="information-circle-outline" secondary onPress={() => {
+      onClose={() => setClosedArrival(session.id)} footer={<View style={local.endActions}>
+        <View style={local.endAction}><Button label="Ver ficha" icon="information-circle-outline" secondary onPress={() => {
           setClosedArrival(session.id);
           router.push(destinationHref);
-        }} />
+        }} /></View>
+        <View style={local.endAction}><Button label="Finalizar" onPress={close} /></View>
       </View>}>
       <View style={local.arrivalHero}>
         <View style={local.arrivalIcon}><Ionicons name="checkmark" size={25} color={colors.green} /></View>
@@ -311,12 +334,14 @@ const local = StyleSheet.create({
   panel:{ flexGrow:0,flexShrink:1,maxHeight:'54%',backgroundColor:colors.white,borderTopWidth:1,borderColor:colors.border },
   panelContent:{ gap:10,paddingHorizontal:16,paddingVertical:12 },
   status:{ flexDirection:'row',alignItems:'center',gap:7 },
+  gpsCard:{ flexDirection:'row',alignItems:'center',gap:8,padding:8,borderRadius:14,backgroundColor:colors.background },
   metrics:{ flexDirection:'row',alignItems:'flex-start',gap:12 },
   textAction:{ minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:4 },
   secondaryText:{ color:colors.navy,fontWeight:'700',textAlign:'center' },
   panelActions:{ borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.border,paddingTop:8 },
   endIcon:{ width:40,height:40,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:colors.background },
-  endActions:{ flexDirection:'row',flexWrap:'wrap',gap:8 },
+  endHeading:{ flexDirection:'row',alignItems:'center',gap:10,paddingVertical:4 },
+  endActions:{ flexDirection:'row',flexWrap:'wrap',alignItems:'stretch',gap:8 },
   endAction:{ flex:1,minWidth:120 },
   arrivalPrompt:{ padding:10,gap:8,borderRadius:14,backgroundColor:colors.background },
   finishText:{ color:colors.red,fontWeight:'700',textAlign:'center' },
@@ -328,5 +353,5 @@ const local = StyleSheet.create({
   arrivalIcon:{ width:44,height:44,borderRadius:22,backgroundColor:'#E0F2EC',alignItems:'center',justifyContent:'center' },
   centerText:{ textAlign:'center' },
   arrivalStats:{ borderRadius:14,backgroundColor:colors.background,padding:12 },
-  arrivalActions:{ gap:8 },
+  arrivalActions:{ gap:4 },
 });

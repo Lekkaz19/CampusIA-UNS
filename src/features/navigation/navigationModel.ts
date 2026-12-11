@@ -179,9 +179,15 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     progress.arrival=undefined;
     progress.reverse=0;
   }
+  const closeToArrival = !gap && !previous.joiningFrom && fix.accuracy <= NAV.arrivalAccuracyM &&
+    meters(fix.position, arrivalPoint) + fix.accuracy <= NAV.arrivalM &&
+    (project(track, fix.position, track.total, NAV.arrivalM).nearby?.separation ?? Infinity) <= NAV.onRouteM;
+  progress.arrival = closeToArrival ? countEvidence(progress.arrival, fix.timestamp) : undefined;
+  const nearArrival = !!progress.arrival && progress.arrival.count >= NAV.arrivalSamples &&
+    fix.timestamp - progress.arrival.since >= NAV.arrivalMs;
   if (matched.ambiguous) {
-    progress.deviation=undefined; progress.arrival=undefined;
-    return { progress, status:'ambiguous' as const };
+    progress.deviation=undefined;
+    return { progress, status:nearArrival ? 'near' as const : 'ambiguous' as const };
   }
   const away = nearest && nearest.separation >= NAV.deviationM && nearest.separation - fix.accuracy >= 8;
   if (previous.joiningFrom) {
@@ -219,13 +225,5 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   }
   const retained = previous.next && previous.next.at >= progress.at-3 && progress.at >= previous.at-5;
   progress.next = retained ? previous.next : track.turns.find(item=>item.at>=progress.at+2);
-  const remaining = track.total-progress.at;
-  const air = meters(fix.position,arrivalPoint);
-  const canArrive = remaining<=NAV.arrivalM && air+fix.accuracy<=NAV.arrivalM &&
-    fix.accuracy<=NAV.arrivalAccuracyM && !!local && local.separation<=NAV.onRouteM && !gap;
-  progress.arrival = canArrive && !progress.joiningFrom ? countEvidence(progress.arrival,fix.timestamp) : undefined;
-  if (progress.arrival && progress.arrival.count>=NAV.arrivalSamples && fix.timestamp-progress.arrival.since>=NAV.arrivalMs) {
-    return { progress, status:'near' as const };
-  }
-  return { progress,status:'onRoute' as const };
+  return { progress,status:nearArrival ? 'near' as const : 'onRoute' as const };
 }

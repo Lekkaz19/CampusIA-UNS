@@ -46,4 +46,6 @@ El inventario de 34 ubicaciones, 107 caminos, 9 categorías, 14 edificios, 36 pi
 
 ### Prueba física pendiente
 
+El usuario confirmó posteriormente la aceptación del funcionamiento general del candidato anterior. Esa confirmación corresponde al alcance probado por el usuario. Los ajustes posteriores del indicador GPS, actualización de origen, origen igual al destino, encuadre final y sugerencia de llegada se registran en el informe H.6.4.5.
+
 En la raíz del proyecto ejecuta `.\scripts\campusia.ps1 local -PuertoApi 8000 -PuertoExpo 8081` y abre el QR con Expo Go. Inicia un recorrido, abre Avisos cercanos, consulta el detalle y cierra la hoja. Repite con el recorrido pausado y confirma que permanece pausado. Comprueba la lista vacía, el fallo de conexión, Atrás desde el cuadro y desde la pantalla, el cambio de destino y dos recorridos consecutivos. Con cuentas y avisos de prueba, cancela y confirma publicación, retiro, cambios administrativos, finalización y cierre de sesión. Repite con fuente grande y pantalla pequeña para verificar disposición, contraste y pulsaciones.

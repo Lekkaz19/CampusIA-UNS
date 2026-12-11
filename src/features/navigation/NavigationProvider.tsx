@@ -15,6 +15,7 @@ type Context = {
   session?: NavigationSession; start: (target: NavigationTarget) => boolean; pause: () => void; resume: () => void;
   end: (reason?: 'finalizada' | 'cancelada') => void; confirmArrival: () => void; dismiss: () => void;
   retry: () => void; setFollow: (enabled: boolean) => void; leaveScreen: (id: string) => void;
+  updateOrigin: () => 'started' | 'waiting' | 'paused' | 'unavailable';
 };
 const NavigationContext = createContext<Context | null>(null);
 export function NavigationProvider({ children }: PropsWithChildren) {
@@ -255,6 +256,17 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     else update({ ...value, message:'Espera unos segundos antes de solicitar otro trazado.' });
   }, [calculate, resume, update]);
 
+  const updateOrigin = useCallback(() => {
+    const value = current.current;
+    if (!value?.route || value.end || value.owner !== scope.current) return 'unavailable';
+    if (value.stage === 'paused') return 'paused';
+    if (!activelyTracking(value.stage) || !recalculationAvailable(!!flight.current, value.lastRequest)) return 'waiting';
+    const { fix: reading, status } = actions.current.gps;
+    if (!activeNavigationFix(status, reading, value.minReading)) return 'unavailable';
+    void calculate(value, reading, 'reroute');
+    return 'started';
+  }, [calculate]);
+
   const setFollow = useCallback((follow: boolean) => {
     const value = current.current;
     if (value && value.owner === scope.current && value.follow!==follow) update({ ...value, follow });
@@ -264,7 +276,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     pause:() => pauseSession(), resume, end:reason => terminate(reason === 'cancelada' ? 'cancel' : 'finish',true),
     confirmArrival:() => terminate('confirmArrival',true),
     dismiss:() => { if (current.current?.owner === scope.current && current.current.end) update(); },
-    retry, setFollow, leaveScreen }}>
+    retry, setFollow, leaveScreen, updateOrigin }}>
     {children}
   </NavigationContext.Provider>;
 }

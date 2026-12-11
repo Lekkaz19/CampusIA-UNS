@@ -60,3 +60,9 @@ Archivos del ajuste: `GeographicRoute.tsx`, `OriginPicker.tsx`, `gpsModel.ts` y 
 ## Corrección de avisos contextuales y diálogos
 
 Los avisos próximos permanecen en navegación y al abandonar realmente la pantalla se libera la sesión que mantiene el observador en modo navegación. Las confirmaciones internas usan el diálogo compartido y el diagnóstico GPS queda integrado en su hoja. La comprobación física de esta corrección está pendiente. [Informe de la corrección](informe_dialogos_contextuales.md) · [Inventario de mensajes](inventario_mensajes_ui.csv)
+
+## Ajustes finales de navegación
+
+El usuario confirmó el funcionamiento general del candidato anterior. Este ajuste mueve el estado GPS al panel inferior y permite actualizar el origen desde una lectura válida dentro de la misma sesión, conservando el destino y el historial. Si origen y destino coinciden, la consulta ofrece cambiar cualquiera de los dos. El encuadre final usa las dimensiones reales del mapa y diferencia la finalización anticipada de la llegada confirmada. La sugerencia de llegada usa la cercanía al punto exterior y al tramo final, incluso si se ha rezagado el progreso proyectado. Solo una confirmación explícita registra la llegada.
+
+TypeScript estricto y el verificador focalizado de navegación aprobaron. Se comprobaron cuatro recorridos contra FastAPI local, incluida la ruta Puerta 1 → EPISI de 325,31 m y 20 tramos, y se reprodujo la cercanía con progreso proyectado rezagado. La comprobación visual de estos ajustes queda pendiente en Android.

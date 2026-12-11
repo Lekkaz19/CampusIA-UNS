@@ -56,7 +56,8 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
   const destination = entries.find(location => location.fid === destinationFid);
   const live = canStartNavigation(gps.status, gps.fix, !!destination?.ruta_disponible);
   const origin = entries.find(location => location.fid === selectedOrigin && location.ruta_disponible);
-  const routeKey = origin && destination?.ruta_disponible ? origin.fid + ':' + destinationFid : undefined;
+  const sameOrigin = !!destination && selectedOrigin === destinationFid;
+  const routeKey = origin && destination?.ruta_disponible && !sameOrigin ? origin.fid + ':' + destinationFid : undefined;
   const route = useCampusResource(routeKey, routeRequest);
   const gpsKey = !selectedOrigin && capture && capture.destination === destinationFid ? JSON.stringify(capture) : undefined;
   const coordinate = useCampusResource(gpsKey, coordinateRequest);
@@ -68,7 +69,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
     if (measurement) setCapture({ measurement, destination: destinationFid });
   }, [selectedOrigin, destination?.ruta_disponible, destinationFid, gps.approved, gps.status, captured, gpsRoute]);
   const gpsRejected = gpsRoute?.estado === 'origen_no_apto' || gpsRoute?.estado === 'sin_ruta';
-  const canNavigate = live && (selectedOrigin !== undefined ||
+  const canNavigate = !sameOrigin && live && (selectedOrigin !== undefined ||
     (!gpsRejected && coordinate.status !== 'error' &&
       (gps.status !== 'ready' || gpsRoute?.estado === 'ok' || gpsRoute?.estado === 'mismo_nodo')));
   const room = buildingIds(ficha);
@@ -171,7 +172,10 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
       {roomName && destination && <Text style={ui.meta}>Llegada exterior aproximada · {locationName(destination)}</Text>}
       {!roomName && destination?.categoria && <Text style={ui.meta}>{destination.categoria}</Text>}
       {origin && <Text style={ui.meta}>Origen manual · {locationName(origin)}</Text>}
-      {destination?.ruta_disponible && <>
+      {sameOrigin ? <View style={local.routeStatus}>
+        <Text style={ui.rowTitle}>El origen coincide con el destino</Text>
+        <Text style={ui.meta}>Cambia uno de los dos puntos para calcular el recorrido.</Text>
+      </View> : destination?.ruta_disponible && <>
         <View style={local.routeStatus}>
           {device && <Text style={ui.rowTitle}>Ubicación GPS disponible</Text>}
           <Text accessibilityLiveRegion="polite" style={ui.meta}>
@@ -182,7 +186,7 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
         {navigationButton}
       </>}
       <View style={local.fallbackActions}>
-        {destination?.ruta_disponible && retryGps}
+        {!sameOrigin && destination?.ruta_disponible && retryGps}
         {coordinate.status === 'error' && <Chip label="Reintentar recorrido" icon="refresh-outline" onPress={coordinate.retry} />}
         {destination?.ruta_disponible && <Chip label="Cambiar origen" icon="locate-outline" onPress={openOrigin} />}
         {!!entries.length && <Chip label="Cambiar destino" icon="flag-outline" onPress={openDestination} />}
@@ -200,8 +204,6 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
         detail="Acércate a otro camino o usa un origen manual." />}
       {result?.estado === 'nodo_compartido' && <Empty title="Mismo punto de llegada"
         detail="Las dos ubicaciones comparten un punto de llegada aproximado. El recorrido peatonal es de 0 m." />}
-      {result?.estado === 'mismo_destino' && <Empty title="El origen coincide con el destino"
-        detail="Selecciona un punto de partida distinto." />}
     </ScrollView>
     {picker}{destinationPicker}
   </SafeAreaView>;
