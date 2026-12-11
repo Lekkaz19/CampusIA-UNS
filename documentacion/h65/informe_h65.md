@@ -25,3 +25,7 @@ En el clon independiente, `npm ci` instaló 535 paquetes, TypeScript estricto ap
 La única regresión integral aprobó 154 pruebas Pytest sin omisiones y 16 verificadores MJS. Se simuló arranque lento, recuperación, concurrencia, cancelación, conservación de sesión, una escritura sin repetición y avance GPS local con transporte caído. Se observó el aviso de deprecación de OpenTelemetry en la dependencia de FastAPI del clon. Se verificaron 54 operaciones HTTP y la huella OpenAPI `d17c725cafb68f056b5bae9037ca3c27f12ebcb218bac2ea004829a18f88a477`. Se conservaron 19 pantallas, dos layouts y 429 PNG, sin ciclos estáticos ni llamadas internas a Alert.alert.
 
 El catálogo mantuvo 34 ubicaciones, 107 caminos, 9 categorías, 14 edificios, 36 pisos y 140 ambientes. El grafo mantuvo 313 aristas, 223 nodos y una componente conectada. Coincidieron las huellas de aristas `dc629139fc69930bf9c8cf534424f9d6` y nodos `56777b55f8d0921f4fb197196e8cdf79`. Puerta 1 → EPISI mantuvo 325,31 m y 20 tramos.
+
+## Aceptación alojada comunicada por el usuario
+
+El usuario confirmó que probó el candidato publicado `c3012d79d5b288c889d2425bc7ba714915283cd8` con Render y Supabase y aprobó las funcionalidades dentro del alcance probado. Informó que Supabase se pausó por inactividad, que lo reanudó manualmente y que la comprobación de salud volvió a indicar disponibilidad. La reanudación es la solución aplicada a esa incidencia. El informe del usuario no incluye una medición de rendimiento ni de arranque en frío. El punto de recuperación local para I.1 es `h6.5-estable`.
