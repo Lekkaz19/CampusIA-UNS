@@ -5,6 +5,7 @@
     "scheme": "unscampusia",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/identidad/icon.png",
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
@@ -27,6 +28,11 @@
     },
     "android": {
       "package": "pe.edu.uns.campusia",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/identidad/adaptive-foreground.png",
+        "backgroundColor": "#8A0F21",
+        "monochromeImage": "./assets/identidad/adaptive-monochrome.png"
+      },
       "softwareKeyboardLayoutMode": "resize"
     }
   }
