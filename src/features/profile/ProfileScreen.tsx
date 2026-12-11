@@ -61,7 +61,7 @@ export default function Profile() {
     </BottomSheet>
     {account ? <>
       <Section>Configuración</Section>
-      <Row title="Mapa satelital" icon="map-outline" tone="navy" end={<Switch accessibilityLabel="Mapa satelital"
+      <Row title="Resaltar caminos" icon="map-outline" tone="navy" end={<Switch accessibilityLabel="Resaltar caminos"
         disabled={saving} value={!!account.preferencias.mapa_satelital} onValueChange={value => {
           setSaving(true); setError('');
           void savePreference(value).catch(report).finally(() => setSaving(false));

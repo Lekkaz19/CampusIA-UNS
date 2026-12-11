@@ -174,7 +174,7 @@ export default function NavigationScreen() {
         ahead={ahead}
         onCameraInteraction={setExplore} locateLabel={session.follow ? 'Centrar en mi ubicación' : 'Seguir mi ubicación'}
         onLocate={device && !paused && track ? () => { setCenter({id:session.id,position:[...device.position]}); setFollow(true); setCameraAction({kind:'follow'}); } : undefined}
-        navigationMode finalOverview={!!session.end} cameraAction={cameraAction} preferredSatellite={account?.preferencias.mapa_satelital} />}
+        navigationMode finalOverview={!!session.end} cameraAction={cameraAction} preferredPathContrast={account?.preferencias.mapa_satelital} />}
     </View>
     <ScrollView style={local.panel} contentContainerStyle={local.panelContent} keyboardShouldPersistTaps="handled">
       {!session.end && (showInstruction ? !showGpsStatus && session.stage === 'active' && good : !joining && statusText !== messages[session.stage]) &&

@@ -9,7 +9,7 @@ import { useCampusSearch } from '../catalog/useCampusSearch';
 import { distinctCatalogResults, linkedSearchLocations } from './mapSearch';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, colors, Empty, styles as ui, Tile } from '../../shared/components/CampusUI';
+import { Button, Chip, colors, styles as ui, Tile } from '../../shared/components/CampusUI';
 import { placeHref } from '../../shared/components/CampusCards';
 import { FilterOptions, FilterSheet, FilterToggle } from '../catalog/FilterSheet';
 import { LocationNotices } from '../notices/NoticeDetails';
@@ -158,13 +158,15 @@ export default function MapScreen() {
       </View>}
     </View>
     <View style={local.mapArea}>
-      {locations.status === 'success' && campus.some(place => place.geometria) ?
-        <GeographicMap locations={markers} campusLocations={campus} origin={origin && markers.some(place => place.fid === origin.fid) ? origin : undefined}
-          notices={notices.locations} selected={selected} reveal={reveal} onSelect={select} onGroup={setGroup} showSatellite device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredSatellite={account?.preferencias.mapa_satelital} />
-        : <View style={local.feedback}>
-          <RequestFeedback resource={locations} label="Cargando el mapa…" />
-          {locations.status === 'success' && <Empty title="Mapa no disponible" detail="El catálogo no devolvió ubicaciones geográficas." />}
-        </View>}
+      <GeographicMap locations={markers} campusLocations={campus} origin={origin && markers.some(place => place.fid === origin.fid) ? origin : undefined}
+        notices={notices.locations} selected={selected} reveal={reveal} onSelect={select} onGroup={setGroup} showPathContrast device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
+      {locations.status !== 'success' && <View style={local.notice}>
+        <RequestFeedback resource={locations} label="Cargando ubicaciones del campus…" />
+        {locations.status === 'error' && <Text style={ui.meta}>Los caminos locales siguen visibles.</Text>}
+      </View>}
+      {locations.status === 'success' && !campus.some(place => place.geometria) && <View style={local.notice}>
+        <Text style={ui.meta}>El catálogo aún no devolvió ubicaciones geográficas.</Text>
+      </View>}
       {locations.status === 'success' && !markers.length && campus.length > 0 && <View style={local.notice}>
         <Text style={ui.meta}>{noticesOnly && notices.failed ? 'No se pudo actualizar la información de avisos.' :
           noticesOnly && !notices.loaded ? 'Consultando avisos vigentes…' : 'Sin ubicaciones con estos filtros.'}</Text>
@@ -214,8 +216,7 @@ const local = StyleSheet.create({
   resultsContent: { gap: 5, paddingBottom: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   mapArea: { flex: 1, backgroundColor: '#E6ECE6' },
-  feedback: { flex: 1, justifyContent: 'center', padding: 14 },
-  notice: { position: 'absolute', bottom: 8, left: 8, backgroundColor: colors.white, borderRadius: 12, padding: 9 },
+  notice: { position: 'absolute', bottom: 22, left: 8, backgroundColor: colors.white, borderRadius: 12, padding: 9 },
   card: { gap: 9, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.white,
     borderTopColor: colors.border, borderTopWidth: 1 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },

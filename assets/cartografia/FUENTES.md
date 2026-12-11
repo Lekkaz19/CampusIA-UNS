@@ -1,0 +1,6 @@
+# Fuentes cartográficas
+
+- `caminos-campus.json` contiene 107 líneas exportadas el 10 de diciembre de 2026 desde `GET /api/v1/mapa` de FastAPI local, con el catálogo PostgreSQL restaurado de UNS CampusIA. Se conservan el ID y las coordenadas EPSG:4326, y se omiten otros atributos. Este recurso institucional se usa para el proyecto académico. La autorización institucional para una distribución pública se confirma antes de distribuir el APK.
+- `entorno-osm.json` deriva de una consulta acotada a OpenStreetMap del 10 de diciembre de 2026. Incluye el recinto referencial de la universidad, edificios y deportes contenidos y vías nombradas de contexto. Los objetos conservan su identificador OSM. El archivo se distribuye separadamente bajo ODbL 1.0. [Origen de la extracción](https://api.openstreetmap.org/api/0.6/map?bbox=-78.5168,-9.1249,-78.5096,-9.1176) · [Universidad Nacional del Santa en OSM](https://www.openstreetmap.org/way/317534333) · [© OpenStreetMap contributors y licencia](https://www.openstreetmap.org/copyright)
+
+Las fuentes se superponen como capas separadas. El contexto de OSM es referencial. Los caminos de UNS CampusIA y su red PostgreSQL siguen siendo los datos de navegación. El mapa no solicita teselas ni usa una capa satelital.

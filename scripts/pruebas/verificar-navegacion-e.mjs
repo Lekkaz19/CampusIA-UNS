@@ -147,7 +147,7 @@ assert.doesNotMatch(mapSource, /showsUserLocation|radius=\{(?:2\.8|3\.5)\}/);
 assert.match(mapSource, /quality\(reading\) !== 'stale'/);
 assert.match(mapSource, /!previous \|\| previous\.route !== route/);
 assert.match(mapSource, /nativeReady \|\| !laidOut/);
-assert.match(mapSource, /onPanDrag=\{userGesture\}/);
+assert.match(mapSource, /onRegionWillChange=.*nativeEvent\.userInteraction\) userGesture\(\)/);
 assert.match(mapSource, /command\?\.kind === 'follow'/);
 assert.match(mapSource, /lastFollow\.current !== trackingCenter/);
 const locations = await campusApi.locations(signal);
