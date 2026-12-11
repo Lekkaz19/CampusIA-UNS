@@ -13,7 +13,7 @@ import { colors } from '../../shared/components/CampusUI';
 import { Chip } from '../../shared/components/CampusUI';
 import { IconAction } from '../../shared/components/OverlayControls';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
-import { clusterImage, destinationImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
+import { clusterImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
 const ROUTE_BLUE = '#1769D2';
 const MIN_ZOOM_DELTA = 0.00018;
@@ -95,11 +95,11 @@ export const GeographicMap = memo(function GeographicMap({
       { latitude: centerLatitude + lat, longitude: centerLongitude + lon }];
   }, [radius, centerLongitude, centerLatitude, points]);
   const routeContext = routeMode || navigationMode;
-  const endPoint = arrival ?? destination?.geometria?.coordinates;
+  const destinationPoint = destination?.geometria?.coordinates;
   const contextualPoints = useMemo(() => [
     ...(route?.coordinates ?? []), ...(gpsStart ? [gpsStart] : []),
-    ...(endPoint ? [endPoint] : []),
-  ], [route, gpsStart, endPoint]);
+    ...(arrival ? [arrival] : []), ...(destinationPoint ? [destinationPoint] : []),
+  ], [route, gpsStart, arrival, destinationPoint]);
   const frame = useMemo(() => routeContext ? routeViewport(contextualPoints, size) : undefined,
     [routeContext, contextualPoints, size]);
   const region = frame ?? (resultBounds ? bounds(resultBounds, 0.0007) : points.length ? bounds(points) : LOCAL_REGION);
@@ -200,11 +200,12 @@ export const GeographicMap = memo(function GeographicMap({
   }
 
   const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid);
-  const originPoint = route?.coordinates[0] ?? origin?.geometria?.coordinates;
-  const showOrigin = origin && originPoint && (!device || separation(device.position, originPoint) > 5);
+  const originPoint = origin?.geometria?.coordinates ?? route?.coordinates[0];
+  const showOrigin = originPoint && (coordinates || (origin && (!device || separation(device.position, originPoint) > 5)));
   const start = showOrigin ? mapCoordinates(originPoint) : undefined;
   const accuracy = device ? visibleGpsAccuracy(device.accuracy) : undefined;
-  const end = coordinates?.at(-1) ?? (arrival && mapCoordinates(arrival)) ?? (destination?.geometria && mapCoordinates(destination.geometria.coordinates));
+  const end = (destination?.geometria && mapCoordinates(destination.geometria.coordinates)) ??
+    (arrival && mapCoordinates(arrival)) ?? coordinates?.at(-1);
   return <View style={styles.container}
     onLayout={event => {
       const { width, height } = event.nativeEvent.layout;
@@ -239,10 +240,17 @@ export const GeographicMap = memo(function GeographicMap({
       {travelledCoordinates && travelledCoordinates.length > 1 && <Polyline coordinates={travelledCoordinates} strokeColor="#93AFCB" strokeWidth={6} />}
       {pendingCoordinates ? pendingCoordinates.length > 1 && <Polyline coordinates={pendingCoordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />
         : coordinates && <Polyline coordinates={coordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />}
-      {start && !navigationMode && <Marker key="origen" coordinate={start} zIndex={3} image={originMarkerImage(origin ? groupNoticeBadge([origin], notices) : undefined)} title={origin && onSelect ? undefined : origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
+      {start && !navigationMode && <Marker key="origen" native coordinate={start} zIndex={3} image={originMarkerImage(origin ? groupNoticeBadge([origin], notices) : undefined)} title={origin && onSelect ? undefined : origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
         accessibilityLabel={origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
-        onPress={origin && onSelect ? () => onSelect(origin) : undefined} />}
-      {end && <Marker key="destino" coordinate={end} zIndex={4} image={destinationImage} title={destination ? locationName(destination) : 'Llegada aproximada'} />}
+        onPress={origin && onSelect ? () => onSelect(origin) : undefined}>
+        {coordinates ? <View style={styles.startDot} /> : undefined}
+      </Marker>}
+      {end && <Marker key="destino" native anchor="bottom" coordinate={end} zIndex={4} title={destination ? 'Destino · ' + locationName(destination) : 'Llegada aproximada'}>
+        <View style={styles.destinationMarker}>
+          <Text style={styles.destinationLabel}>Destino</Text>
+          <View style={styles.destinationPin}><View style={styles.pinCenter} /></View>
+        </View>
+      </Marker>}
       {gpsStart && networkPoint && <Polyline coordinates={[mapCoordinates(gpsStart), mapCoordinates(networkPoint)]}
         strokeColor="#9A5C0A" strokeWidth={3} lineDashPattern={[7, 6]} />}
       {gpsStart && networkPoint && <Marker coordinate={mapCoordinates(networkPoint)} title="Conexión aproximada a la red" zIndex={4}>
@@ -281,6 +289,13 @@ export const GeographicMap = memo(function GeographicMap({
 });
 
 const styles = StyleSheet.create({
+  startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: colors.white, borderWidth: 3 },
+  destinationMarker: { alignItems: 'center', gap: 4, paddingBottom: 4 },
+  destinationLabel: { backgroundColor: colors.white, color: colors.darkRed, fontSize: 11, fontWeight: '800',
+    paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7 },
+  destinationPin: { width: 25, height: 25, borderRadius: 14, borderBottomRightRadius: 2, borderWidth: 2,
+    borderColor: colors.white, backgroundColor: colors.red, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+  pinCenter: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.white },
   liveDot: { width: GPS_DOT_SIZE, height: GPS_DOT_SIZE, borderRadius: GPS_DOT_SIZE / 2, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
   networkDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: '#9A5C0A', backgroundColor: '#FFFFFF' },
   credit: { position: 'absolute', bottom: 4, right: 6, color: colors.navy, backgroundColor: '#FFFFFFDB', fontSize: 10, paddingHorizontal: 5 },

@@ -61,15 +61,16 @@ export function Circle({ center, radius, fillColor, strokeColor, strokeWidth }: 
   </GeoJSONSource>;
 }
 
-export function Marker({ coordinate, image, children, onPress, title, description, accessibilityLabel, zIndex, moving }: {
+export function Marker({ coordinate, image, children, onPress, title, description, accessibilityLabel, zIndex, moving, native, anchor }: {
   coordinate: LatLng; image?: ImageSourcePropType; children?: ReactElement; onPress?: () => void;
   title?: string; description?: string; accessibilityLabel?: string; zIndex?: number; moving?: boolean;
+  native?: boolean; anchor?: 'center' | 'bottom';
 }) {
   const id = useId();
   const point = [coordinate.longitude, coordinate.latitude] as [number, number];
   const picture = children ?? <Image source={image} accessibilityLabel={accessibilityLabel ?? title}
     resizeMode="contain" style={{ width: 36, height: 36 }} />;
-  if (onPress || moving) return <NativeMarker id={id} lngLat={point} onPress={onPress} accessibilityRole={onPress ? 'button' : 'image'}
+  if (onPress || moving || native) return <NativeMarker id={id} lngLat={point} anchor={anchor} onPress={onPress} accessibilityRole={onPress ? 'button' : 'image'}
     accessibilityLabel={accessibilityLabel ?? title} style={{ zIndex }}>
     {moving ? <View collapsable={false} pointerEvents="none">{picture}</View> : picture}
   </NativeMarker>;
