@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor cartográfico · UNS CampusIA</title>
+  <link rel="stylesheet" href="/editor.css">
+  <script type="module" src="/editor.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div><div class="brand">UNS CampusIA</div><h1>Editor cartográfico</h1></div>
+    <div class="bar"><button id="save">Guardar borrador</button><button id="theme" aria-pressed="false">Tema oscuro</button></div>
+  </header>
+  <main>
+    <aside class="layers">
+      <section>
+        <h2>Comparación</h2>
+        <label for="version">Versión</label>
+        <select id="version"><option value="proposed">Propuesta editable</option><option value="current">Candidato actual</option><option value="original">Original v1.0.0</option></select>
+        <label class="check"><input type="checkbox" id="overlay"> Superponer el mapa original</label>
+      </section>
+      <section>
+        <h2>Vista móvil</h2>
+        <label for="preset">Modo de representación</label>
+        <select id="preset"><option value="network">Red técnica</option><option value="normal">Mapa normal</option><option value="route">Mapa con ruta</option><option value="custom">Personalizada</option></select>
+        <label class="check"><input type="checkbox" data-layer="visual" checked> Mapa visual</label>
+        <label class="check"><input type="checkbox" data-layer="network" checked> Caminos peatonales</label>
+        <label class="check sub"><input type="checkbox" data-layer="nodes" checked> Nodos de la geometría</label>
+        <label class="check"><input type="checkbox" data-layer="route"> Ruta calculada</label>
+        <label class="check"><input type="checkbox" data-layer="position" checked> Ubicaciones y posicionamiento</label>
+        <button id="gps">Mostrar mi GPS</button>
+        <label for="example">Ruta de referencia</label>
+        <select id="example"></select>
+      </section>
+      <section>
+        <h2>Sesión local</h2>
+        <div class="stack"><button id="import">Importar sesión</button><button id="export-session">Exportar sesión</button>
+          <button id="export-geo">Exportar GeoJSON</button><button id="export-log">Exportar registro</button>
+          <button id="reset">Restaurar propuesta inicial</button></div>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </section>
+    </aside>
+    <div class="workspace">
+      <div class="bar tools" aria-label="Herramientas del mapa">
+        <button id="center">Centrar campus</button><button id="zoom-in" aria-label="Acercar">+</button><button id="zoom-out" aria-label="Alejar">−</button>
+        <span class="divider"></span><button id="undo">Deshacer</button><button id="redo">Rehacer</button>
+        <span class="divider"></span><button id="select" aria-pressed="true">Seleccionar</button>
+        <button id="draw" aria-pressed="false">Dibujar</button>
+      </div>
+      <div id="mapFrame">
+        <svg id="map" aria-label="Mapa cartográfico interactivo"></svg>
+        <div class="map-credit">UNS CampusIA · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · EPSG:4326</div>
+      </div>
+      <div class="legend" aria-label="Estado de los elementos">
+        <span class="original">Original</span><span class="modified">Modificado</span><span class="new">Nuevo</span><span class="removed">Eliminado</span>
+      </div>
+      <p id="message" role="status">Cargando cartografía local…</p>
+    </div>
+    <aside class="details">
+      <section id="drawing" hidden>
+        <h2>Nuevo elemento</h2>
+        <label for="kind">Tipo</label>
+        <select id="kind">
+          <option value="path">Tramo peatonal</option><option value="road_area">Pista</option>
+          <option value="sidewalk">Vereda</option><option value="garden">Jardín</option>
+          <option value="square">Plaza</option><option value="courtyard">Patio</option>
+          <option value="building">Edificio</option><option value="sport">Cancha</option>
+          <option value="access">Acceso físico</option><option value="reference">Punto de referencia</option>
+        </select>
+        <label for="name">Nombre <small>(opcional)</small></label><input id="name" maxlength="120">
+        <label for="source">Fuente de la geometría</label><input id="source" maxlength="240" placeholder="Levantamiento, plano o enlace">
+        <div class="bar"><button id="finish">Terminar</button><button id="cancel">Cancelar</button></div>
+      </section>
+      <section>
+        <h2>Elemento seleccionado</h2>
+        <div id="inspect"><p>Selecciona un elemento del mapa para ver su ficha.</p></div>
+        <div id="editing" hidden>
+          <label class="check"><input id="snap" type="checkbox" checked> Ajustar a nodos existentes</label>
+          <div class="bar">
+            <button id="add-vertex">Agregar vértice</button><button id="delete-vertex">Eliminar vértice</button>
+            <button id="split">Dividir tramo</button><button id="join">Unir tramos</button>
+            <button id="straighten">Enderezar</button><button id="delete" class="danger">Eliminar elemento</button>
+            <button id="restore">Restaurar elemento</button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Revisión geométrica</h2>
+        <button id="audit">Detectar incidencias</button>
+        <div id="auditResults"></div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>
