@@ -80,7 +80,11 @@ def login(data: Login, conn, *, address: str):
     throttle(conn, address, "login", email)
     user = find_credentials(conn, email)
     correct = verify(data.clave, user["clave"] if user else None)
-    if not correct or not user["activo"] or not lock_current_credentials(conn, user["id"], user["clave"]):
+    if not correct or user is None:
+        raise ApplicationError(Failure.UNAUTHENTICATED, "Correo o contraseña incorrectos.")
+    if not user["activo"]:
+        raise ApplicationError(Failure.FORBIDDEN, "Tu cuenta está inactiva.")
+    if not lock_current_credentials(conn, user["id"], user["clave"]):
         raise ApplicationError(Failure.UNAUTHENTICATED, "Correo o contraseña incorrectos.")
     return issue(conn, user["id"])
 

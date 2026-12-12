@@ -140,6 +140,21 @@ def test_expired_session_and_inactive_account(client, roles):
             assert response.json() == {"detail": "La sesión venció o ya no está activa."}
 
 
+def test_login_inactive_only_discloses_status_after_password_verification(client):
+    uid = uuid4()
+    email = f"qa-{uid}@campusia.test"
+    password = secrets.token_urlsafe(24)
+    client.database.execute(
+        "INSERT INTO campusia.usuarios(id,nombre,correo,clave,rol,activo) VALUES (%s,%s,%s,%s,'miembro',false)",
+        (uid, "QA inactiva", email, password_hash(password)),
+    )
+    invalid = client.post("/api/v1/auth/login", json={"correo": email, "clave": secrets.token_urlsafe(24)})
+    assert (invalid.status_code, invalid.json()["detail"]) == (401, "Correo o contraseña incorrectos.")
+    inactive = client.post("/api/v1/auth/login", json={"correo": email, "clave": password})
+    assert (inactive.status_code, inactive.json()["detail"]) == (403, "Tu cuenta está inactiva.")
+    assert client.database.execute("SELECT count(*) AS total FROM campusia.sesiones WHERE usuario=%s", (uid,)).fetchone()["total"] == 0
+
+
 def test_session_and_password_changes_roll_back_if_issuance_fails(client, roles, monkeypatch):
     from backend.modules.auth import service
     from backend.modules.auth.contracts import PasswordChange
