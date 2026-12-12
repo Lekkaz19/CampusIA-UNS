@@ -11,8 +11,7 @@ import { Button, Empty, Page, Section, useCampusStyles } from '../../shared/comp
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
-import { Surface } from '../../shared/components/WorkspaceUI';
-import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
+import { BottomSheet, SearchControls } from '../../shared/components/OverlayControls';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from './noticePresentation';
 import { canManageNotices, useCampus } from '../auth/session';
@@ -95,11 +94,9 @@ export default function ManageNotices() {
 
   return <Page header>
     {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
-    <Button icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} />
-    <Surface>
-      <SearchBar><TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
-        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} /></SearchBar>
-      <FilterSheet value={{ status, category }} defaults={{ status: 'Todos', category: 'Todos' }}
+    <Button icon="add-outline" label="Nuevo aviso" compact onPress={() => openEditor()} />
+    <SearchControls field={<TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
+        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} />} action={<FilterSheet iconOnly showSummary={false} value={{ status, category }} defaults={{ status: 'Todos', category: 'Todos' }}
         summary={[status, category].filter(value => value !== 'Todos').map(value => noticeLabels[value])}
         onApply={value => { setStatus(value.status); setCategory(value.category); setOffset(0); }}>
         {(draft, set) => <>
@@ -110,8 +107,7 @@ export default function ManageNotices() {
           <FilterOptions options={['Todos', ...noticeCategories]} value={draft.category} label={value => noticeLabels[value]} appearance={noticeCategoryOption}
             onChange={category => set({ ...draft, category })} />
         </>}
-      </FilterSheet>
-    </Surface>
+      </FilterSheet>} />
     <RequestFeedback resource={list} label="Cargando avisos…" />
     {list.refreshing && <View style={sheetStyles.refresh} accessibilityLiveRegion="polite">
       <ActivityIndicator size="small" color={colors.red} />

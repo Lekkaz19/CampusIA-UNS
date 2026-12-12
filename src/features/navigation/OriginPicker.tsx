@@ -1,6 +1,7 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
+import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Keyboard, StyleSheet, Text, TextInput } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import type { Location } from '../../shared/services/campus';
 import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -18,13 +19,13 @@ import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls'
 const queryLocations = (query: string, signal: AbortSignal) => campusApi.search(query, undefined, signal, undefined, 40);
 
 export function OriginPicker({ locations, origin, onSelect, mode = 'origin', label, subtitle, onClear, onGps,
-  compactRow = false, open: controlled, onOpenChange, sheetTitle, onMap }: {
+  compactRow = false, singleLine = false, open: controlled, onOpenChange, sheetTitle, onMap }: {
   locations: Location[];
   origin?: Location;
   onSelect: (id: number) => void;
   mode?: 'origin' | 'destination' | 'catalog';
   label?: string; subtitle?: string; onClear?: () => void; onGps?: () => void;
-  compactRow?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
+  compactRow?: boolean; singleLine?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
   sheetTitle?: string;
   onMap?: () => void;
 }) {
@@ -78,7 +79,14 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
 
   const browsing = catalog || !!term || all || category !== 'Todas';
   return <>
-    {controlled !== undefined ? null : compactRow
+    {controlled !== undefined ? null : singleLine
+      ? <Pressable accessibilityRole="button" accessibilityLabel={'Cambiar origen: ' + label}
+          style={local.trigger} onPress={() => setExpanded(true)}>
+          <Ionicons name="location-outline" size={16} color={gps.status === 'ready' && !origin ? colors.green : colors.accent} />
+          <Text style={[styles.rowTitle, { flex: 1 }]} numberOfLines={1}>{label}</Text>
+          <Ionicons name="chevron-down" size={15} color={colors.muted} />
+        </Pressable>
+      : compactRow
       ? <Row icon="location-outline" tone="navy" title={label ?? 'Origen de ruta'} detail={subtitle}
           onPress={() => setExpanded(true)} />
       : catalog
@@ -124,5 +132,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  trigger: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 44, paddingHorizontal: 10,
+    borderRadius: 18, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   input: { flex: 1, minHeight: 44, color: colors.text },
 }));

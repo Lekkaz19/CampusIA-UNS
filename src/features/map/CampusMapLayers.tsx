@@ -4,6 +4,7 @@ import { GeoJSONSource, Layer, Marker as NativeMarker, ViewAnnotation, Callout, 
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
 import context from '../../../assets/cartografia/entorno-osm.json';
+import clippedStreets from '../../../assets/cartografia/calles-entorno-recortadas.json';
 import { geodesicRing, type LatLng } from './mapGeometry';
 import type { Position } from '../../shared/services/campus';
 
@@ -34,7 +35,9 @@ const campusPaths: FeatureCollection<LineString> = {
 };
 export const campusPathPositions = campusPaths.features.flatMap(path => path.geometry.coordinates);
 
-const osmContext = context as FeatureCollection<LineString | Polygon | Point, { kind: string }>;
+const osmContext = { ...context, features: [
+  ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
+] } as FeatureCollection<LineString | Polygon | Point, { kind: string }>;
 export const osmBuildingLabels = context.features.flatMap(feature => {
   const { kind, name, labelPosition } = feature.properties;
   return kind === 'building' && name && labelPosition?.length === 2

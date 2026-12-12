@@ -5,7 +5,7 @@ import { noticeApi } from './noticeService';
 import { useNoticeResource } from './CampusNotices';
 import { NoticeDetails } from './NoticeDetails';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Chip, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Chip, Empty, Page, ScreenHeading, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { noticeCategoryOption } from './noticePresentation';
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
@@ -34,16 +34,17 @@ export default function Notices() {
   const list = records.filter(item => filter === 'todos' || item.categoria === filter);
 
   const onlyTests = list.length > 0 && list.every(item => item.prueba);
-  return <Page title="Avisos del campus">
-    <View style={styles.wrap}>
-      <Chip label="Todos" selected={!nearby} onPress={() => setNearby(false)} />
-      <Chip label="Cercanos" selected={nearby} onPress={() => setNearby(true)} />
-      <View style={styles.fill} />
+  return <Page>
+    <ScreenHeading title="Avisos del campus">
       {!nearby && <FilterSheet<typeof filters[number]> iconOnly showSummary={false} value={filter} defaults="todos"
         summary={filter === 'todos' ? [] : [labels[filter]]} onApply={setFilter}>
         {(draft, set) => <><Section>Categoría</Section><FilterOptions options={filters} value={draft} onChange={set}
           appearance={value => noticeCategoryOption(value === 'todos' ? 'Todos' : value)} label={value => labels[value]} /></>}
       </FilterSheet>}
+    </ScreenHeading>
+    <View style={styles.wrap}>
+      <Chip label="Todos" selected={!nearby} onPress={() => setNearby(false)} />
+      <Chip label="Cercanos" selected={nearby} onPress={() => setNearby(true)} />
     </View>
     {!nearby && <>
     {filter !== 'todos' && <Chip label={labels[filter]} icon="close-outline" onPress={() => setFilter('todos')} />}

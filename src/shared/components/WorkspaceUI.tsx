@@ -17,10 +17,10 @@ export function WorkspaceHeading({ title, detail, icon }: { title: string; detai
   </View>;
 }
 
-export function Surface({ title, children }: PropsWithChildren<{ title?: string }>) {
+export function Surface({ title, children, grouped = false }: PropsWithChildren<{ title?: string; grouped?: boolean }>) {
   const theme = useAppearance();
   const styles = stylesFor(theme);
-  return <View style={styles.surface}>
+  return <View style={[styles.surface, grouped && styles.grouped]}>
     {title && <Text accessibilityRole="header" style={styles.label}>{title}</Text>}
     {children}
   </View>;
@@ -69,6 +69,7 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   title: { color: colors.text, fontSize: 18, fontWeight: '800' },
   detail: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   label: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  grouped: { padding: 0, gap: 0, overflow: 'hidden' },
   surface: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 10, gap: 8 },
   module: { flex: 1, minWidth: 0, padding: 9, gap: 4, backgroundColor: colors.white, borderRadius: 13, borderWidth: 1, borderColor: colors.border },
   moduleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },

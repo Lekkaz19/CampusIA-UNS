@@ -59,7 +59,7 @@ export function Tile({ icon, tone = 'red', solid = false }: { icon: IconName; to
   );
 }
 
-export function Row({ title, detail, icon, tone, onPress, end, compact = false }: {
+export function Row({ title, detail, icon, tone, onPress, end, compact = false, grouped = false }: {
   title: string;
   detail?: string;
   icon: IconName;
@@ -67,6 +67,7 @@ export function Row({ title, detail, icon, tone, onPress, end, compact = false }
   onPress?: () => void;
   end?: ReactNode;
   compact?: boolean;
+  grouped?: boolean;
 }) {
   const theme = useAppearance();
   const { colors } = theme;
@@ -81,8 +82,8 @@ export function Row({ title, detail, icon, tone, onPress, end, compact = false }
   </>;
   return onPress
     ? <Pressable accessibilityRole="button" onPress={onPress}
-        style={({ pressed }) => [styles.row, compact && styles.compactRow, pressed && styles.pressed]}>{content}</Pressable>
-    : <View style={[styles.row, compact && styles.compactRow]}>{content}</View>;
+        style={({ pressed }) => [styles.row, compact && styles.compactRow, grouped && styles.groupedRow, pressed && styles.pressed]}>{content}</Pressable>
+    : <View style={[styles.row, compact && styles.compactRow, grouped && styles.groupedRow]}>{content}</View>;
 }
 
 export function Button({ label, icon, onPress, secondary = false, disabled = false, compact = false,
@@ -179,6 +180,7 @@ export function RadiusSelector<T extends number>({ options, value, onChange }: {
   heading: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   subtitle: { marginTop: -6, color: colors.muted, fontSize: 14, lineHeight: 21 },
   section: { color: colors.muted, textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '800', marginTop: 5 },
+  groupedRow: { borderRadius: 0, borderWidth: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   row: { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1,
     borderRadius: 13, padding: 9, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   compactRow: { paddingVertical: 5, paddingHorizontal: 8, minHeight: 44, gap: 7 },

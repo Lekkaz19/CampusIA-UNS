@@ -99,5 +99,14 @@ export function useMimiConversation(assistantThread: RefObject<AssistantThread |
     setTurns(items => items.map(item => item.id === id ? { ...item, error: 'Consulta cancelada.' } : item));
   }
 
-  return { input, setInput, turns, busy, nextId, send, cancel, recordValidationLayout };
+  function restart() {
+    cancel();
+    context.current = {};
+    lastContext.current = 0;
+    validationStarted.current = undefined;
+    setInput('');
+    setTurns([]);
+  }
+
+  return { restart, input, setInput, turns, busy, nextId, send, cancel, recordValidationLayout };
 }

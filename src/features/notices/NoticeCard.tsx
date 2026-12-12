@@ -50,8 +50,9 @@ export function NoticeHeading({ notice, visibleState, detailed = false }: {
   const ui = useCampusStyles();
   const appearance = appearanceFor(notice);
   const [ink, tint] = tones[appearance.tone];
-  return <View style={[styles.heading, detailed && styles.detailed, { backgroundColor: tint }]}>
-    <Tile icon={appearance.icon} tone={appearance.tone} solid={detailed} />
+  return <View style={[styles.heading, detailed && styles.detailed, detailed ? { backgroundColor: tint } : { borderLeftColor: ink, borderLeftWidth: 3 }]}>
+    {detailed ? <Tile icon={appearance.icon} tone={appearance.tone} solid /> :
+      <Ionicons name={appearance.icon} size={17} color={ink} />}
     <View style={ui.fill}>
       <Text style={[styles.category, { color: ink }]}>{noticeLabels[notice.categoria]}</Text>
       <Text accessibilityRole={detailed ? 'header' : undefined} style={detailed ? styles.detailTitle : ui.rowTitle}>{notice.titulo}</Text>
@@ -127,7 +128,7 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
 
 const stylesFor = themed(({ colors }) => StyleSheet.create({
   card: { overflow: 'hidden', borderWidth: 1, borderColor: colors.border, borderRadius: 15, backgroundColor: colors.white },
-  heading: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  heading: { padding: 8, flexDirection: 'row', alignItems: 'center', gap: 9 },
   detailed: { padding: 14, borderRadius: 15, alignItems: 'flex-start' },
   category: { fontSize: 12, fontWeight: '700', marginBottom: 2 },
   detailTitle: { color: colors.text, fontSize: 21, lineHeight: 26, fontWeight: '800' },
@@ -135,7 +136,7 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   tags: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 4, gap: 4, borderRadius: 10 },
   tagLabel: { fontWeight: '700', fontSize: 11 },
-  body: { paddingHorizontal: 11, paddingTop: 8, gap: 4 },
+  body: { paddingHorizontal: 11, paddingTop: 3, gap: 3 },
   description: { color: colors.text, lineHeight: 20, marginBottom: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   info: { minHeight: 45, paddingVertical: 4 },

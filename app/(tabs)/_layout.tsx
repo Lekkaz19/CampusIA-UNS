@@ -1,6 +1,6 @@
 import { useAppearance } from '../../src/shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
-import { router, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { IconName } from '../../src/shared/components/CampusUI';
 
 
@@ -22,9 +22,7 @@ export default function TabsLayout() {
       tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border },
     }}>
       {tabs.map(({ name, title, icon }) => (
-        <Tabs.Screen key={name} name={name} listeners={name === 'assistant' ? { tabPress: event => {
-          event.preventDefault(); router.navigate('/chat');
-        } } : undefined} options={{
+        <Tabs.Screen key={name} name={name} options={{
           title, tabBarIcon: ({ color, size }) => <Ionicons name={icon} color={typeof color === 'string' ? color : colors.muted} size={size} />,
         }} />
       ))}

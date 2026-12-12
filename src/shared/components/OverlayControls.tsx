@@ -24,6 +24,13 @@ export function IconAction({ label, icon, onPress, disabled, selected, busy }: {
   </Pressable>;
 }
 
+export function SearchControls({ field, action }: { field: ReactNode; action: ReactNode }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+    <View style={{ flex: 1 }}><SearchBar>{field}</SearchBar></View>
+    {action}
+  </View>;
+}
+
 export function SearchBar({ children }: PropsWithChildren) {
   const theme = useAppearance();
   const { colors } = theme;

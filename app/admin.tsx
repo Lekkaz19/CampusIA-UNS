@@ -32,7 +32,7 @@ export default function Admin() {
           <View style={workspace.field}>
             <Text style={[styles.title, { color: colors.navy }]}>{data.usuarios.activos}</Text>
             <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>Usuarios activos</Text>
-            <Text style={styles.meta}>{data.usuarios.miembros} miembros · {data.usuarios.empleados} empleados · {data.usuarios.administradores} administradores</Text>
+            <Text style={styles.meta}>{data.usuarios.miembros} {data.usuarios.miembros === 1 ? 'miembro' : 'miembros'} · {data.usuarios.empleados} {data.usuarios.empleados === 1 ? 'empleado' : 'empleados'} · {data.usuarios.administradores} {data.usuarios.administradores === 1 ? 'administrador' : 'administradores'}</Text>
           </View>
           <View style={workspace.field}>
             <Text style={[styles.title, { color: colors.red }]}>{data.avisos.publicados}</Text>

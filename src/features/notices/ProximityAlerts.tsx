@@ -32,7 +32,7 @@ export function ProximityAlerts({ children }: PropsWithChildren) {
   const [data, setData] = useState<{ owner: string; saved: Saved }>();
   const [banner, setBanner] = useState<{ owner: string; item: NearbyNotice }>();
   const saved = data?.owner === owner ? data?.saved : undefined;
-  const [foreground, setForeground] = useState(AppState.currentState === 'active');
+  const [foreground, setForeground] = useState(AppState.currentState === null || AppState.currentState === 'active');
   const runtime = useRef<{ owner?: string; last?: number; lastReading?: string; shown?: number;
     presence: Map<string, Presence>; request?: AbortController }>({ presence: new Map() });
   const storage = owner ? 'campusia:proximidad:v1:' + owner : undefined;
@@ -61,10 +61,10 @@ export function ProximityAlerts({ children }: PropsWithChildren) {
   const watch = gps.watch;
   useEffect(() => enabled && foreground ? watch() : undefined, [enabled, foreground, watch]);
   useEffect(() => {
-    const state = { owner, presence: new Map<string, Presence>() };
+    const state: typeof runtime.current = { owner, presence: new Map() };
     runtime.current = state;
     setBanner(undefined);
-    return () => runtime.current.request?.abort();
+    return () => state.request?.abort();
   }, [owner, foreground, config, previewing]);
   useEffect(() => {
     const state = runtime.current;

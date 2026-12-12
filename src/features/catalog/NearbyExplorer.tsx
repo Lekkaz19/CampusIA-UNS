@@ -103,9 +103,6 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
   }
   if (!active) return null;
   return <>
-    <Row compact title={referenceId ? reference ? locationName(reference) : 'Referencia del campus' : 'Mi ubicación actual'}
-      detail={referenceId ? 'Referencia manual' : gps.message} icon={referenceId ? 'location-outline' : 'locate-outline'} tone="navy"
-      onPress={() => setReferenceMenu(true)} />
     <BottomSheet visible={referenceMenu} title="Buscar cerca de" onClose={() => setReferenceMenu(false)}>
       <Row title="Mi ubicación actual" detail="Utilizar el GPS del dispositivo" icon="locate-outline" tone="navy" onPress={() => setOrigin()} />
       <Row title="Origen de mi ruta" detail={routeOrigin ? locationName(routeOrigin) : 'Elige primero un origen manual de ruta'}
@@ -115,10 +112,12 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
     </BottomSheet>
     <OriginPicker locations={locations.filter(item => !!item.geometria)} origin={reference} mode="catalog"
       open={referencePicker} onOpenChange={setReferencePicker} onSelect={setOrigin} sheetTitle="Elegir lugar del campus" />
-    <Section>Radio de búsqueda</Section>
-    <RadiusSelector options={radii} value={radius} onChange={value => { freshenFilters(); setRadius(value); setSelected(undefined); }} />
     <View style={styles.wrap}>
-      <FilterSheet value={searchFilters} defaults={{ category: undefined, service: undefined, noticeType: undefined, high: false }}
+      <View style={styles.fill}><Row compact title={referenceId ? reference ? locationName(reference) : 'Referencia del campus' : 'Mi ubicación actual'}
+      detail={referenceId ? 'Referencia manual' : gps.message} icon={referenceId ? 'location-outline' : 'locate-outline'} tone="navy"
+      onPress={() => setReferenceMenu(true)} /></View>
+      <IconAction label={gps.status === 'blocked' && !referenceId ? 'Abrir Ajustes' : 'Actualizar resultados'} icon="refresh-outline" onPress={refresh} />
+      <FilterSheet iconOnly value={searchFilters} defaults={{ category: undefined, service: undefined, noticeType: undefined, high: false }}
         summary={summary} showSummary={false} onApply={value => {
           freshenFilters(); setCategory(value.category); setService(value.service); setNoticeType(value.noticeType);
           setHigh(value.high); setSelected(undefined);
@@ -148,8 +147,8 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
           {!showNotices && <Text style={styles.meta}>Al elegir un servicio se ajusta la categoría si son incompatibles.</Text>}
         </>}
       </FilterSheet>
-      <IconAction label={gps.status === 'blocked' && !referenceId ? 'Abrir Ajustes' : 'Actualizar resultados'} icon="refresh-outline" onPress={refresh} />
     </View>
+    <RadiusSelector options={radii} value={radius} onChange={value => { freshenFilters(); setRadius(value); setSelected(undefined); }} />
     {!!summary.length && <View style={styles.wrap}>
       {category != null && <Chip icon="close-outline" label={categoryChoices.find(item => item.id === category)?.nombre ?? 'Categoría'}
         onPress={() => { freshenFilters(); setCategory(undefined); }} />}

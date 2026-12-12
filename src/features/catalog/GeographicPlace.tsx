@@ -1,3 +1,5 @@
+import { GeographicMap } from '../map/GeographicMap';
+import { IconAction, BottomSheet } from '../../shared/components/OverlayControls';
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -15,7 +17,6 @@ import { RequestFeedback } from './CatalogUI';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { useCampusNotices } from '../notices/CampusNotices';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
-import { BottomSheet } from '../../shared/components/OverlayControls';
 import { placeHref } from '../../shared/components/CampusCards';
 import { Button, Chip, Empty, Page, Row, Section, useCampusStyles, Tile } from '../../shared/components/CampusUI';
 
@@ -35,6 +36,8 @@ export function GeographicPlace({ fid, buildingId, roomId }: {
   const locationResource = useCampusResource(fid, campusApi.location);
   const buildingResource = useCampusResource(buildingId, campusApi.building);
   const location = locationResource.status === 'success' ? locationResource.data : undefined;
+  const point = location?.geometria?.coordinates;
+  const mapReveal = useMemo(() => point ? { position: point } : undefined, [point]);
   const building = buildingResource.status === 'success' ? buildingResource.data : undefined;
   const room = building?.ambientes.find(item => item.id === roomId);
   const buildings = useCampusResource(location?.edificios_ids.length ? location.edificios_ids.join(',') : undefined, buildingsRequest);
@@ -71,10 +74,10 @@ export function GeographicPlace({ fid, buildingId, roomId }: {
         <Text accessibilityRole="header" style={local.title}>{entry.name}</Text>
         <Text style={local.caption}>{entry.detail}</Text>
       </View>
+      <IconAction label={saved ? 'Quitar de favoritos' : 'Guardar favorito'} icon={saved ? 'star' : 'star-outline'}
+        selected={saved} disabled={locations.status === 'loading'} onPress={() => { void toggleFavorite(entry.key); }} />
     </View>
     <View style={styles.wrap}>
-      <Chip label={saved ? 'Guardado' : 'Guardar favorito'} icon={saved ? 'star' : 'star-outline'}
-        selected={saved} onPress={() => { if (locations.status !== 'loading') void toggleFavorite(entry.key); }} />
       {location && <Button label="Cómo llegar" icon="navigate-outline" compact disabled={!location.ruta_disponible}
         onPress={() => routeTo(location.fid)} />}
       {!location && linkedPlaces.length === 1 && <Button label="Cómo llegar" icon="navigate-outline" compact
@@ -82,6 +85,10 @@ export function GeographicPlace({ fid, buildingId, roomId }: {
       {room && building && <Button label="Ver edificio" icon="business-outline" secondary compact
         onPress={() => router.dismissTo(placeHref(canonical ? 'u-' + canonical.fid : 'e-' + building.edificio.id))} />}
     </View>
+    {location && mapReveal && <View style={local.mapPreview} pointerEvents="none"
+      accessibilityLabel="Mapa de la ubicación">
+      <GeographicMap locations={[location]} selected={location.fid} reveal={mapReveal} showControls={false} />
+    </View>}
     <ActivityFeedback />
     {location && <LocationNotices fid={location.fid} notices={notices.locations[location.fid]} />}
     {!location && linked.filter(place => notices.locations[place.fid]?.total).map(place =>
@@ -124,7 +131,7 @@ export function GeographicPlace({ fid, buildingId, roomId }: {
       {!room && <RoomInventory building={building.edificio} rooms={building.ambientes} registeredFloors={building.pisos} />}
     </>}
     <Button label="Preguntar a Mimi" icon="paw-outline" secondary compact
-      onPress={() => router.navigate({ pathname: '/chat', params: { question: '¿Dónde está ' + entry.name + '?' } })} />
+      onPress={() => router.navigate({ pathname: '/(tabs)/assistant', params: { question: '¿Dónde está ' + entry.name + '?' } })} />
   </Page>;
 }
 
@@ -238,6 +245,7 @@ function RoomGroup({ type, rooms, onRoom }: { type: string; rooms: Room[]; onRoo
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  mapPreview: { height: 144, borderRadius: 13, overflow: 'hidden' },
   hero: { borderRadius: 18, padding: 13, gap: 10, flexDirection: 'row', alignItems: 'flex-start' },
   title: { color: colors.text, fontSize: 22, fontWeight: '900', letterSpacing: -0.3 },
   caption: { color: colors.muted, fontWeight: '700', fontSize: 13, marginTop: 4 },

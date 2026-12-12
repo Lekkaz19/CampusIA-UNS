@@ -152,9 +152,10 @@ export default function MapScreen() {
         {!!query && <IconAction label="Borrar búsqueda" icon="close-outline" onPress={() => setQuery('')} />}
       </SearchBar>}
       <View style={local.originBar}>
-        {campus.length > 0 && <View style={ui.fill}><OriginPicker locations={campus} origin={origin} compactRow
-          label={gps.status === 'ready' && !origin ? 'Mi ubicación GPS' : 'Origen de ruta'}
-          subtitle={origin ? locationName(origin) : gps.status === 'ready' ? undefined : gps.message} onSelect={chooseOrigin}
+        {campus.length > 0 && <View style={ui.fill}><OriginPicker locations={campus} origin={origin} singleLine
+          label={origin ? locationName(origin) : ({ ready: 'Mi ubicación GPS', outside: 'Fuera del campus',
+            imprecise: 'Precisión reducida', acquiring: 'Buscando GPS…', validating: 'Validando GPS…' } as Partial<Record<typeof gps.status, string>>)[gps.status] ?? 'GPS no disponible'}
+          onSelect={chooseOrigin}
           onGps={() => { useAutomaticOrigin(); if (gps.status !== 'ready') gps.request(); }} /></View>}
         <Chip label="Cerca de mí" icon="locate-outline" onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'mapa' } })} />
       </View>
@@ -185,7 +186,6 @@ export default function MapScreen() {
         <Text style={ui.meta}>{noticesOnly && notices.failed ? 'No se pudo actualizar la información de avisos.' :
           noticesOnly && !notices.loaded ? 'Consultando avisos vigentes…' : 'Sin ubicaciones con estos filtros.'}</Text>
       </View>}
-    </View>
     {selection && !searchOpen && <View style={local.card}>
       <View style={local.cardHeading}>
         {visual && <Tile icon={visual.icon} tone={visual.tone} />}
@@ -198,7 +198,7 @@ export default function MapScreen() {
           {!visible.some(place => place.fid === selection.fid) &&
             <Text style={ui.meta}>Resultado mostrado fuera de los filtros activos.</Text>}
         </View>
-        <Chip label="Cerrar" onPress={() => setSelected(undefined)} />
+        <IconAction label="Cerrar ubicación" icon="close-outline" onPress={() => setSelected(undefined)} />
       </View>
       <LocationNotices key={selection.fid} fid={selection.fid} notices={notices.locations[selection.fid]} compact />
       <View style={local.actions}>
@@ -210,6 +210,7 @@ export default function MapScreen() {
               ...(matched?.tipo === 'ambiente' ? { ficha: searchEntry(matched).key } : {}) } })} /></View>
       </View>
     </View>}
+    </View>
     <BottomSheet visible={group.length > 0} title="Ubicaciones de este grupo" onClose={() => setGroup([])}>
       {group.map(place => <CatalogCard key={place.fid} entry={locationEntry(place)}
         onPress={() => { select(place); setGroup([]); }} />)}
@@ -231,8 +232,8 @@ const localFor = themed(({ colors }) => StyleSheet.create({
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   mapArea: { flex: 1, backgroundColor: colors.background },
   notice: { position: 'absolute', bottom: 22, left: 8, backgroundColor: colors.white, borderRadius: 12, padding: 9 },
-  card: { gap: 9, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.white,
-    borderTopColor: colors.border, borderTopWidth: 1 },
+  card: { position: 'absolute', bottom: 20, left: 10, right: 10, gap: 7, padding: 10,
+    backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 16 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   placeTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: 8 },

@@ -11,11 +11,10 @@ import { distinctCatalogResults } from '../map/mapSearch';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { CatalogCard, RequestFeedback } from './CatalogUI';
 import { placeHref } from '../../shared/components/CampusCards';
-import { Button, Chip, Empty, Page, Row, ScreenHeading, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Page, ScreenHeading, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
-import { FilterOptions, FilterSheet } from './FilterSheet';
 import { SearchBar } from '../../shared/components/OverlayControls';
-import { categoryGroups, searchGroupVisual } from './campusCategories';
+import { categoryGroups } from './campusCategories';
 import type { SearchGroup } from './campusCategories';
 import { locationEntry, searchEntry } from './catalogEntry';
 import type { CatalogEntry } from './catalogEntry';
@@ -43,7 +42,6 @@ export default function SearchScreen() {
   const quick = useCampusResource(!requestKey ? 'locations' : undefined, locationsRequest);
   const search = useCampusSearch(query, group, limit);
   useScreenTiming('Buscar · inicio', quick.status === 'success');
-  const selectedGroup = categoryGroups.find(item => item.id === group);
   const favoritesHere = favorites.flatMap(id => catalogEntries[id] ? [catalogEntries[id]] : []).slice(0, 4);
   const results = search.status === 'success' ? search.data : [];
   const available = distinctCatalogResults(results).map(result => ({ result, entry: searchEntry(result) }));
@@ -61,15 +59,9 @@ export default function SearchScreen() {
   }
 
   return <Page>
-    <ScreenHeading title="Buscar en el campus">
-      <FilterSheet<SearchGroup | undefined> iconOnly showSummary={false} value={group} defaults={undefined}
-        summary={selectedGroup ? [selectedGroup.label] : []} onApply={value => { setGroup(value); setLimit(18); }}>
-        {(draft, set) => <><Section>Categoría</Section>
-          <FilterOptions options={[undefined, ...categoryGroups.map(item => item.id)]} value={draft} onChange={set} appearance={searchGroupVisual}
-            label={id => categoryGroups.find(item => item.id === id)?.label ?? 'Todas las categorías'} />
-        </>}
-      </FilterSheet>
-    </ScreenHeading>
+    <ScreenHeading title="Buscar en el campus" />
+    <View style={local.searchRow}>
+    <View style={styles.fill}>
     <SearchBar>
       <TextInput accessibilityLabel="Buscar en el campus" placeholder="Lugar, aula o código"
         value={query} onChangeText={changeQuery} onSubmitEditing={() => rememberQuery(term)}
@@ -80,21 +72,24 @@ export default function SearchScreen() {
         <Ionicons name="close-circle" size={21} color={colors.muted} />
       </Pressable>}
     </SearchBar>
-    <Row compact title="Cerca de mí" icon="locate-outline" tone="navy"
+    </View>
+    <Chip label="Cerca de mí" icon="locate-outline"
       onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'buscar' } })} />
-    {selectedGroup && <View style={styles.wrap}><Chip label={selectedGroup.label} icon="close-outline"
-      onPress={() => { setGroup(undefined); setLimit(18); }} /></View>}
-
-    {!requestKey && <>
-      <Section>Explora por categoría</Section>
+    </View>
+    <View style={local.searchRow}>
+      <View style={styles.fill}><Section>Explora por categoría</Section></View>
+      <Chip label="Todas" selected={!group} onPress={() => { setGroup(undefined); setLimit(18); }} />
+    </View>
       <View style={local.grid}>
         {categoryGroups.map(item => <Pressable key={item.id} accessibilityRole="button"
-          style={({ pressed }) => [local.category, pressed && styles.pressed]}
+          accessibilityState={{ selected: group === item.id }}
+          style={({ pressed }) => [local.category, group === item.id && local.selected, pressed && styles.pressed]}
           onPress={() => { setGroup(item.id); setLimit(18); }}>
           <Ionicons name={item.icon} size={19} color={colors.accent} />
           <Text style={local.categoryText}>{item.label}</Text>
         </Pressable>)}
       </View>
+    {!requestKey && <>
       {recentQueries.length > 0 && <>
         <Section>Búsquedas recientes</Section>
         <View style={styles.wrap}>
@@ -149,12 +144,14 @@ export default function SearchScreen() {
         onPress={() => setLimit(value => value + 18)} />}
     </> : <Empty title="Sin resultados" detail="Prueba otro nombre o busca por un código de aula." icon="search-outline">
       <Button label="Preguntar a Mimi" icon="paw-outline" compact secondary
-        onPress={() => router.navigate({ pathname: '/chat', params: { question: term } })} />
+        onPress={() => router.navigate({ pathname: '/(tabs)/assistant', params: { question: term } })} />
     </Empty>)}
   </Page>;
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  selected: { borderColor: colors.accent, borderWidth: 2 },
   input: { flex: 1, minHeight: 48, color: colors.text, fontSize: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   category: { flexBasis: '22%', flexGrow: 1, minWidth: 72, maxWidth: 160, minHeight: 59,

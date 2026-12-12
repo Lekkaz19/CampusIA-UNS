@@ -2,9 +2,10 @@ import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ComponentRef } from 'react';
 import type { ScrollViewInstance } from 'react-native';
+import { IconAction } from '../../shared/components/OverlayControls';
 import { KeyboardViewport } from '../../shared/components/KeyboardViewport';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AssistantAction } from './mimiService';
@@ -12,14 +13,14 @@ import { conversationAction } from './conversationModel';
 import { useMimiConversation } from './useMimiConversation';
 import { MimiAvatar } from '../../features/mimi/MimiAvatar';
 import type { ImageSourcePropType } from 'react-native';
-import { Chip, useCampusStyles } from '../../shared/components/CampusUI';
+import { Chip, ScreenHeading, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { useGps, useGpsWhileFocused } from '../../features/navigation/GpsProvider';
 import { useCampus } from '../../features/auth/session';
 
 const avatarSource: ImageSourcePropType | undefined = undefined;
 const suggestions = [
-  { label: 'Encontrar un aula', question: '¿Dónde está EPISI?', icon: 'school-outline' },
+  { label: 'Encontrar un aula', question: '¿Dónde está el aula de redes?', icon: 'school-outline' },
   { label: 'Cómo llegar', question: '¿Cómo llego al Pool de Aulas?', icon: 'navigate-outline' },
   { label: 'Lugares cercanos', question: '¿Dónde hay baños?', icon: 'locate-outline' },
   { label: 'Servicios', question: '¿Dónde puedo almorzar?', icon: 'restaurant-outline' },
@@ -39,9 +40,9 @@ function Conversation() {
   const gps = useGps();
   useGpsWhileFocused();
   const { manualOrigin, assistantThread, token } = useCampus();
-  const { input, setInput, turns, busy, nextId, send, cancel, recordValidationLayout } =
+  const { restart, input, setInput, turns, busy, nextId, send, cancel, recordValidationLayout } =
     useMimiConversation(assistantThread, token, manualOrigin, gps);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const composer = useRef<ComponentRef<typeof View>>(null);
   const chat = useRef<ScrollViewInstance>(null);
 
@@ -54,17 +55,6 @@ function Conversation() {
     router.setParams({ question: '' });
   }, [question]);
 
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
-      setKeyboardOpen(true);
-      scroll();
-    });
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
-      setKeyboardOpen(false);
-    });
-    return () => { show.remove(); hide.remove(); };
-  }, [scroll]);
-
   function follow(action: AssistantAction) {
     const target = conversationAction(action);
     if (!target) return;
@@ -73,19 +63,32 @@ function Conversation() {
     else router.push(target.href);
   }
 
-  return <SafeAreaView style={ui.page} edges={['left', 'right', 'bottom']}>
+  return <SafeAreaView style={ui.page} edges={['top', 'left', 'right']}>
+    <View style={styles.header}><ScreenHeading title="Mimi">
+      {(turns.length > 0 || !!input) && <IconAction label="Nueva conversación" icon="add-outline" onPress={restart} />}
+    </ScreenHeading></View>
     <KeyboardViewport diagnostic="Chat" editor={composer}>
         <ScrollView ref={chat} style={ui.fill} onContentSizeChange={scroll}
           keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chat}>
-          {!keyboardOpen && turns.length === 0 && <View style={styles.introduction}>
+          {turns.length === 0 && <View style={styles.introduction}>
             <MimiAvatar source={avatarSource} size={48} />
             <Text accessibilityRole="header" style={styles.brandName}>¡Hola! Soy Mimi</Text>
             <Text style={ui.meta}>¿A dónde vamos hoy?</Text>
             <View style={styles.suggestions}>{suggestions.map(({ label, question, icon }) =>
-              <Pressable key={label} accessibilityRole="button" style={styles.suggestion} onPress={() => { void send(question); }}>
+              <Pressable key={label} accessibilityRole="button" style={styles.suggestion} onPress={() => setInput(question)}>
                 <Ionicons name={icon} size={17} color={colors.accent} />
                 <Text style={ui.rowTitle}>{label}</Text>
               </Pressable>)}</View>
+          </View>}
+          {turns.length === 0 && <View style={ui.wrap}>
+            <Chip label="¿Dónde está EPISI?" onPress={() => setInput('¿Dónde está EPISI?')} />
+            <Chip label="¿Qué servicios tiene el campus?" onPress={() => setInput('¿Qué servicios tiene el campus?')} />
+          </View>}
+          {turns.length > 0 && <Chip label={suggestionsOpen ? 'Ocultar sugerencias' : 'Ver sugerencias'}
+            icon="bulb-outline" onPress={() => setSuggestionsOpen(value => !value)} />}
+          {turns.length > 0 && suggestionsOpen && <View style={ui.wrap}>
+            {suggestions.map(({ label, question, icon }) => <Chip key={label} label={label} icon={icon}
+              onPress={() => { setInput(question); setSuggestionsOpen(false); }} />)}
           </View>}
           {turns.map(turn => <View key={turn.id} style={styles.exchange}>
             <View style={styles.sent}><Text style={styles.sentText}>{turn.question}</Text></View>
@@ -141,6 +144,7 @@ function Conversation() {
 }
 
 const stylesFor = themed(({ colors }) => StyleSheet.create({
+  header: { paddingHorizontal: 13, paddingVertical: 5, backgroundColor: colors.white },
   introduction: { alignItems: 'center', paddingVertical: 14, gap: 6 },
   brandName: { color: colors.text, fontSize: 21, fontWeight: '800' },
   suggestions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },

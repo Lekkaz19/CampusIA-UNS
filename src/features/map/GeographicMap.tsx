@@ -11,7 +11,6 @@ import { locationName } from '../catalog/catalogEntry';
 import { clusterLocations, mapLabelIds } from './markerClusters';
 import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 
-import { Chip } from '../../shared/components/CampusUI';
 
 import { IconAction } from '../../shared/components/OverlayControls';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
@@ -37,10 +36,12 @@ function bounds(points: LatLng[], minDelta = 0.0015): Region | undefined {
 
 const NO_NOTICES: NoticeMap['ubicaciones'] = {};
 const LOCAL_REGION = bounds(campusPathPositions.map(([longitude, latitude]) => ({ longitude, latitude })));
+const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
+  longitudeDelta: LOCAL_REGION.longitudeDelta + 0.014, latitudeDelta: LOCAL_REGION.latitudeDelta + 0.014 });
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showPathContrast = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
+  showPathContrast = false, showControls = true, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -53,6 +54,7 @@ export const GeographicMap = memo(function GeographicMap({
   onSelect?: (location: Location) => void;
   onGroup?: (locations: Location[]) => void;
   showPathContrast?: boolean;
+  showControls?: boolean;
   device?: GpsFix;
   networkPoint?: Position;
   gpsStart?: Position;
@@ -236,7 +238,7 @@ export const GeographicMap = memo(function GeographicMap({
       onPress={onSelect ? () => onSelect(place) : undefined}>
       {label ? <View style={styles.labeledPlace}>
         <Image source={image} style={styles.placeIcon} resizeMode="contain" />
-        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{name}</Text>
+        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{name.replace(/^Escuela Profesional de /i, '')}</Text>
       </View> : undefined}
     </Marker>;
   }
@@ -262,7 +264,8 @@ export const GeographicMap = memo(function GeographicMap({
       onRegionDidChange={({ nativeEvent }) => {
         if (!coordinates) setCamera(boundsRegion(nativeEvent.bounds));
       }}>
-      <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={13} maxZoom={21} />
+      <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
+        maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
       <OSMContext tone={tone} walking={walking} />
       <CampusPaths tone={tone} walking={walking} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
@@ -322,19 +325,19 @@ export const GeographicMap = memo(function GeographicMap({
     {device && accuracy === undefined && <View pointerEvents="none" style={styles.uncertainty}>
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
-    <View style={styles.controls}>
+    {showControls && <View style={styles.controls}>
       {showPathContrast && <IconAction label={walking ? 'Cambiar a mapa general' : 'Cambiar a mapa peatonal'} icon="layers-outline"
         selected={walking} onPress={() => setPathContrast(value => !value)} />}
       {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"
         onPress={() => { onCameraInteraction?.(); showRegion(region, 250); }} />}
-      {(!routeContext && (!route || showCampusControl)) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
+      {(!routeContext && (!route || showCampusControl)) && <IconAction label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
           onCameraInteraction?.();
           const frame = resultBounds ?? points;
           if (nativeReady && laidOut && frame.length > 1) fitPoints(frame, { top: 72, right: 34, bottom: 34, left: 34 }, 300);
           else showRegion(region, 250);
         }} />}
       {onLocate && <IconAction label={locateLabel} icon="locate-outline" onPress={onLocate} />}
-    </View>
+    </View>}
   </View>;
 });
 
@@ -359,5 +362,5 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   uncertaintyText: { color: colors.navy, fontSize: 12, fontWeight: '600' },
   staleDot: { backgroundColor: '#657386' },
   container: { flex: 1, overflow: 'hidden', backgroundColor: colors.background },
-  controls: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 7 },
+  controls: { position: 'absolute', top: 10, right: 10, gap: 7 },
 }));

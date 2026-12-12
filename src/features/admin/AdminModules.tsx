@@ -16,7 +16,7 @@ import { normalize } from '../catalog/campus';
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { Button, Chip, Empty, Page, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
-import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
+import { BottomSheet, SearchControls } from '../../shared/components/OverlayControls';
 import { accountRoleLabels, accountStateLabels } from '../auth/accountLabels';
 import { allOptionsVisual, campusCategoryVisual } from '../catalog/campusCategories';
 import { FilterOptions, FilterSheet, FilterToggle, type SelectionVisual } from '../catalog/FilterSheet';
@@ -58,9 +58,9 @@ const operations: Record<string,string> = {
   'aviso.crear': 'Se creó un borrador', 'aviso.editar': 'Se editó un aviso',
   'aviso.publicado': 'Se publicó o programó un aviso', 'aviso.retirado': 'Se retiró un aviso',
 };
-export function AuditRow({ item }: { item: Audit }) {
-  return <Row icon="time-outline" title={operations[item.operacion] ?? 'Operación administrativa'}
-    detail={[item.responsable, item.entidad, dateLabel(item.fecha), item.resultado].join(' · ')} />;
+export function AuditRow({ item, grouped = false }: { item: Audit; grouped?: boolean }) {
+  return <Row grouped={grouped} compact={grouped} icon="time-outline" title={operations[item.operacion] ?? 'Operación administrativa'}
+    detail={[item.responsable, item.entidad, dateLabel(item.fecha), item.resultado].filter(Boolean).join(' · ')} />;
 }
 function UsersPageKey(key: string, signal: AbortSignal) {
   const [token, query] = JSON.parse(key) as [string,string];
@@ -98,10 +98,8 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
       }]);
   }
   return <Page header>
-    <Surface>
-      <SearchBar><TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
-        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} /></SearchBar>
-      <FilterSheet value={filters} defaults={defaults} onApply={value => { setFilters(value); setOffset(0); }}
+    <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
+        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false} value={filters} defaults={defaults} onApply={value => { setFilters(value); setOffset(0); }}
         summary={[role !== 'todos' ? accountRoleLabels[role] : '', state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
         {(draft, set) => <>
           <Section>Rol</Section>
@@ -111,15 +109,16 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
           <Section>Opciones avanzadas</Section>
           <FilterToggle label="Incluir cuentas automatizadas" appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft.tests} onChange={tests => set({ ...draft, tests })} />
         </>}
-      </FilterSheet>
+      </FilterSheet>} />
+    <View style={styles.wrap}>
+      {data.status === 'success' && <Text style={styles.meta}>{data.data.total} resultados</Text>}
       <Chip label={order === 'reciente' ? 'Más recientes' : 'Por nombre'} icon="swap-vertical-outline"
         onPress={() => { setOrder(order === 'reciente' ? 'nombre' : 'reciente'); setOffset(0); }} />
-    </Surface>
+    </View>
     <RequestFeedback resource={data} label="Cargando usuarios…" />
     {data.status === 'success' && <>
-      <Section>{data.data.total} resultados</Section>
       {!data.data.items.length && <Empty title="Sin usuarios" detail="Ajusta los filtros de búsqueda." />}
-      {data.data.items.map(user => <Row key={user.id} title={user.nombre}
+      <Surface grouped>{data.data.items.map(user => <Row grouped compact key={user.id} title={user.nombre}
         detail={user.correo + '\n' + accountRoleLabels[user.rol] + (user.prueba ? ' · QA' : '')}
         {...roleVisual[user.rol]}
         end={<View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -128,6 +127,7 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
           </Text>
           <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
         </View>} onPress={() => { setDraft(user.rol); setSelected(user); setError(''); }} />)}
+      </Surface>
       <View style={styles.wrap}>
         {offset > 0 && <Button label="Anterior" compact secondary onPress={() => setOffset(Math.max(0, offset - PAGE))} />}
         {offset + PAGE < data.data.total && <Button label="Siguiente" compact secondary onPress={() => setOffset(offset + PAGE)} />}
@@ -170,19 +170,18 @@ export function LocationsModule({ token }: { token: string }) {
   const visible = places.filter(item => (category === 'Todas' || category === item.categoria) &&
     [locationName(item), ...item.aliases].some(value => normalize(value).includes(term)));
   return <Page header>
-    <SearchBar><TextInput style={{ flex: 1, minHeight: 44 }} placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
-      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} /></SearchBar>
-    <FilterSheet value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
+    <SearchControls field={<TextInput placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 44, color: colors.text }} placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
+      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={<FilterSheet iconOnly showSummary={false} value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
       onApply={value => { setCategory(value); setLimit(PAGE); }}>
       {(draft, set) => <><Section>Categoría</Section><FilterOptions options={categories} value={draft} onChange={set}
         appearance={value => campusCategoryVisual(value === 'Todas' ? undefined : value)} /></>}
-    </FilterSheet>
+    </FilterSheet>} />
     {data.status === 'success' && <Text style={styles.meta}>{visible.length} resultados</Text>}
     {saved && <Text accessibilityLiveRegion="polite" style={{ color: colors.green }}>Cambios guardados.</Text>}
     <RequestFeedback resource={data} label="Cargando ubicaciones…" />
     {data.status === 'success' && !visible.length && <Empty title="Sin ubicaciones" detail="Cambia el filtro o la búsqueda." />}
-    {visible.slice(0, limit).map(item => <Row key={item.fid} title={locationName(item)} detail={item.categoria ?? undefined}
-      icon="location-outline" onPress={() => { setSaved(false); setSelected(item); }} />)}
+    <Surface grouped>{visible.slice(0, limit).map(item => <Row grouped compact key={item.fid} title={locationName(item)} detail={item.categoria ?? undefined}
+      icon="location-outline" onPress={() => { setSaved(false); setSelected(item); }} />)}</Surface>
     {visible.length > limit && <Button label="Ver más" compact secondary onPress={() => setLimit(value => value + PAGE)} />}
     {selected && <LocationEditor key={selected.fid} fid={selected.fid} token={token} onClose={() => setSelected(undefined)}
       onSaved={texts => {
@@ -203,16 +202,15 @@ export function BuildingsModule() {
   const filtered = data.status === 'success' ? data.data.filter(item => normalize(item.nombre).includes(normalize(query)) &&
     (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length)) : [];
   return <Page header>
-    <TextInput {...field} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />
-    <FilterSheet<typeof options[number]> value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
+    <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, borderWidth: 0 }]} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />} action={<FilterSheet<typeof options[number]> iconOnly showSummary={false} value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
       {(draft, set) => <><Section>Ubicación vinculada</Section><FilterOptions options={options} value={draft} onChange={set}
         appearance={value => value === 'Todos' ? allOptionsVisual : { icon: value === 'Con ubicación' ? 'location-outline' : 'help-circle-outline', tone: 'green' }} /></>}
-    </FilterSheet>
+    </FilterSheet>} />
     {data.status === 'success' && <Text style={styles.meta}>{filtered.length} resultados</Text>}
     <RequestFeedback resource={data} label="Cargando edificios…" />
     {data.status === 'success' && !filtered.length && <Empty title="Sin edificios" detail="Prueba otro nombre." />}
-    {filtered.map(item => <Row key={item.id} title={item.nombre} icon="business-outline"
-      onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'e-' + item.id } })} />)}
+    <Surface grouped>{filtered.map(item => <Row grouped compact key={item.id} title={item.nombre} icon="business-outline"
+      onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'e-' + item.id } })} />)}</Surface>
   </Page>;
 }
 
@@ -232,12 +230,20 @@ export function AuditModule({ token }: { token: string }) {
     type === 'Avisos' ? 'aviso.' : 'ubicacion.', usuario: user, limite: String(PAGE), offset: String(offset),
     ...(currentDay ? { desde: currentDay, hasta: currentDay } : {}) });
   const data = useCampusResource(JSON.stringify([token, key.toString()]), AuditRequest, user ? 240 : 0);
+  const byDay = new Map<string, Audit[]>();
+  if (data.status === 'success') {
+    const limaDay = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' });
+    for (const item of data.data) {
+      const day = limaDay.format(new Date(item.fecha));
+      const events = byDay.get(day);
+      if (events) events.push(item);
+      else byDay.set(day, [item]);
+    }
+  }
   useEffect(() => { setOffset(0); }, [type, user, date]);
   return <Page header>
-    <Surface>
-      <TextInput {...field} placeholder="Responsable (nombre o correo)" accessibilityLabel="Buscar responsable"
-        value={user} onChangeText={setUser} />
-      <FilterSheet value={{ type, date }} defaults={{ type: 'Todas', date: undefined }}
+    <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, borderWidth: 0 }]} placeholder="Responsable (nombre o correo)" accessibilityLabel="Buscar responsable"
+        value={user} onChangeText={setUser} />} action={<FilterSheet iconOnly showSummary={false} value={{ type, date }} defaults={{ type: 'Todas', date: undefined }}
         summary={[type !== 'Todas' ? type : '', date ? dateLabel(date.toISOString()) : ''].filter(Boolean)}
         onApply={value => { setType(value.type); setDate(value.date); }}>
         {(draft, set) => <>
@@ -246,13 +252,16 @@ export function AuditModule({ token }: { token: string }) {
           <LimaDatePicker label="Filtrar por día" value={draft.date} setValue={date => set({ ...draft, date })} />
           {draft.date && <Chip label="Quitar fecha" onPress={() => set({ ...draft, date: undefined })} />}
         </>}
-      </FilterSheet>
-    </Surface>
+      </FilterSheet>} />
     <RequestFeedback resource={data} label="Cargando actividad…" />
     {data.status === 'success' && <>
       <Text style={styles.meta}>{data.data.length} resultados en esta página</Text>
       {!data.data.length && <Empty title="Sin actividad" detail="Prueba con otros filtros." />}
-      {data.data.map(item => <AuditRow key={item.id} item={item} />)}
+      {[...byDay].map(([day, events]) =>
+        <View key={day}>
+          <Section>{day}</Section>
+          <Surface grouped>{events.map(item => <AuditRow key={item.id} item={item} grouped />)}</Surface>
+        </View>)}
       <View style={styles.wrap}>
         {offset > 0 && <Button label="Anterior" compact secondary onPress={() => setOffset(Math.max(0, offset - PAGE))} />}
         {data.data.length === PAGE && <Button label="Siguiente" compact secondary onPress={() => setOffset(offset + PAGE)} />}
