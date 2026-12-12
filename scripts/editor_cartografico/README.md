@@ -11,10 +11,10 @@ El navegador abre `http://127.0.0.1:8765/`. Usa `--port` si necesitas otro puert
 ## Editar y exportar
 
 1. En **Comparación**, selecciona Original, Candidato o Propuesta. Para ver el original como contorno discontinuo sobre la propuesta, activa **Superponer el mapa original**.
-2. Usa la rueda para acercarte y arrastra para desplazarte. En Propuesta, pulsa un elemento para ver su ID, procedencia, longitud y vértices. Arrastra un vértice o selecciónalo en la lista para eliminarlo o dividir un tramo. **Agregar vértice** proyecta el clic al segmento seleccionado.
-3. Para unir tramos, ajusta sus extremos a un vértice común de la red y usa **Unir tramos**. Para enderezar, selecciona los dos vértices que delimitan el intervalo. El ajuste es opcional y alcanza hasta 5 m según el zoom.
+2. Usa la rueda para acercarte al cursor. **Desplazar**, Espacio o Alt permiten arrastrar el mapa sin editar. Pulsa una línea para seleccionarla o usa Mayús + clic para seleccionar más de una. En **Editar**, arrastra un vértice o pulsa dentro de un segmento seleccionado para insertar uno.
+3. En **Conectar**, elige el camino emisor y su extremo. El indicador muestra el ajuste al acercar el cursor al receptor. Si confirmas un interior, el receptor se divide con un extremo compartido. La tolerancia de ajuste se configura en metros. **Unir** requiere caminos compatibles con un extremo común. **Dividir** admite un vértice o un punto interior. **Extender tramo** conserva el ID y añade puntos desde el extremo elegido. **Enderezar** conserva los extremos del intervalo y los vértices compartidos.
 4. **Dibujar** permite incorporar un tramo, polígono físico o punto. Indica su fuente en el panel y pulsa **Terminar**. Las operaciones quedan en la propuesta y pueden deshacerse, rehacerse o restaurarse.
-5. **Guardar borrador** conserva una sesión en ese navegador. **Exportar sesión** genera un archivo importable con geometrías y operaciones. **Exportar GeoJSON** genera la propuesta final en EPSG:4326. **Exportar registro** identifica los IDs nuevos, modificados y eliminados.
+5. **Guardar copia** crea un borrador nuevo en ese navegador. El selector permite abrir copias y conserva el borrador anterior. **Exportar sesión** genera un archivo importable con geometrías y operaciones. **Exportar GeoJSON** genera la propuesta en EPSG:4326. **Exportar registro** identifica los IDs nuevos, modificados y eliminados.
 
 Mapa visual, red peatonal, ruta calculada y posicionamiento se controlan de forma independiente. Los modos Normal, Red técnica y Mapa con ruta solo cambian la presentación. Las rutas de ejemplo son capturas de cálculos de la API local y siguen representando la red vigente aunque se edite la propuesta. El GPS opcional usa la ubicación del navegador y queda fuera del borrador y de las exportaciones.
 
@@ -33,6 +33,7 @@ Con el editor iniciado:
 
 ```powershell
 node scripts/editor_cartografico/verificar.mjs http://127.0.0.1:8765/
+node scripts/editor_cartografico/verificar_chrome.mjs
 ```
 
 Comprueba operaciones geométricas, rechazo de sesiones inválidas, historial, comparación de fuentes, incidencias y los dos recorridos de referencia. En Chrome también se comprobó la selección del tramo 103, la vista de ruta con la red oculta, el cambio de tema y el dibujo, guardado, deshacer y rehacer con una geometría sintética en un perfil temporal.

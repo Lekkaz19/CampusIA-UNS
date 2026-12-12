@@ -10,10 +10,13 @@
 <body>
   <header class="top">
     <div><div class="brand">UNS CampusIA</div><h1>Editor cartográfico</h1></div>
-    <div class="bar"><button id="save">Guardar borrador</button><button id="theme" aria-pressed="false">Tema oscuro</button></div>
+    <div class="bar"><button id="toggle-layers" aria-controls="layers" aria-expanded="true">Capas</button>
+      <button id="toggle-details" aria-controls="details" aria-expanded="true">Inspector</button>
+      <button id="fullscreen" title="Alternar pantalla completa">⛶ Pantalla completa</button>
+      <button id="save">Guardar copia</button><button id="theme" aria-pressed="false">Tema oscuro</button></div>
   </header>
   <main>
-    <aside class="layers">
+    <aside class="layers" id="layers">
       <section>
         <h2>Comparación</h2>
         <label for="version">Versión</label>
@@ -35,6 +38,8 @@
       </section>
       <section>
         <h2>Sesión local</h2>
+        <label for="drafts">Borradores guardados</label><select id="drafts"><option value="">Elige un borrador</option></select>
+        <button id="open-draft">Abrir borrador</button>
         <div class="stack"><button id="import">Importar sesión</button><button id="export-session">Exportar sesión</button>
           <button id="export-geo">Exportar GeoJSON</button><button id="export-log">Exportar registro</button>
           <button id="reset">Restaurar propuesta inicial</button></div>
@@ -45,11 +50,17 @@
       <div class="bar tools" aria-label="Herramientas del mapa">
         <button id="center">Centrar campus</button><button id="zoom-in" aria-label="Acercar">+</button><button id="zoom-out" aria-label="Alejar">−</button>
         <span class="divider"></span><button id="undo">Deshacer</button><button id="redo">Rehacer</button>
-        <span class="divider"></span><button id="select" aria-pressed="true">Seleccionar</button>
-        <button id="draw" aria-pressed="false">Dibujar</button>
+        <span class="divider"></span><button id="select" aria-pressed="true" title="Seleccionar · Mayús + clic para añadir elementos">↖ Seleccionar</button>
+        <button id="pan" aria-pressed="false" title="Arrastrar el mapa · Espacio o Alt en cualquier modo">✥ Desplazar</button>
+        <button id="edit" aria-pressed="false" title="Arrastra un vértice o pulsa un segmento para insertar">◇ Editar</button>
+        <button id="draw" aria-pressed="false" title="Dibujar geometría con fuente">✎ Dibujar</button>
+        <button id="connect" aria-pressed="false" title="Selecciona el extremo de salida y confirma el punto receptor">⤴ Conectar</button>
+        <button id="join-mode" aria-pressed="false" title="Unir dos caminos compatibles por un extremo común">⋈ Unir</button>
+        <button id="split-mode" aria-pressed="false" title="Dividir un camino en el punto que pulses">✂ Dividir</button>
       </div>
       <div id="mapFrame">
-        <svg id="map" aria-label="Mapa cartográfico interactivo"></svg>
+        <svg id="map" tabindex="0" aria-label="Mapa cartográfico interactivo"></svg>
+        <div id="scale" aria-label="Escala métrica"><span id="scale-line"></span><span id="scale-label"></span></div>
         <div class="map-credit">UNS CampusIA · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · EPSG:4326</div>
       </div>
       <div class="legend" aria-label="Estado de los elementos">
@@ -57,7 +68,7 @@
       </div>
       <p id="message" role="status">Cargando cartografía local…</p>
     </div>
-    <aside class="details">
+    <aside class="details" id="details">
       <section id="drawing" hidden>
         <h2>Nuevo elemento</h2>
         <label for="kind">Tipo</label>
@@ -77,10 +88,12 @@
         <div id="inspect"><p>Selecciona un elemento del mapa para ver su ficha.</p></div>
         <div id="editing" hidden>
           <label class="check"><input id="snap" type="checkbox" checked> Ajustar a nodos existentes</label>
+          <label for="tolerance">Tolerancia de ajuste (m)</label><input id="tolerance" type="number" min="0.1" max="15" step="0.1" value="3">
           <div class="bar">
             <button id="add-vertex">Agregar vértice</button><button id="delete-vertex">Eliminar vértice</button>
             <button id="split">Dividir tramo</button><button id="join">Unir tramos</button>
             <button id="straighten">Enderezar</button><button id="delete" class="danger">Eliminar elemento</button>
+            <button id="extend" title="Elige un extremo y añade puntos">Extender tramo</button>
             <button id="restore">Restaurar elemento</button>
           </div>
         </div>

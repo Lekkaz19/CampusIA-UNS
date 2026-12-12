@@ -52,10 +52,10 @@ def main():
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     assets = {
-        "/": ("text/html", (HERE / "index.html").read_bytes()),
-        "/editor.css": ("text/css", (HERE / "editor.css").read_bytes()),
-        "/editor.mjs": ("text/javascript", (HERE / "editor.mjs").read_bytes()),
-        "/model.mjs": ("text/javascript", (HERE / "model.mjs").read_bytes()),
+        "/": ("text/html", HERE / "index.html"),
+        "/editor.css": ("text/css", HERE / "editor.css"),
+        "/editor.mjs": ("text/javascript", HERE / "editor.mjs"),
+        "/model.mjs": ("text/javascript", HERE / "model.mjs"),
         "/data.json": ("application/json", json.dumps(load_data(), ensure_ascii=False).encode("utf-8")),
     }
 
@@ -66,6 +66,8 @@ def main():
                 self.send_error(404)
                 return
             content_type, body = asset
+            if isinstance(body, Path):
+                body = body.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", content_type + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
