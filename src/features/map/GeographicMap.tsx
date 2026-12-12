@@ -146,16 +146,16 @@ export const GeographicMap = memo(function GeographicMap({
   }, [camera, region, coordinates, size, markers]);
   const labels = useMemo(() => {
     const viewport = camera ?? region;
-    if (!viewport || coordinates) return undefined;
+    if (!viewport) return undefined;
     const screen = { ...size, ...viewport };
     return mapLabelIds(clusterLocations(campusLocations, screen), screen);
-  }, [camera, region, size, campusLocations, coordinates]);
+  }, [camera, region, size, campusLocations]);
   const contextLabels = useMemo(() => {
     if (!labels) return [];
     const drawn = new Set(clusters.flatMap(cluster => cluster.locations.map(place => place.fid)));
     return campusLocations.filter(place => labels.has(place.fid) && !drawn.has(place.fid) &&
-      place.fid !== origin?.fid && place.fid !== selected);
-  }, [labels, campusLocations, clusters, origin?.fid, selected]);
+      place.fid !== origin?.fid && place.fid !== selected && place.fid !== destination?.fid);
+  }, [labels, campusLocations, clusters, origin?.fid, selected, destination?.fid]);
   const buildingLabels = useMemo(() => {
     const viewport = camera ?? region;
     if (!viewport || viewport.longitudeDelta > .0017 || viewport.latitudeDelta > .0017) return [];
@@ -260,7 +260,9 @@ export const GeographicMap = memo(function GeographicMap({
   const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid &&
     (!proximityGps || !place.geometria || separation(proximityGps, place.geometria.coordinates) > 3));
   const originPoint = origin?.geometria?.coordinates ?? route?.coordinates[0];
-  const showOrigin = originPoint && (coordinates || (origin && (searchRadius || !device || separation(device.position, originPoint) > 5)));
+  const gpsOverlapsStart = originPoint && !origin && device && separation(device.position, originPoint) <= 5;
+  const showOrigin = originPoint && !gpsOverlapsStart &&
+    (coordinates || (origin && (searchRadius || !device || separation(device.position, originPoint) > 5)));
   const showDevice = device && !proximityGps && !(searchRadius && originPoint && separation(device.position, originPoint) <= 5);
   const start = showOrigin ? mapCoordinates(originPoint) : undefined;
   const accuracy = device ? visibleGpsAccuracy(device.accuracy) : undefined;
@@ -283,7 +285,7 @@ export const GeographicMap = memo(function GeographicMap({
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
       <OSMContext tone={tone} walking={walking} />
-      <CampusPaths tone={tone} walking={walking} />
+      <CampusPaths tone={tone} walking={walking} contextOnly={routeContext} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
         <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{label.name}</Text>

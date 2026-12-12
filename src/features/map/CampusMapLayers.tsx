@@ -80,17 +80,17 @@ export function OSMContext({ tone, walking }: { tone: MapTone; walking: boolean 
 }
 
 // Referencia discreta mientras falten superficies verificadas de veredas interiores.
-export function CampusPaths({ tone, walking }: { tone: MapTone; walking: boolean }) {
+export function CampusPaths({ tone, walking, contextOnly = false }: { tone: MapTone; walking: boolean; contextOnly?: boolean }) {
   const ink = palette[tone];
   return <GeoJSONSource id="caminos-campus" data={campusPaths}>
     <Layer id="pista-mixta-referencial" type="line" minzoom={15} filter={['==', ['get', 'mixed'], true]}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.streetEdge, 'line-opacity': .62,
         'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1.5, 21, 8] }} />
-    <Layer id="senderos-referenciales" type="line" minzoom={walking ? 16 : 17.5} filter={['==', ['get', 'mixed'], false]}
+    {!contextOnly && <Layer id="senderos-referenciales" type="line" minzoom={walking ? 16 : 17.5} filter={['==', ['get', 'mixed'], false]}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': walking ? ink.walkingEdge : ink.pathEdge, 'line-opacity': walking ? .62 : .5,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, walking ? 3.5 : 2.3] }} />
+        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, walking ? 3.5 : 2.3] }} />}
   </GeoJSONSource>;
 }
 

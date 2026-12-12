@@ -153,13 +153,13 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
   </SafeAreaView>;
 
   if (result?.estado === 'ok' && destination && origin) {
-    return <><RoutePreview key={routeKey} result={result} origin={origin} destination={destination}
+    return <><RoutePreview campus={entries} key={routeKey} result={result} origin={origin} destination={destination}
       onOrigin={openOrigin} onDestination={openDestination} roomName={roomName}
       navigationButton={navigationButton} gpsMessage={status} device={live ? device : undefined} canNavigate={canNavigate} retryGps={retryGps} />{picker}{destinationPicker}</>;
   }
 
   if (gpsRoute?.estado === 'ok' && destination) {
-    return <><RoutePreview key={gpsKey} result={{ geometria: gpsRoute.geometria, distancia_m: gpsRoute.distancia_red_m }}
+    return <><RoutePreview campus={entries} key={gpsKey} result={{ geometria: gpsRoute.geometria, distancia_m: gpsRoute.distancia_red_m }}
       device={device} gpsStart={gpsRoute.origen_gps.coordinates} networkPoint={gpsRoute.validacion.conexion?.punto.coordinates}
       separation={gpsRoute.distancia_conexion_m} duration={gpsRoute.tiempo_estimado_min}
       gpsMessage={status} destination={destination} navigationButton={navigationButton} canNavigate={canNavigate} retryGps={retryGps}
@@ -224,8 +224,9 @@ function interpolate(points: Position[], prefix: number[], fraction: number): Po
   return [start[0] + (end[0] - start[0]) * weight, start[1] + (end[1] - start[1]) * weight];
 }
 
-function RoutePreview({ result, origin, destination, onOrigin, onDestination, roomName, navigationButton, canNavigate, retryGps,
+function RoutePreview({ campus, result, origin, destination, onOrigin, onDestination, roomName, navigationButton, canNavigate, retryGps,
   device, gpsStart, networkPoint, separation, duration, gpsMessage }: {
+  campus: Location[];
   result: Pick<WalkingRoute, 'geometria' | 'distancia_m'>; origin?: Location; destination: Location;
   onOrigin: () => void; onDestination: () => void; roomName?: string;
   navigationButton: React.ReactNode; retryGps: React.ReactNode; canNavigate: boolean;
@@ -270,11 +271,11 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, ro
   }
 
   const preview = started && path ? interpolate(path, prefix, frame / PREVIEW_FRAMES) : undefined;
-  const distance = result.distancia_m.toLocaleString('es-PE', { maximumFractionDigits: 2 });
+  const distance = result.distancia_m.toLocaleString('es-PE', { maximumFractionDigits: 0 });
   const minutes = Math.max(1, Math.round(duration ?? result.distancia_m / METERS_PER_MINUTE));
 
   return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
-    <GeographicMap routeMode locations={NO_LOCATIONS} origin={origin} destination={destination} route={result.geometria} preview={preview}
+    <GeographicMap routeMode locations={NO_LOCATIONS} campusLocations={campus} origin={origin} destination={destination} route={result.geometria} preview={preview}
       device={device} gpsStart={gpsStart} networkPoint={separation !== undefined && separation > 3 ? networkPoint : undefined} cameraAction={cameraAction} />
     <ScrollView style={local.card} contentContainerStyle={local.information} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={local.destination}>{roomName ?? locationName(destination)}</Text>
