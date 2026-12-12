@@ -10,6 +10,9 @@ assert.match(map, /ruta_disponible && place\.geometria/);
 assert.match(map, /if \(pickingOrigin\) \{ cancelOriginPick\(\); returnAfterOrigin\(\); return true; \}/);
 assert.match(map, /if \(originDraft\) chooseOrigin\(originDraft\.fid\); cancelOriginPick\(\)/);
 assert.match(picker, /if \(inline\) return[\s\S]*<ScrollView[\s\S]*<BottomSheet fullScreen/);
+assert.match(picker, /history\.length \? 'recent' : 'access'/);
+assert.match(picker, /!browsing && inline[\s\S]*cards\(tabPlaces\)/);
+assert.match(picker, /selected \? 'checkmark-circle'/);
 
 const search = read('src/features/catalog/SearchScreen.tsx');
 assert.match(search, /<NearbyExplorer active=\{nearby\}/);
@@ -27,6 +30,9 @@ assert.match(nearby, /radius: showRadius && point/);
 assert.doesNotMatch(nearby, /Actualizar resultados|Actualizar ubicación|hideRefresh/);
 assert.match(nearby, /useGpsWhileFocused\(active && !referenceId && !onMapResults\)/);
 assert.match(nearby, /nextNearbyMeasurement\(previous, fix\)/);
+assert.match(nearby, /<RadiusSelector[\s\S]*local\.mapFilter/);
+assert.match(nearby, /triggerLabel=\{onMapResults \? activeCategory/);
+assert.match(nearby, /!onMapResults && !!summary\.length/);
 assert.match(nearby, /<NoticeCategoryFilter value=\{noticeType\}/);
 assert.match(read('src/features/notices/NoticesScreen.tsx'), /<NoticeCategoryFilter value=\{filter\}/);
 

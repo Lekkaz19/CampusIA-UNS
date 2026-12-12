@@ -112,12 +112,13 @@ export function Button({ label, icon, onPress, secondary = false, disabled = fal
   );
 }
 
-export function Chip({ label, onPress, selected, icon, floating = false }: {
+export function Chip({ label, onPress, selected, icon, floating = false, wrapLabel = false }: {
   label: string;
   onPress: () => void;
   selected?: boolean;
   icon?: IconName;
   floating?: boolean;
+  wrapLabel?: boolean;
 }) {
   const theme = useAppearance();
   const { colors } = theme;
@@ -126,7 +127,7 @@ export function Chip({ label, onPress, selected, icon, floating = false }: {
     <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress} style={[styles.chip, floating && styles.floatingChip, selected && styles.selectedChip]}>
       {icon && <Ionicons name={icon} size={15} color={selected ? colors.onAccent : colors.accent} />}
-      <Text numberOfLines={floating ? 1 : undefined} style={[styles.chipText, floating && { flexShrink: 1 }, selected && { color: colors.onAccent }]}>{label}</Text>
+      <Text numberOfLines={floating ? 1 : undefined} style={[styles.chipText, (floating || wrapLabel) && { flexShrink: 1 }, selected && { color: colors.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }

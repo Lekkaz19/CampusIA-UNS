@@ -12,7 +12,7 @@ import { locationEntry, locationId, locationName } from '../catalog/catalogEntry
 import { useGps } from './GpsProvider';
 import { useCampus } from '../auth/session';
 import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, Empty, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Row, Section, type IconName, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { BottomSheet, IconAction, SearchBar, SearchControls } from '../../shared/components/OverlayControls';
@@ -39,6 +39,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   const expanded = controlled ?? ownOpen;
   const setExpanded = onOpenChange ?? setOwnOpen;
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<"recent" | "favorites" | "access">();
   const [all, setAll] = useState(false);
   const [category, setCategory] = useState('Todas');
   const [limit, setLimit] = useState(8);
@@ -60,15 +61,16 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
     [...new Set(values)].flatMap(id => eligible.filter(item => item.fid === id)).slice(0, 3);
   const saved = compact(favorites.map(locationId));
   const history = compact(isOrigin ? recentOrigins : [...routes, ...recent].map(locationId))
-    .filter(item => !saved.some(favorite => favorite.fid === item.fid));
+    .filter(item => inline || !saved.some(favorite => favorite.fid === item.fid));
   const accesses = eligible.filter(item => normalize(item.categoria ?? '') === 'acceso')
-    .filter(item => ![...history, ...saved].some(shown => shown.fid === item.fid));
+    .filter(item => inline || ![...history, ...saved].some(shown => shown.fid === item.fid));
 
   const close = useCallback(() => {
     Keyboard.dismiss();
     setExpanded(false);
     setQuery('');
     setAll(false);
+    setTab(undefined);
     setCategory('Todas');
     setLimit(8);
   }, [setExpanded]);
@@ -78,7 +80,31 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
     return () => back.remove();
   }, [inline, expanded, close]));
 
+  const tabs = [
+    { id: 'recent', title: 'Recientes', places: history },
+    { id: 'favorites', title: 'Favoritos', places: saved },
+    { id: 'access', title: 'Accesos principales', places: accesses },
+  ] as const;
+  const activeTab = tab ?? (history.length ? 'recent' : 'access');
+  const tabPlaces = tabs.find(item => item.id === activeTab)?.places ?? [];
+
+  function inlineRow(title: string, icon: IconName, onPress: () => void, detail?: string, selected?: boolean) {
+    return <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={local.inlineRow} onPress={onPress}>
+      <Ionicons name={icon} size={17} color={colors.accent} />
+      <View style={styles.fill}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {!!detail && <Text style={styles.meta}>{detail}</Text>}
+      </View>
+      <Ionicons name={selected ? 'checkmark-circle' : 'chevron-forward-outline'} size={17}
+        color={selected ? colors.accent : colors.muted} />
+    </Pressable>;
+  }
+
   function cards(places: Location[]) {
+    if (inline) return places.map(place => <View key={place.fid}>
+      {inlineRow(locationName(place), campusCategoryVisual(place.categoria ?? undefined).icon,
+        () => { close(); onSelect(place.fid); }, undefined, origin?.fid === place.fid)}
+    </View>);
     return places.map(place => <CatalogCard key={place.fid} entry={locationEntry(place)}
       detail={origin?.fid === place.fid ? 'Selección actual' : place.categoria ?? undefined}
       onPress={() => { close(); onSelect(place.fid); }} />);
@@ -97,13 +123,27 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
     </>}
   </FilterSheet>;
   const content = <>
-      {isOrigin && onGps && <Row compact={inline} icon="locate-outline" tone="navy" title="Mi ubicación actual"
-        detail={gps.message} onPress={() => { if (!inline || gps.status === 'ready') close(); onGps(); }} />}
-      {isOrigin && onMap && <Row compact={inline} icon="map-outline" tone="navy" title={inline ? 'Elegir en este mapa' : 'Elegir en el mapa'}
-        detail={inline ? undefined : 'Selecciona una ubicación del catálogo'} onPress={() => { close(); onMap(); }} />}
+      {isOrigin && onGps && (inline
+        ? inlineRow('Mi ubicación GPS', 'locate-outline', () => { if (gps.status === 'ready') close(); onGps(); },
+          gps.message, !origin && gps.status === 'ready')
+        : <Row icon="locate-outline" tone="navy" title="Mi ubicación actual"
+          detail={gps.message} onPress={() => { close(); onGps(); }} />)}
+      {isOrigin && onMap && (inline
+        ? inlineRow('Elegir en este mapa', 'map-outline', () => { close(); onMap(); })
+        : <Row icon="map-outline" tone="navy" title="Elegir en el mapa"
+          detail="Selecciona una ubicación del catálogo" onPress={() => { close(); onMap(); }} />)}
       {inline ? <SearchControls field={field} action={filter} /> : <><SearchBar>{field}</SearchBar>{filter}</>}
       {catalog && onClear && <Button label="Quitar ubicación" compact secondary onPress={() => { close(); onClear(); }} />}
-      {!browsing && <>
+      {!browsing && inline && <>
+        <View style={styles.wrap}>
+          {tabs.map(item => <Chip key={item.id} label={item.title} selected={activeTab === item.id}
+            onPress={() => setTab(item.id)} />)}
+        </View>
+        {cards(tabPlaces)}
+        {!tabPlaces.length && <Text style={styles.meta}>Sin ubicaciones en esta pestaña.</Text>}
+        {inlineRow('Ver todas las ubicaciones', 'list-outline', () => setAll(true))}
+      </>}
+      {!browsing && !inline && <>
         {isOrigin && <Text style={styles.meta}>Elige un punto de partida manual del campus.</Text>}
         {!!history.length && <><Section>Recientes</Section>{cards(history)}</>}
         {!!saved.length && <><Section>Favoritas</Section>{cards(saved)}</>}
@@ -148,6 +188,8 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
 
 const localFor = themed(({ colors }) => StyleSheet.create({
   panel: { flexShrink: 1, backgroundColor: colors.white, borderRadius: 15, borderWidth: 1, borderColor: colors.border, padding: 8 },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 5,
+    paddingHorizontal: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   heading: { flexDirection: 'row', alignItems: 'center', paddingLeft: 5 },
   content: { gap: 6, paddingBottom: 4 },
   trigger: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 44, paddingHorizontal: 10,
