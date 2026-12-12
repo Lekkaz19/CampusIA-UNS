@@ -53,14 +53,16 @@ export function OSMContext({ tone, walking }: { tone: MapTone; walking: boolean 
       paint={{ 'line-color': ink.boundary, 'line-width': 1.2, 'line-dasharray': [4, 3] }} />
     <Layer id="borde-calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .42 : 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 2, 21, 22] }} />
+      paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .22 : .52, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 2, 21, 22] }} />
     <Layer id="calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ink.street, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 21, 18] }} />
+      paint={{ 'line-color': ink.street, 'line-opacity': walking ? .40 : .68, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 21, 14] }} />
     <Layer id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface']]]}
       paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square,
         ['match', ['get', 'surface'], ['grass', 'artificial_turf'], ink.sport, ['concrete', 'paving_stones', 'paved'], ink.square, ink.surface]],
         'fill-opacity': walking ? .57 : .9 }} />
+    <Layer id="borde-edificios-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
+      paint={{ 'line-color': ink.buildingEdge, 'line-opacity': .24, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, 4] }} />
     <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': walking ? ink.buildingQuiet : ink.building, 'fill-outline-color': ink.buildingEdge }} />
     <Layer id="superficie-senderos-osm" type="line" minzoom={18} filter={['==', ['get', 'kind'], 'walk_surface']}
@@ -77,15 +79,18 @@ export function OSMContext({ tone, walking }: { tone: MapTone; walking: boolean 
   </GeoJSONSource>;
 }
 
+// Referencia discreta mientras falten superficies verificadas de veredas interiores.
 export function CampusPaths({ tone, walking }: { tone: MapTone; walking: boolean }) {
   const ink = palette[tone];
   return <GeoJSONSource id="caminos-campus" data={campusPaths}>
-    <Layer id="borde-caminos" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': walking ? ink.walkingEdge : ink.pathEdge,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 14, 2, 18, walking ? 8 : 5, 21, walking ? 16 : 11] }} />
-    <Layer id="trazos-caminos" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ['case', ['get', 'mixed'], ink.street, walking ? ink.walking : ink.path],
-        'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, walking ? 6 : 3, 21, walking ? 13 : 8] }} />
+    <Layer id="pista-mixta-referencial" type="line" minzoom={15} filter={['==', ['get', 'mixed'], true]}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{ 'line-color': ink.streetEdge, 'line-opacity': .62,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1.5, 21, 8] }} />
+    <Layer id="senderos-referenciales" type="line" minzoom={walking ? 16 : 17.5} filter={['==', ['get', 'mixed'], false]}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{ 'line-color': walking ? ink.walkingEdge : ink.pathEdge, 'line-opacity': walking ? .62 : .5,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, walking ? 3.5 : 2.3] }} />
   </GeoJSONSource>;
 }
 
