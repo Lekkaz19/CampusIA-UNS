@@ -9,6 +9,7 @@ import { Button, Chip, Empty, RadiusSelector, Row, Section, useCampusStyles, Til
 import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { RequestFeedback } from './CatalogUI';
 import { GeographicMap } from '../map/GeographicMap';
+import { NoticeCategoryFilter } from '../notices/NoticeCategoryFilter';
 import { NoticeCard, NoticeTestLabel } from '../notices/NoticeCard';
 import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
 import { FilterOptions, FilterSheet } from './FilterSheet';
@@ -37,10 +38,10 @@ const loadPlaces = (key: string, signal: AbortSignal) => campusApi.nearbyPlaces(
 const loadNotices = (key: string, signal: AbortSignal) => campusApi.nearbyNotices(JSON.parse(key), signal);
 const services = { sanitarios: 'Servicios higiénicos', bibliotecas: 'Bibliotecas',
   laboratorios: 'Laboratorios', comedor: 'Comedor' } as const;
-const noticeTypes = { evento: 'Eventos', mantenimiento: 'Mantenimiento', comunicado: 'Comunicados', importante: 'Importantes' } as const;
 
-export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice, initialMap = false, onMapResults, campusLocations, mapSelection, onConfigure, onShowAll }: {
+export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice, initialMap = false, onMapResults, campusLocations, mapSelection, onConfigure, onShowAll, hideRefresh = false }: {
   onMapResults?: (value: NearbyMapResults) => void; campusLocations?: Location[]; mapSelection?: { fid: number }; onConfigure?: () => void; onShowAll?: () => void;
+  hideRefresh?: boolean;
   showNotices?: boolean; active?: boolean; initialMap?: boolean; initialReference?: number; onNotice?: (id: string) => void;
 }) {
   const theme = useAppearance();
@@ -136,7 +137,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
         <Text style={styles.meta} accessibilityLiveRegion="polite">{referenceId ? 'Referencia manual' :
           allowed ? 'GPS disponible' : acquiring ? 'Obteniendo ubicación…' : gps.message}</Text>
       </View>
-      {!!query && <IconAction label={referenceId ? 'Actualizar resultados' : 'Actualizar ubicación'}
+      {!hideRefresh && !!query && <IconAction label={referenceId ? 'Actualizar resultados' : 'Actualizar ubicación'}
         icon="refresh-outline" onPress={refresh} />}
       {!showNotices && <FilterSheet iconOnly value={searchFilters} defaults={{ category: undefined, service: undefined }}
         summary={summary} showSummary={false} onApply={value => {
@@ -168,12 +169,11 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
         onPress={() => { freshenFilters(); setCategory(undefined); }} />}
       {service && <Chip icon="close-outline" label={services[service]} onPress={() => { freshenFilters(); setService(undefined); }} />}
     </View>}
-    {showNotices && <FilterSheet title="Categoría de aviso" triggerLabel={noticeType ? noticeTypes[noticeType] : 'Todas las categorías'} value={noticeType} defaults={undefined}
-      summary={noticeType ? [noticeTypes[noticeType]] : []} showSummary={false} onApply={value => { freshenFilters(); setNoticeType(value); }}>
-      {(draft, set) => <FilterOptions options={[undefined, ...Object.keys(noticeTypes) as (keyof typeof noticeTypes)[]]}
-        value={draft} label={key => key ? noticeTypes[key] : 'Todas las categorías'}
-        appearance={() => ({ icon: 'notifications-outline' })} onChange={set} />}
-    </FilterSheet>}
+    {showNotices && <View style={local.count}>
+      <View style={styles.fill}>{state.status === 'success' && state.data.estado === 'ok' &&
+        <Section>{proximityCount(state.data.resultados.length, true)}</Section>}</View>
+      <NoticeCategoryFilter value={noticeType} onChange={value => { freshenFilters(); setNoticeType(value); }} />
+    </View>}
     {!query && <View style={styles.wrap}>
       {!acquiring && <Chip label="Configurar ubicación en Mapa" icon="location-outline" onPress={configure} />}
       {onShowAll && <Chip label="Ver todos los avisos" onPress={onShowAll} />}
@@ -188,14 +188,14 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
         <Chip label="Configurar ubicación en Mapa" onPress={configure} />
       </Empty>}
     {state.status === 'success' && state.data.estado === 'ok' && <>
-      <View style={local.count}>
-        <Section>{proximityCount(state.data.resultados.length, showNotices)}</Section>
+      {!showNotices && <View style={local.count}>
+        <Section>{proximityCount(state.data.resultados.length, false)}</Section>
         {onMapResults && <Chip label={expanded ? "Ocultar lista" : "Ver lista"} onPress={() => setExpanded(value => !value)} />}
         {!showNotices && !onMapResults && !!center && <View style={styles.wrap}>
           <Chip label="Lista" selected={!map} onPress={() => setMap(false)} />
           <Chip label="Mapa" selected={map} onPress={() => { setMap(true); setReveal(undefined); }} />
         </View>}
-      </View>
+      </View>}
       {!state.data.resultados.length && <View style={local.empty}>
         <Text style={styles.rowTitle}>{showNotices ? 'Sin avisos cercanos' : 'Sin lugares en este radio'}</Text>
         <View style={styles.wrap}>

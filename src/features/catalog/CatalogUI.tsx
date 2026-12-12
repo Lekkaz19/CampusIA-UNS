@@ -1,5 +1,6 @@
 import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { ActivityIndicator, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import type { ResourceState } from '../../shared/hooks/useCampusResource';
 import type { CatalogEntry } from './catalogEntry';
 import { entryAppearance } from './catalogEntry';
@@ -23,10 +24,15 @@ export function RequestFeedback({ resource, label }: { resource: ResourceState<u
   </Empty>;
 }
 
-export function CatalogCard({ entry, onPress, detail }: {
-  entry: CatalogEntry; onPress: () => void; detail?: string;
+export function CatalogCard({ entry, onPress, detail, action }: {
+  entry: CatalogEntry; onPress: () => void; detail?: string; action?: ReactNode;
 }) {
   const appearance = entryAppearance(entry.type, entry.category);
   const icon = entry.type === 'ubicacion' ? campusIcon(entry.name, entry.category ?? '') : appearance.icon;
-  return <Row title={entry.name} detail={detail ?? entry.detail} tone={appearance.tone} icon={icon} onPress={onPress} />;
+  const { colors } = useAppearance();
+  const row = <Row grouped={!!action} title={entry.name} detail={detail ?? entry.detail} tone={appearance.tone} icon={icon} onPress={onPress} />;
+  return action ? <View style={{ backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 13, overflow: 'hidden' }}>
+    {row}
+    <View style={{ alignSelf: 'flex-end', margin: 7 }}>{action}</View>
+  </View> : row;
 }

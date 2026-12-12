@@ -42,14 +42,14 @@ export function NoticeIndicators({ notice, active, showTest = true }: { notice: 
   </View>;
 }
 
-export function NoticeHeading({ notice, visibleState, detailed = false }: {
-  notice: NoticeContent; visibleState?: NoticeVisibleState; detailed?: boolean;
+export function NoticeHeading({ notice, visibleState, detailed = false, categoryColors = false }: {
+  notice: NoticeContent; visibleState?: NoticeVisibleState; detailed?: boolean; categoryColors?: boolean;
 }) {
   const theme = useAppearance();
   const { tones } = theme;
   const styles = stylesFor(theme);
   const ui = useCampusStyles();
-  const appearance = appearanceFor(notice);
+  const appearance = categoryColors ? noticeVisual[notice.categoria] : appearanceFor(notice);
   const [ink, tint] = tones[appearance.tone];
   return <View style={[styles.heading, detailed && styles.detailed, detailed ? { backgroundColor: tint } : { borderLeftColor: ink, borderLeftWidth: 3 }]}>
     {detailed ? <Tile icon={appearance.icon} tone={appearance.tone} solid /> :
@@ -126,7 +126,7 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
   </View>;
   const action = variant === 'place' ? 'Consultar aviso' : 'Ver información';
   return <View style={styles.card}>
-    <NoticeHeading notice={notice} />
+    <NoticeHeading notice={notice} categoryColors={variant === 'list'} />
     <View style={styles.body}>
       <NoticeIndicators notice={notice} showTest={showTest} />
       {!!notice.descripcion && <Text style={styles.description} numberOfLines={variant === 'place' ? 2 : 3}>{notice.descripcion}</Text>}

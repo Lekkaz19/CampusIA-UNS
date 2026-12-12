@@ -4,6 +4,7 @@ export const tones = {
   red: [colors.red, '#FBE9EC'],
   green: ['#176C55', '#E0F2EC'],
   navy: [colors.navy, '#E4ECF5'],
+  blue: ['#19578B', '#E4ECF5'],
   amber: ['#9A5C0A', '#FCF0DC'],
 } as const;
 export type Tone = keyof typeof tones;
@@ -43,7 +44,7 @@ export function makeAppearance(accent: Accent, dark: boolean) {
   return {
     dark, colors: { ...themed, accent: action },
     tones: dark ? { red: [themed.red, '#442831'], green: [themed.green, '#233B34'],
-      navy: [action, '#2D3744'], amber: ['#FFD398', '#43362A'] } as const : {
+      navy: [action, '#2D3744'], blue: ['#A9D3FF', '#233648'], amber: ['#FFD398', '#43362A'] } as const : {
       ...tones, navy: [action, '#E9EDF3'] as const,
     },
   };

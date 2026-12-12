@@ -3,7 +3,7 @@ import type { NoticeCategory } from './types';
 
 export const noticeCategories: NoticeCategory[] = ['comunicado', 'evento', 'mantenimiento', 'importante'];
 export const noticeVisual = {
-  evento: { icon: 'calendar-outline', tone: 'navy', description: 'Actividades y encuentros universitarios' },
+  evento: { icon: 'calendar-outline', tone: 'blue', description: 'Actividades y encuentros universitarios' },
   mantenimiento: { icon: 'construct-outline', tone: 'amber', description: 'Trabajos e interrupciones de servicio' },
   comunicado: { icon: 'megaphone-outline', tone: 'green', description: 'Información general para el campus' },
   importante: { icon: 'alert-circle-outline', tone: 'red', description: 'Información que requiere atención' },

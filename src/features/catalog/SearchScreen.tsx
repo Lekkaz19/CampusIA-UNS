@@ -100,16 +100,24 @@ export default function SearchScreen() {
     <Chip label="Cerca de mí" icon="locate-outline"
       selected={nearby} onPress={() => { Keyboard.dismiss(); setNearby(value => !value); }} />
     </View>}
-    {nearby && <View style={local.searchRow}><View style={styles.fill}><Section>Lugares cercanos</Section></View>
-      <Chip label="Categorías" onPress={() => setNearby(false)} />
-    </View>}
-    <NearbyExplorer active={nearby} />
+    {(nearby || group) && <Pressable accessibilityRole="button" style={local.back}
+      onPress={() => {
+        if (nearby) setNearby(false);
+        else { setGroup(undefined); setLimit(18); }
+      }}>
+      <Ionicons name="arrow-back-outline" size={16} color={colors.accent} />
+      <Text style={local.backText}>Volver a explorar</Text>
+    </Pressable>}
+    {nearby && <Text accessibilityRole="header" style={styles.rowTitle}>Lugares cercanos</Text>}
+    <NearbyExplorer active={nearby} hideRefresh />
     {!nearby && <>
-    <View style={local.searchRow}>
-      <View style={styles.fill}><Section>{categoryGroups.find(item => item.id === group)?.label ?? 'Explora por categoría'}</Section></View>
-      <Chip label={group ? "Categorías" : term ? "Limpiar búsqueda" : "Todas"} selected={!requestKey}
-        onPress={() => { setGroup(undefined); changeQuery(''); }} />
-    </View>
+    {group ? <View style={local.searchRow}>
+      <Text accessibilityRole="header" style={[styles.fill, styles.rowTitle]}>{categoryGroups.find(item => item.id === group)?.label}</Text>
+      {search.status === 'success' && <Text style={styles.meta}>{entries.length + (entries.length === 1 ? ' resultado' : ' resultados')}</Text>}
+    </View> : <View style={local.searchRow}>
+      <View style={styles.fill}><Section>Explora por categoría</Section></View>
+      {term && <Chip label="Limpiar búsqueda" onPress={() => changeQuery('')} />}
+    </View>}
       {!group && <View style={local.grid}>
         {categoryGroups.map(item => <Pressable key={item.id} accessibilityRole="button"
           accessibilityState={{ selected: group === item.id }}
@@ -175,15 +183,13 @@ export default function SearchScreen() {
           <Section>{title}</Section>
           {available.filter(item => item.entry.type === key).map(({ entry, result }) => {
             const fid = result?.ubicaciones_fid.length === 1 ? result.ubicaciones_fid[0] : undefined;
-            return <View key={entry.key} style={{ gap: 4, alignItems: 'stretch' }}>
-              <CatalogCard entry={entry} onPress={() => open(entry)} />
-              {fid !== undefined && <View style={styles.wrap}><Chip label="Cómo llegar" icon="navigate-outline"
+            return <CatalogCard key={entry.key} entry={entry} onPress={() => open(entry)}
+              action={fid === undefined ? undefined : <Button compact label="Cómo llegar" icon="navigate-outline"
                 onPress={() => {
                   rememberQuery(term);
                   router.push({ pathname: '/route/[id]', params: { id: 'u-' + fid,
                     ...(entry.type === 'ambiente' ? { ficha: entry.key } : {}) } });
-                }} /></View>}
-            </View>;
+                }} />} />;
           })}
         </View> : null;
       })}
@@ -198,6 +204,8 @@ export default function SearchScreen() {
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  backText: { color: colors.accent, fontWeight: '700' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
   selected: { borderColor: colors.accent, borderWidth: 2 },
   input: { flex: 1, minHeight: 48, color: colors.text, fontSize: 16 },

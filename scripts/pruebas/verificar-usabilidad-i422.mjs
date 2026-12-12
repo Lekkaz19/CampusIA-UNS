@@ -12,7 +12,9 @@ assert.match(map, /if \(originDraft\) chooseOrigin\(originDraft\.fid\); cancelOr
 assert.match(picker, /if \(inline\) return[\s\S]*<ScrollView[\s\S]*<BottomSheet fullScreen/);
 
 const search = read('src/features/catalog/SearchScreen.tsx');
-assert.match(search, /<NearbyExplorer active=\{nearby\}/);
+assert.match(search, /<NearbyExplorer active=\{nearby\} hideRefresh/);
+assert.match(search, /Volver a explorar/);
+assert.match(search, /action=\{fid === undefined \? undefined : <Button/);
 assert.match(map, /<NearbyExplorer active=\{nearby\}[^\n]*onMapResults=/);
 assert.doesNotMatch(search + map, /pathname: '\/nearby'/);
 assert.match(read('src/features/notices/NoticesScreen.tsx'), /<NearbyExplorer showNotices/);
@@ -22,6 +24,9 @@ assert.doesNotMatch(nearby, /chooseOrigin|useAutomaticOrigin|<OriginPicker/);
 assert.match(map, /configurarOrigen[\s\S]*setOriginOpen\(true\)/);
 assert.match(map, /origin=\{pickingOrigin \? originDraft : origin\}/);
 assert.match(nearby, /radius: showRadius && point/);
+assert.match(nearby, /!hideRefresh && !!query && <IconAction/);
+assert.match(nearby, /<NoticeCategoryFilter value=\{noticeType\}/);
+assert.match(read('src/features/notices/NoticesScreen.tsx'), /<NoticeCategoryFilter value=\{filter\}/);
 
 const notices = read('src/features/notices/ManageNoticesScreen.tsx');
 assert.match(notices, /<FilterSheet value=\{\{ status, category \}\}/);
@@ -33,5 +38,7 @@ assert.match(admin, /browsing && <>(?:\r?\n)\s+\{data\.status === 'success' && !
 assert.match(admin, /browsing && filtered\.length > 0/);
 assert.match(admin, /action=\{showingUsers && <FilterSheet/);
 assert.match(admin, /setFilters\(defaults\)/);
+assert.match(admin, /<Chip label="Ordenar"/);
+assert.match(admin, /options=\{\['reciente', 'nombre'\] as const\} value=\{order\}/);
 assert.match(admin, /group === buildingGroup\(item.nombre\)/);
 console.log('Distribución contextual, entradas de proximidad y exploración administrativa verificadas.');

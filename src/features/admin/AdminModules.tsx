@@ -83,6 +83,7 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   const [filters, setFilters] = useState(defaults);
   const [browseUsers, setBrowseUsers] = useState(false);
   const { role, state, tests } = filters;
+  const [ordering, setOrdering] = useState(false);
   const [order, setOrder] = useState<'reciente'|'nombre'>('reciente');
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<(Account & { creado: string; prueba: boolean })>();
@@ -138,11 +139,17 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
       <ExplorationBack label="Roles" onPress={() => { setBrowseUsers(false); setQuery(''); setFilters(defaults); setOffset(0); }} />
       <Section>{role === 'todos' ? 'Todos los usuarios' : accountRoleLabels[role]}</Section>
     </>}
-    {showingUsers && <View style={styles.wrap}>
-      {data.status === 'success' && <Text style={styles.meta}>{countLabel(data.data.total, 'resultado', 'resultados')}</Text>}
-      <Chip label={order === 'reciente' ? 'Más recientes' : 'Por nombre'} icon="swap-vertical-outline"
-        onPress={() => { setOrder(order === 'reciente' ? 'nombre' : 'reciente'); setOffset(0); }} />
+    {showingUsers && <View style={[styles.wrap, { alignItems: 'center', justifyContent: 'space-between' }]}>
+      <View style={styles.fill}>{data.status === 'success' &&
+        <Text style={styles.meta}>{countLabel(data.data.total, 'resultado', 'resultados')}</Text>}</View>
+      <Chip label="Ordenar" icon="swap-vertical-outline" onPress={() => setOrdering(true)} />
     </View>}
+    <BottomSheet compact visible={ordering} title="Ordenar usuarios" onClose={() => setOrdering(false)}>
+      <FilterOptions options={['reciente', 'nombre'] as const} value={order}
+        label={value => value === 'reciente' ? 'Más recientes' : 'Por nombre'}
+        appearance={value => ({ icon: value === 'reciente' ? 'time-outline' : 'text-outline' })}
+        onChange={value => { setOrder(value); setOffset(0); setOrdering(false); }} />
+    </BottomSheet>
     <RequestFeedback resource={data} label="Cargando usuarios…" />
     {data.status === 'success' && <>
       {!data.data.items.length && <Empty title="Sin usuarios" detail="Ajusta los filtros de búsqueda." />}
