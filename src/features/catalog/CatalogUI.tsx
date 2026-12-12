@@ -8,7 +8,7 @@ import { campusIcon } from './campusCategories';
 import { Button, Empty, Row, useCampusStyles } from '../../shared/components/CampusUI';
 
 
-export function RequestFeedback({ resource, label }: { resource: ResourceState<unknown>; label: string }) {
+export function RequestFeedback({ resource, label, retryable = true }: { resource: ResourceState<unknown>; label: string; retryable?: boolean }) {
   const { colors } = useAppearance();
   const styles = useCampusStyles();
   if (resource.status === 'loading') {
@@ -20,7 +20,7 @@ export function RequestFeedback({ resource, label }: { resource: ResourceState<u
   if (resource.status !== 'error') return null;
   return <Empty title={resource.error.status === 404 ? 'Información no disponible' : 'No se pudo cargar'}
     detail={resource.error.message} icon="alert-circle-outline">
-    {resource.error.status !== 404 && <Button label="Reintentar" icon="refresh-outline" secondary onPress={resource.retry} />}
+    {retryable && resource.error.status !== 404 && <Button label="Reintentar" icon="refresh-outline" secondary onPress={resource.retry} />}
   </Empty>;
 }
 

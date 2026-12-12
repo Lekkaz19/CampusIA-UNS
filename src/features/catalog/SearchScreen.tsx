@@ -109,7 +109,7 @@ export default function SearchScreen() {
       <Text style={local.backText}>Volver a explorar</Text>
     </Pressable>}
     {nearby && <Text accessibilityRole="header" style={styles.rowTitle}>Lugares cercanos</Text>}
-    <NearbyExplorer active={nearby} hideRefresh />
+    <NearbyExplorer active={nearby} />
     {!nearby && <>
     {group ? <View style={local.searchRow}>
       <Text accessibilityRole="header" style={[styles.fill, styles.rowTitle]}>{categoryGroups.find(item => item.id === group)?.label}</Text>

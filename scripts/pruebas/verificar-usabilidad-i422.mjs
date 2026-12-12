@@ -12,7 +12,7 @@ assert.match(map, /if \(originDraft\) chooseOrigin\(originDraft\.fid\); cancelOr
 assert.match(picker, /if \(inline\) return[\s\S]*<ScrollView[\s\S]*<BottomSheet fullScreen/);
 
 const search = read('src/features/catalog/SearchScreen.tsx');
-assert.match(search, /<NearbyExplorer active=\{nearby\} hideRefresh/);
+assert.match(search, /<NearbyExplorer active=\{nearby\}/);
 assert.match(search, /Volver a explorar/);
 assert.match(search, /action=\{fid === undefined \? undefined : <Button/);
 assert.match(map, /<NearbyExplorer active=\{nearby\}[^\n]*onMapResults=/);
@@ -24,7 +24,9 @@ assert.doesNotMatch(nearby, /chooseOrigin|useAutomaticOrigin|<OriginPicker/);
 assert.match(map, /configurarOrigen[\s\S]*setOriginOpen\(true\)/);
 assert.match(map, /origin=\{pickingOrigin \? originDraft : origin\}/);
 assert.match(nearby, /radius: showRadius && point/);
-assert.match(nearby, /!hideRefresh && !!query && <IconAction/);
+assert.doesNotMatch(nearby, /Actualizar resultados|Actualizar ubicación|hideRefresh/);
+assert.match(nearby, /useGpsWhileFocused\(active && !referenceId && !onMapResults\)/);
+assert.match(nearby, /nextNearbyMeasurement\(previous, fix\)/);
 assert.match(nearby, /<NoticeCategoryFilter value=\{noticeType\}/);
 assert.match(read('src/features/notices/NoticesScreen.tsx'), /<NoticeCategoryFilter value=\{filter\}/);
 
