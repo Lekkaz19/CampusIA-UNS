@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -8,7 +9,8 @@ import { campusApi, type Position } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { placeHref } from '../../shared/components/CampusCards';
-import { Button, Chip, colors, Empty, styles as ui, type IconName } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, useCampusStyles, type IconName } from '../../shared/components/CampusUI';
+
 import { GeographicMap } from '../map/GeographicMap';
 import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
 import { LocationNotices, NoticeDetails } from '../notices/NoticeDetails';
@@ -44,6 +46,10 @@ const maneuvers: Record<Turn['move'], { icon: IconName; label: string }> = {
 };
 
 export default function NavigationScreen() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const ui = useCampusStyles();
   const showDialog = useCampusDialog();
   const { session, start, pause, resume, end, confirmArrival, dismiss, retry, setFollow, leaveScreen, updateOrigin } = useNavigationSession();
   const screenSession = useRef(session?.id);
@@ -151,7 +157,7 @@ export default function NavigationScreen() {
   return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     {!session.end && <View style={local.instruction}>
       <View style={local.instructionIcon}>
-        {waiting ? <ActivityIndicator color={colors.white} /> : <Ionicons name={instructionIcon} color={colors.white} size={25} />}
+        {waiting ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name={instructionIcon} color="#FFFFFF" size={25} />}
       </View>
       <View style={ui.fill}>
         <Text style={local.destination}>{session.target.name}</Text>
@@ -320,15 +326,18 @@ export default function NavigationScreen() {
 }
 
 function Metric({label,value}:{label:string;value:string}) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const ui = useCampusStyles();
   return <View style={ui.fill}><Text style={local.measure}>{value}</Text><Text style={ui.meta}>{label}</Text></View>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors, tones }) => StyleSheet.create({
   screen:{ flex:1,backgroundColor:colors.white },
-  instruction:{ backgroundColor:colors.navy,flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:12 },
+  instruction:{ backgroundColor:'#183B63',flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:12 },
   instructionIcon:{ width:42,height:42,borderRadius:13,backgroundColor:'#FFFFFF22',alignItems:'center',justifyContent:'center' },
   maneuverDistance:{ color:'#FFFFFF',fontSize:14,fontWeight:'700' },
-  destination:{ color:'#E4ECF5',fontSize:13 },
+  destination:{ color:tones.navy[1],fontSize:13 },
   instructionTitle:{ color:colors.white,fontSize:19,fontWeight:'800',marginVertical:2 },
   map:{ flex:1,minHeight:80,backgroundColor:colors.background },
   panel:{ flexGrow:0,flexShrink:1,maxHeight:'54%',backgroundColor:colors.white,borderTopWidth:1,borderColor:colors.border },
@@ -346,12 +355,12 @@ const local = StyleSheet.create({
   arrivalPrompt:{ padding:10,gap:8,borderRadius:14,backgroundColor:colors.background },
   finishText:{ color:colors.red,fontWeight:'700',textAlign:'center' },
   measure:{ fontSize:19,color:colors.navy,fontWeight:'800' },
-  progress:{ backgroundColor:'#E4ECF5',height:5,borderRadius:4,overflow:'hidden' },
+  progress:{ backgroundColor:tones.navy[1],height:5,borderRadius:4,overflow:'hidden' },
   bar:{ height:5,backgroundColor:'#1769D2' },
   actions:{ flexDirection:'row',gap:8,alignItems:'center' },
   arrivalHero:{ alignItems:'center',gap:8,paddingVertical:10 },
-  arrivalIcon:{ width:44,height:44,borderRadius:22,backgroundColor:'#E0F2EC',alignItems:'center',justifyContent:'center' },
+  arrivalIcon:{ width:44,height:44,borderRadius:22,backgroundColor:tones.green[1],alignItems:'center',justifyContent:'center' },
   centerText:{ textAlign:'center' },
   arrivalStats:{ borderRadius:14,backgroundColor:colors.background,padding:12 },
   arrivalActions:{ gap:4 },
-});
+}));

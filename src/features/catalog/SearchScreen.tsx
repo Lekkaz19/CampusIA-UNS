@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -10,7 +11,8 @@ import { distinctCatalogResults } from '../map/mapSearch';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { CatalogCard, RequestFeedback } from './CatalogUI';
 import { placeHref } from '../../shared/components/CampusCards';
-import { Button, Chip, colors, Empty, Page, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Page, Row, ScreenHeading, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { FilterOptions, FilterSheet } from './FilterSheet';
 import { SearchBar } from '../../shared/components/OverlayControls';
 import { categoryGroups, searchGroupVisual } from './campusCategories';
@@ -28,6 +30,10 @@ const groupNames: { key: EntityType; title: string }[] = [
 ];
 
 export default function SearchScreen() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const { favorites, catalogEntries, recentQueries, rememberQuery } = useCampus();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<SearchGroup>();
@@ -54,7 +60,16 @@ export default function SearchScreen() {
     router.push(placeHref(entry.key));
   }
 
-  return <Page title="Buscar en el campus">
+  return <Page>
+    <ScreenHeading title="Buscar en el campus">
+      <FilterSheet<SearchGroup | undefined> iconOnly showSummary={false} value={group} defaults={undefined}
+        summary={selectedGroup ? [selectedGroup.label] : []} onApply={value => { setGroup(value); setLimit(18); }}>
+        {(draft, set) => <><Section>Categoría</Section>
+          <FilterOptions options={[undefined, ...categoryGroups.map(item => item.id)]} value={draft} onChange={set} appearance={searchGroupVisual}
+            label={id => categoryGroups.find(item => item.id === id)?.label ?? 'Todas las categorías'} />
+        </>}
+      </FilterSheet>
+    </ScreenHeading>
     <SearchBar>
       <TextInput accessibilityLabel="Buscar en el campus" placeholder="Lugar, aula o código"
         value={query} onChangeText={changeQuery} onSubmitEditing={() => rememberQuery(term)}
@@ -65,16 +80,10 @@ export default function SearchScreen() {
         <Ionicons name="close-circle" size={21} color={colors.muted} />
       </Pressable>}
     </SearchBar>
-    <View style={styles.wrap}>
-    <Chip label="Cerca de mí" icon="locate-outline" onPress={() => router.push('/nearby')} />
-    <FilterSheet<SearchGroup | undefined> value={group} defaults={undefined}
-      summary={selectedGroup ? [selectedGroup.label] : []} onApply={value => { setGroup(value); setLimit(18); }}>
-      {(draft, set) => <><Section>Categoría</Section>
-        <FilterOptions options={[undefined, ...categoryGroups.map(item => item.id)]} value={draft} onChange={set} appearance={searchGroupVisual}
-          label={id => categoryGroups.find(item => item.id === id)?.label ?? 'Todas las categorías'} />
-      </>}
-    </FilterSheet>
-    </View>
+    <Row compact title="Cerca de mí" icon="locate-outline" tone="navy"
+      onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'buscar' } })} />
+    {selectedGroup && <View style={styles.wrap}><Chip label={selectedGroup.label} icon="close-outline"
+      onPress={() => { setGroup(undefined); setLimit(18); }} /></View>}
 
     {!requestKey && <>
       <Section>Explora por categoría</Section>
@@ -82,7 +91,7 @@ export default function SearchScreen() {
         {categoryGroups.map(item => <Pressable key={item.id} accessibilityRole="button"
           style={({ pressed }) => [local.category, pressed && styles.pressed]}
           onPress={() => { setGroup(item.id); setLimit(18); }}>
-          <Ionicons name={item.icon} size={22} color={colors.red} />
+          <Ionicons name={item.icon} size={19} color={colors.accent} />
           <Text style={local.categoryText}>{item.label}</Text>
         </Pressable>)}
       </View>
@@ -145,12 +154,12 @@ export default function SearchScreen() {
   </Page>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   input: { flex: 1, minHeight: 48, color: colors.text, fontSize: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  category: { flexBasis: '22%', flexGrow: 1, minWidth: 72, maxWidth: 160, minHeight: 68,
+  category: { flexBasis: '22%', flexGrow: 1, minWidth: 72, maxWidth: 160, minHeight: 59,
     alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 3,
     backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 14 },
   categoryText: { textAlign: 'center', fontWeight: '700', fontSize: 12, color: colors.text },
   results: { gap: 7 },
-});
+}));

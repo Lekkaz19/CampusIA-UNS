@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -6,10 +7,11 @@ import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, colors, Empty, Page, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
-import { Surface, WorkspaceHeading } from '../../shared/components/WorkspaceUI';
+import { Surface } from '../../shared/components/WorkspaceUI';
 import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from './noticePresentation';
@@ -26,6 +28,10 @@ const managed = (key: string, signal: AbortSignal) => {
 type NoticeAction = 'publicado' | 'retirado';
 
 export default function ManageNotices() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const sheetStyles = sheetStylesFor(theme);
+  const styles = useCampusStyles();
   const showDialog = useCampusDialog();
   const router = useRouter();
   const { token, role } = useCampus();
@@ -88,12 +94,11 @@ export default function ManageNotices() {
   }
 
   return <Page header>
-    <WorkspaceHeading title="Gestión de avisos" detail="Publicaciones y borradores del campus" icon="notifications-outline" />
     {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
     <Button icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} />
     <Surface>
       <SearchBar><TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
-        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.navy }} maxLength={120} /></SearchBar>
+        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} /></SearchBar>
       <FilterSheet value={{ status, category }} defaults={{ status: 'Todos', category: 'Todos' }}
         summary={[status, category].filter(value => value !== 'Todos').map(value => noticeLabels[value])}
         onApply={value => { setStatus(value.status); setCategory(value.category); setOffset(0); }}>
@@ -163,7 +168,7 @@ export default function ManageNotices() {
   </Page>;
 }
 
-const sheetStyles = StyleSheet.create({
+const sheetStylesFor = themed(({ colors }) => StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   metadata: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2,
     paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.background, borderRadius: 12 },
@@ -172,4 +177,4 @@ const sheetStyles = StyleSheet.create({
   action: { flex: 1, minWidth: 120 },
   success: { color: colors.green, fontSize: 13, fontWeight: '700' },
   refresh: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-});
+}));

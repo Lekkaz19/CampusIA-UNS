@@ -1,15 +1,23 @@
+import { themed, useAppearance } from '../theme/AppearanceProvider';
+import type { Tone } from '../theme/palette';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, PropsWithChildren, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardViewport } from './KeyboardViewport';
 
-import { colors, tones } from '../theme/palette';
+
 export { colors, tones } from '../theme/palette';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-type Tone = keyof typeof tones;
+export function ScreenHeading({ title, children }: PropsWithChildren<{ title: string }>) {
+  const ui = useCampusStyles();
+  return <View style={ui.heading}>
+    <Text accessibilityRole="header" style={[ui.title, ui.fill]}>{title}</Text>
+    {children}
+  </View>;
+}
 
 export function Page({ title, subtitle, children, header = false, scrollEnabled = true, keyboardAware = true }: PropsWithChildren<{
   title?: string;
@@ -18,9 +26,11 @@ export function Page({ title, subtitle, children, header = false, scrollEnabled 
   scrollEnabled?: boolean;
   keyboardAware?: boolean;
 }>) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
   const content = <ScrollView style={styles.fill} scrollEnabled={scrollEnabled}
     keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-    {title && <Text accessibilityRole="header" style={styles.title}>{title}</Text>}
+    {title && <ScreenHeading title={title} />}
     {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
     {children}
   </ScrollView>;
@@ -33,26 +43,34 @@ export function Page({ title, subtitle, children, header = false, scrollEnabled 
 }
 
 export function Section({ children }: PropsWithChildren) {
+  const styles = useCampusStyles();
   return <Text accessibilityRole="header" style={styles.section}>{children}</Text>;
 }
 
 export function Tile({ icon, tone = 'red', solid = false }: { icon: IconName; tone?: Tone; solid?: boolean }) {
+  const theme = useAppearance();
+  const { tones, colors } = theme;
+  const styles = stylesFor(theme);
   const [ink, tint] = tones[tone];
   return (
     <View style={[styles.tile, { backgroundColor: solid ? ink : tint }]}>
-      <Ionicons name={icon} size={23} color={solid ? colors.white : ink} />
+      <Ionicons name={icon} size={19} color={solid ? colors.onAccent : ink} />
     </View>
   );
 }
 
-export function Row({ title, detail, icon, tone, onPress, end }: {
+export function Row({ title, detail, icon, tone, onPress, end, compact = false }: {
   title: string;
   detail?: string;
   icon: IconName;
   tone?: Tone;
   onPress?: () => void;
   end?: ReactNode;
+  compact?: boolean;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
   const content = <>
     <Tile icon={icon} tone={tone} />
     <View style={styles.fill}>
@@ -63,8 +81,8 @@ export function Row({ title, detail, icon, tone, onPress, end }: {
   </>;
   return onPress
     ? <Pressable accessibilityRole="button" onPress={onPress}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}>{content}</Pressable>
-    : <View style={styles.row}>{content}</View>;
+        style={({ pressed }) => [styles.row, compact && styles.compactRow, pressed && styles.pressed]}>{content}</Pressable>
+    : <View style={[styles.row, compact && styles.compactRow]}>{content}</View>;
 }
 
 export function Button({ label, icon, onPress, secondary = false, disabled = false, compact = false,
@@ -78,7 +96,10 @@ export function Button({ label, icon, onPress, secondary = false, disabled = fal
   busy?: boolean;
   destructive?: boolean;
 }) {
-  const ink = disabled && !busy ? colors.muted : destructive ? colors.darkRed : secondary ? colors.navy : colors.white;
+  const theme = useAppearance();
+  const { colors, tones } = theme;
+  const styles = stylesFor(theme);
+  const ink = disabled && !busy ? colors.muted : destructive ? colors.darkRed : secondary ? colors.accent : colors.onAccent;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }} onPress={onPress} disabled={disabled || busy}
       style={({ pressed }) => [styles.button, compact && styles.compactButton, secondary && styles.secondary,
@@ -96,11 +117,14 @@ export function Chip({ label, onPress, selected, icon }: {
   selected?: boolean;
   icon?: IconName;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
   return (
     <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress} style={[styles.chip, selected && styles.selectedChip]}>
-      {icon && <Ionicons name={icon} size={15} color={selected ? colors.white : colors.navy} />}
-      <Text style={[styles.chipText, selected && { color: colors.white }]}>{label}</Text>
+      {icon && <Ionicons name={icon} size={15} color={selected ? colors.onAccent : colors.accent} />}
+      <Text style={[styles.chipText, selected && { color: colors.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -112,6 +136,8 @@ export function Filters<T extends string>({ options, value, onChange, label, ico
   label?: (option: T) => string;
   icon?: (option: T) => IconName;
 }) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.chips}>
@@ -126,6 +152,8 @@ export function Empty({ title, detail, icon = 'information-circle-outline', chil
   detail: string;
   icon?: IconName;
 }>) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
   return (
     <View style={styles.empty}>
       <Tile icon={icon} tone="navy" />
@@ -136,26 +164,36 @@ export function Empty({ title, detail, icon = 'information-circle-outline', chil
   );
 }
 
-export const styles = StyleSheet.create({
+export function RadiusSelector<T extends number>({ options, value, onChange }: {
+  options: readonly T[]; value: T; onChange: (radius: T) => void;
+}) {
+  const ui = useCampusStyles();
+  return <View style={ui.wrap}>{options.map(radius => <Chip key={radius} label={radius + ' m'}
+    selected={radius === value} onPress={() => onChange(radius)} />)}</View>;
+}
+
+ const stylesFor = themed(({ colors }) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 18, gap: 12 },
-  title: { fontSize: 27, fontWeight: '900', letterSpacing: -0.5, color: colors.text },
+  content: { padding: 14, gap: 10 },
+  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.35, color: colors.text },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   subtitle: { marginTop: -6, color: colors.muted, fontSize: 14, lineHeight: 21 },
   section: { color: colors.muted, textTransform: 'uppercase', letterSpacing: 1, fontSize: 12, fontWeight: '800', marginTop: 5 },
   row: { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1,
-    borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
+    borderRadius: 13, padding: 9, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  compactRow: { paddingVertical: 5, paddingHorizontal: 8, minHeight: 44, gap: 7 },
   fill: { flex: 1 },
-  tile: { height: 44, width: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tile: { height: 35, width: 35, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
   meta: { marginTop: 3, color: colors.muted, fontSize: 13, lineHeight: 18 },
-  button: { backgroundColor: colors.red, borderRadius: 14, minHeight: 48, padding: 12,
+  button: { backgroundColor: colors.accent, borderRadius: 12, minHeight: 46, padding: 10,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   compactButton: { minHeight: 44, paddingVertical: 7, paddingHorizontal: 12 },
   secondary: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   buttonText: { color: colors.white, fontSize: 14, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   pressed: { opacity: 0.6 },
   chips: { gap: 7, paddingVertical: 2, alignItems: 'center' },
-  chip: { minHeight: 39, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
+  chip: { minHeight: 36, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 24, borderWidth: 1,
     backgroundColor: colors.white, borderColor: colors.border },
   selectedChip: { backgroundColor: colors.navy, borderColor: colors.navy },
@@ -165,4 +203,7 @@ export const styles = StyleSheet.create({
   input: { minHeight: 48, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border,
     borderRadius: 14, paddingHorizontal: 13, color: colors.text, fontSize: 15 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-});
+}));
+export function useCampusStyles() {
+  return stylesFor(useAppearance());
+}

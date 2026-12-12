@@ -1,10 +1,14 @@
+import { useAppearance } from '../src/shared/theme/AppearanceProvider';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { Button, Chip, colors, Empty, Page, styles } from '../src/shared/components/CampusUI';
+import { Button, Chip, Empty, Page, useCampusStyles } from '../src/shared/components/CampusUI';
+
 import { useCampus } from '../src/features/auth/session';
 
 export default function PasswordScreen() {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const { account, changePassword } = useCampus();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');

@@ -1,8 +1,11 @@
+import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Text } from 'react-native';
 import { useCampus } from '../auth/session';
-import { Button, colors } from '../../shared/components/CampusUI';
+import { Button } from '../../shared/components/CampusUI';
+
 
 export function ActivityFeedback() {
+  const { colors } = useAppearance();
   const { activity } = useCampus();
   if (!activity.problem) return null;
   return <>

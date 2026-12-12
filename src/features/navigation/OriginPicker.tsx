@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useMemo, useState } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput } from 'react-native';
 import type { Location } from '../../shared/services/campus';
@@ -9,7 +10,8 @@ import { locationEntry, locationId, locationName } from '../catalog/catalogEntry
 import { useGps } from './GpsProvider';
 import { useCampus } from '../auth/session';
 import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, colors, Empty, Row, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 
@@ -26,6 +28,10 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   sheetTitle?: string;
   onMap?: () => void;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const [ownOpen, setOwnOpen] = useState(false);
   const expanded = controlled ?? ownOpen;
   const setExpanded = onOpenChange ?? setOwnOpen;
@@ -76,7 +82,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
       ? <Row icon="location-outline" tone="navy" title={label ?? 'Origen de ruta'} detail={subtitle}
           onPress={() => setExpanded(true)} />
       : catalog
-      ? <Row icon="location-outline" tone="green" title={label ?? 'Seleccionar lugar'} detail={subtitle} onPress={() => setExpanded(true)} />
+      ? <Row compact icon="location-outline" tone="green" title={label ?? 'Seleccionar lugar'} detail={subtitle} onPress={() => setExpanded(true)} />
       : isOrigin && !origin
         ? <Button compact icon="location-outline" label={label ?? 'Elegir origen'} onPress={() => setExpanded(true)} />
         : <Chip label={label ?? (isOrigin ? 'Cambiar origen' : 'Cambiar destino')}
@@ -117,6 +123,6 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   </>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   input: { flex: 1, minHeight: 44, color: colors.text },
-});
+}));

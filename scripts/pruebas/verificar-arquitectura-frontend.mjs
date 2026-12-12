@@ -40,7 +40,7 @@ function visit(file) {
 }
 for (const file of edges.keys()) visit(file);
 assert.deepEqual(cycles, []);
-assert.equal(screens.length, 19);
+assert.equal(screens.length, baseline ? 19 : 21);
 assert.equal(assets.filter(path => !path.startsWith('assets/identidad/')).length, 429);
 const sharedToFeatures = [...edges].filter(([file]) => file.startsWith('src/shared/'))
   .flatMap(([file, targets]) => targets.filter(target => target.startsWith('src/features/')).map(target => [file, target]));

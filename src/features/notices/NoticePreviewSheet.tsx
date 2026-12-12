@@ -1,8 +1,10 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import type { NoticeDraft } from './types';
 import { limaLabel } from '../../shared/utils/limaTime';
-import { Button, colors, styles as ui } from '../../shared/components/CampusUI';
+import { Button, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { BottomSheet } from '../../shared/components/OverlayControls';
 import { NoticeHeading, NoticeIndicators, NoticeMeta } from './NoticeCard';
 
@@ -16,6 +18,10 @@ export function NoticePreviewSheet({ visible, preview, published, testNotice, lo
   location?: string;
   onClose: () => void;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   if (!preview) return null;
   const notice = { ...preview, prueba: testNotice };
   const start = new Date(preview.inicio);
@@ -53,7 +59,7 @@ export function NoticePreviewSheet({ visible, preview, published, testNotice, lo
   </BottomSheet>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: 14, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   body: { padding: 12, gap: 8 },
   description: { color: colors.text, fontSize: 14, lineHeight: 21 },
@@ -61,4 +67,4 @@ const styles = StyleSheet.create({
   configuration: { backgroundColor: colors.background, paddingHorizontal: 12, paddingVertical: 9, gap: 3 },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   status: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-});
+}));

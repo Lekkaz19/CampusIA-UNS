@@ -1,7 +1,8 @@
+import { themed, useAppearance } from '../theme/AppearanceProvider';
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, colors, styles as ui, Tile } from './CampusUI';
+import { Button, useCampusStyles, Tile } from './CampusUI';
 import { createDialogState, type DialogAction, type DialogOptions, type DialogRequest } from './dialogState';
 
 type DialogContextValue = ReturnType<typeof createDialogState> & {
@@ -48,6 +49,9 @@ export function useSheetDialog(visible: boolean) {
 }
 
 function DialogCard({ request, settle, nested }: { request: DialogRequest; settle: ReturnType<typeof createDialogState>['settle']; nested?: boolean }) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   const primary = request.actions.find(action => action.style !== 'cancel');
   const cancel = request.actions.find(action => action.style === 'cancel');
   const destructive = primary?.style === 'destructive';
@@ -71,7 +75,7 @@ function DialogCard({ request, settle, nested }: { request: DialogRequest; settl
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, backgroundColor: '#172A3C77' },
   nested: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 30, elevation: 10 },
   card: { width: '100%', maxWidth: 400, maxHeight: '90%', backgroundColor: colors.white, borderRadius: 20, padding: 16, gap: 12 },
@@ -81,4 +85,4 @@ const styles = StyleSheet.create({
   actions: { gap: 4 },
   cancel: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5 },
   cancelText: { color: colors.navy, fontWeight: '700', textAlign: 'center' },
-});
+}));

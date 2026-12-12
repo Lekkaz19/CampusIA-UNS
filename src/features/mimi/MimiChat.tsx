@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,12 +12,18 @@ import { conversationAction } from './conversationModel';
 import { useMimiConversation } from './useMimiConversation';
 import { MimiAvatar } from '../../features/mimi/MimiAvatar';
 import type { ImageSourcePropType } from 'react-native';
-import { Chip, styles as ui, colors } from '../../shared/components/CampusUI';
+import { Chip, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { useGps, useGpsWhileFocused } from '../../features/navigation/GpsProvider';
 import { useCampus } from '../../features/auth/session';
 
 const avatarSource: ImageSourcePropType | undefined = undefined;
-const suggestions = ['¿Dónde está EPISI?', '¿Cómo llego al Pool de Aulas?', '¿Dónde puedo almorzar?', '¿Dónde hay baños?'];
+const suggestions = [
+  { label: 'Encontrar un aula', question: '¿Dónde está EPISI?', icon: 'school-outline' },
+  { label: 'Cómo llegar', question: '¿Cómo llego al Pool de Aulas?', icon: 'navigate-outline' },
+  { label: 'Lugares cercanos', question: '¿Dónde hay baños?', icon: 'locate-outline' },
+  { label: 'Servicios', question: '¿Dónde puedo almorzar?', icon: 'restaurant-outline' },
+] as const;
 
 export default function Assistant() {
   const { account } = useCampus();
@@ -24,6 +31,10 @@ export default function Assistant() {
 }
 
 function Conversation() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   const { question } = useLocalSearchParams<{ question?: string }>();
   const gps = useGps();
   useGpsWhileFocused();
@@ -66,31 +77,16 @@ function Conversation() {
     <KeyboardViewport diagnostic="Chat" editor={composer}>
         <ScrollView ref={chat} style={ui.fill} onContentSizeChange={scroll}
           keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chat}>
-          <View style={styles.introduction}>
-            <View style={styles.brand}>
-              <MimiAvatar source={avatarSource} size={39} />
-              <View style={styles.identity}>
-                <Text accessibilityRole="header" style={styles.brandName}>Mimi</Text>
-                <Text style={styles.expansion}>Mapa Interactivo de Movilidad Inteligente</Text>
-                <Text style={ui.meta}>UNS CampusIA</Text>
-              </View>
-            </View>
-            <View style={styles.introDivider} />
-            <View style={styles.helper}>
-              <Ionicons name="location-outline" color={colors.red} size={20} />
-              <View style={ui.fill}>
-                <Text style={styles.helperTitle}>Asistencia para orientarte en el campus</Text>
-                <Text style={ui.meta}>Encuentra lugares, consulta rutas y accede a información útil del Campus I.</Text>
-              </View>
-            </View>
-          </View>
-          <View style={styles.replyRow}>
-            <MimiAvatar source={avatarSource} size={30} />
-            <View style={styles.reply}>
-              <Text style={styles.sender}>Mimi</Text>
-              <Text style={styles.text}>¡Hola! Estoy aquí para ayudarte a encontrar aulas, edificios, servicios y rutas dentro de la universidad. ¿En qué puedo ayudarte?</Text>
-            </View>
-          </View>
+          {!keyboardOpen && turns.length === 0 && <View style={styles.introduction}>
+            <MimiAvatar source={avatarSource} size={48} />
+            <Text accessibilityRole="header" style={styles.brandName}>¡Hola! Soy Mimi</Text>
+            <Text style={ui.meta}>¿A dónde vamos hoy?</Text>
+            <View style={styles.suggestions}>{suggestions.map(({ label, question, icon }) =>
+              <Pressable key={label} accessibilityRole="button" style={styles.suggestion} onPress={() => { void send(question); }}>
+                <Ionicons name={icon} size={17} color={colors.accent} />
+                <Text style={ui.rowTitle}>{label}</Text>
+              </Pressable>)}</View>
+          </View>}
           {turns.map(turn => <View key={turn.id} style={styles.exchange}>
             <View style={styles.sent}><Text style={styles.sentText}>{turn.question}</Text></View>
             <View style={styles.replyRow}>
@@ -129,10 +125,6 @@ function Conversation() {
           </View>)}
         </ScrollView>
         <View ref={composer} collapsable={false} style={styles.composer}>
-          {!keyboardOpen && !turns.length && <ScrollView horizontal showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled" contentContainerStyle={ui.chips}>
-            {suggestions.map(item => <Chip key={item} label={item} onPress={() => { void send(item); }} />)}
-          </ScrollView>}
           <View style={styles.form}>
             <TextInput style={[ui.input, styles.input]} value={input} onChangeText={setInput}
               accessibilityLabel="Pregunta al asistente" placeholder="Escribe a Mimi…" placeholderTextColor={colors.muted}
@@ -140,7 +132,7 @@ function Conversation() {
             <Pressable style={[styles.send, (!input.trim() || busy) && ui.pressed]} accessibilityLabel="Enviar"
               accessibilityRole="button" accessibilityState={{ disabled: !input.trim() || busy }}
               disabled={!input.trim() || busy} onPress={() => { void send(input); }}>
-              <Ionicons name="send" size={19} color={colors.white} />
+              <Ionicons name="send" size={19} color={colors.onAccent} />
             </Pressable>
           </View>
         </View>
@@ -148,15 +140,12 @@ function Conversation() {
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
-  introduction: { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 11, gap: 10 },
-  brand: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  identity: { flex: 1, borderLeftWidth: 2, borderColor: colors.red, paddingLeft: 9, gap: 2 },
-  brandName: { color: colors.navy, fontSize: 23, fontWeight: '900' },
-  expansion: { color: colors.navy, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  introDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  helper: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FBE9EC', padding: 8, borderRadius: 10 },
-  helperTitle: { color: colors.red, fontWeight: '800', marginBottom: 2 },
+const stylesFor = themed(({ colors }) => StyleSheet.create({
+  introduction: { alignItems: 'center', paddingVertical: 14, gap: 6 },
+  brandName: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  suggestions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
+  suggestion: { flexBasis: '46%', flexGrow: 1, minHeight: 56, padding: 10, justifyContent: 'center', gap: 4,
+    borderRadius: 12, backgroundColor: colors.white },
   chat: { padding: 13, gap: 10 },
   exchange: { gap: 7 },
   replyRow: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: 8, maxWidth: '100%' },
@@ -165,11 +154,11 @@ const styles = StyleSheet.create({
   sender: { fontSize: 12, fontWeight: '800', color: colors.navy },
   sent: { alignSelf: 'flex-end', maxWidth: '88%', backgroundColor: colors.navy, padding: 11, borderRadius: 16, borderBottomRightRadius: 5 },
   text: { color: colors.text, lineHeight: 21 },
-  sentText: { color: colors.white, lineHeight: 21 },
+  sentText: { color: colors.onAccent, lineHeight: 21 },
   composer: { backgroundColor: colors.white, padding: 9, gap: 5, borderTopWidth: 1, borderColor: colors.border },
   form: { flexDirection: 'row', gap: 7, alignItems: 'flex-end' },
   input: { flex: 1, minHeight: 46, maxHeight: 96, paddingVertical: 8, borderRadius: 22, backgroundColor: colors.background },
-  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.red,
+  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent,
     alignItems: 'center', justifyContent: 'center' },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-});
+}));

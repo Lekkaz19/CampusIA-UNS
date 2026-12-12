@@ -1,9 +1,11 @@
+import { themed, useAppearance } from '../theme/AppearanceProvider';
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiBase, request } from '../services/http';
 import { createAvailability, type Availability } from '../services/availability';
-import { Button, colors, styles as ui } from './CampusUI';
+import { Button, useCampusStyles } from './CampusUI';
+
 
 const Context = createContext<{ state: Availability; check: (force?: boolean) => Promise<boolean> } | null>(null);
 
@@ -49,6 +51,10 @@ const copy: Record<Availability, readonly [string, string]> = {
 };
 
 export function ConnectionStatus({ compact = false }: { compact?: boolean }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   const { state, check } = useBackendConnection();
   const ready = state === 'available' || state === 'recovered';
   const pending = state === 'checking' || state === 'preparing' || state === 'slowChecking';
@@ -67,7 +73,7 @@ export function ConnectionStatus({ compact = false }: { compact?: boolean }) {
   </View>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   card: { backgroundColor: colors.white, padding: 12, borderRadius: 15, borderColor: colors.border, borderWidth: 1, gap: 7 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-});
+}));

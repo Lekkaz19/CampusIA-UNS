@@ -1,10 +1,12 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { proximityApi, type NearbyNotice } from '../catalog/proximityService';
-import { Button, Chip, colors, Row, styles } from '../../shared/components/CampusUI';
+import { Button, Chip, Row, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { useGps } from '../navigation/GpsProvider';
 import { toMeasurement } from '../navigation/gpsModel';
 import { canPresent, observePresence, proximityLimits, type Presence } from './proximityModel';
@@ -19,6 +21,8 @@ const revision = (item: NearbyNotice) => item.revision;
 const noticeNames = { evento: 'Evento', mantenimiento: 'Mantenimiento', comunicado: 'Comunicado', importante: 'Importante' };
 
 export function ProximityAlerts({ children }: PropsWithChildren) {
+  const theme = useAppearance();
+  const local = localFor(theme);
   const { account, authPhase } = useCampus();
   const pathname = usePathname();
   const previewing = pathname.startsWith('/route/');
@@ -144,6 +148,9 @@ function ProximityNoticeCard({ item, close, open, locate }: {
   item: Pick<NearbyNotice, 'titulo' | 'lugar_nombre' | 'categoria' | 'importancia'> & { distancia_m?: number };
   close: () => void; open?: () => void; locate?: () => void;
 }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const detail = ['Aviso cerca de ti', noticeNames[item.categoria],
     item.importancia === 2 ? 'Prioridad alta' : undefined, item.lugar_nombre,
     item.distancia_m === undefined ? undefined : Math.round(item.distancia_m) + ' m aprox.'].filter(Boolean).join(' · ');
@@ -160,7 +167,7 @@ function ProximityNoticeCard({ item, close, open, locate }: {
 
 export const useProximityPreferences = () => useContext(PreferenceContext);
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   overlay: { position: 'absolute', left: 12, right: 12, zIndex: 10, elevation: 5 },
   banner: { padding: 8, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 14, gap: 6 },
-});
+}));

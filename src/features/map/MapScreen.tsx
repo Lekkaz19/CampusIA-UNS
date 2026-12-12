@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -9,13 +10,14 @@ import { useCampusSearch } from '../catalog/useCampusSearch';
 import { distinctCatalogResults, linkedSearchLocations } from './mapSearch';
 import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, colors, styles as ui, Tile } from '../../shared/components/CampusUI';
+import { Button, Chip, ScreenHeading, useCampusStyles, Tile } from '../../shared/components/CampusUI';
+
 import { placeHref } from '../../shared/components/CampusCards';
 import { FilterOptions, FilterSheet, FilterToggle } from '../catalog/FilterSheet';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { useCampusNotices } from '../notices/CampusNotices';
 import { GeographicMap } from './GeographicMap';
-import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
+import { BottomSheet, IconAction, SearchBar } from '../../shared/components/OverlayControls';
 import { OriginPicker } from '../navigation/OriginPicker';
 import { campusCategoryVisual, campusPlaceVisual } from '../catalog/campusCategories';
 import { locationEntry, locationName, searchEntry } from '../catalog/catalogEntry';
@@ -30,6 +32,10 @@ const loadCategories = (_key: string, signal: AbortSignal) => campusApi.categori
 const EMPTY_LOCATIONS: Location[] = [];
 
 export default function MapScreen() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const ui = useCampusStyles();
   const { manualOrigin, chooseOrigin, useAutomaticOrigin, account, rememberQuery } = useCampus();
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -116,18 +122,13 @@ export default function MapScreen() {
 
   return <SafeAreaView edges={['top', 'left', 'right']} style={local.screen}>
     <View style={local.header}>
-      <Text accessibilityRole="header" style={local.title}>Mapa del Campus I</Text>
-      <SearchBar>
-        <TextInput accessibilityLabel="Buscar en el mapa" placeholder="Busca un aula, pabellón o servicio"
-          value={query} onFocus={() => setSearchOpen(true)} onChangeText={value => { setQuery(value); setSearchOpen(true); }}
-          autoCorrect={false} autoCapitalize="none" maxLength={120} returnKeyType="search"
-          onSubmitEditing={() => Keyboard.dismiss()} placeholderTextColor={colors.muted} style={local.searchLabel} />
-        {!!query && <Chip label="Borrar" onPress={() => { setQuery(''); setSearchOpen(false); Keyboard.dismiss(); }} />}
-      </SearchBar>
-      <View style={local.controls}>
-        <Chip label="Cerca de mí" icon="locate-outline" onPress={() => router.push('/nearby')} />
-        {navigation.session && !navigation.session.end && <Chip label="Volver a navegación" icon="navigate-outline" onPress={() => router.push('/navigation')} />}
-        <FilterSheet value={{ category, noticesOnly }} defaults={{ category: undefined, noticesOnly: false }}
+      <ScreenHeading title="Campus I">
+        <IconAction label={searchOpen ? 'Cerrar búsqueda' : 'Buscar en el mapa'}
+          icon={searchOpen ? 'close-outline' : 'search-outline'} onPress={() => {
+            if (searchOpen) Keyboard.dismiss();
+            setSearchOpen(value => !value);
+          }} />
+        <FilterSheet iconOnly showSummary={false} value={{ category, noticesOnly }} defaults={{ category: undefined, noticesOnly: false }}
           summary={[categoryName, noticesOnly ? 'Con avisos vigentes' : undefined].filter((item): item is string => !!item)}
           title="Filtrar el mapa" onApply={value => { selectCategory(value.category); setNoticesOnly(value.noticesOnly); }}>
           {(draft, set) => <>
@@ -142,10 +143,23 @@ export default function MapScreen() {
               onChange={noticesOnly => set({ ...draft, noticesOnly })} />
           </>}
         </FilterSheet>
+      </ScreenHeading>
+      {searchOpen && <SearchBar>
+        <TextInput accessibilityLabel="Buscar en el mapa" placeholder="Lugar, aula o servicio"
+          autoFocus value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none"
+          maxLength={120} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()}
+          placeholderTextColor={colors.muted} style={local.searchLabel} />
+        {!!query && <IconAction label="Borrar búsqueda" icon="close-outline" onPress={() => setQuery('')} />}
+      </SearchBar>}
+      <View style={local.originBar}>
+        {campus.length > 0 && <View style={ui.fill}><OriginPicker locations={campus} origin={origin} compactRow
+          label={gps.status === 'ready' && !origin ? 'Mi ubicación GPS' : 'Origen de ruta'}
+          subtitle={origin ? locationName(origin) : gps.status === 'ready' ? undefined : gps.message} onSelect={chooseOrigin}
+          onGps={() => { useAutomaticOrigin(); if (gps.status !== 'ready') gps.request(); }} /></View>}
+        <Chip label="Cerca de mí" icon="locate-outline" onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'mapa' } })} />
       </View>
-      {campus.length > 0 && <OriginPicker locations={campus} origin={origin} compactRow label="Origen de ruta"
-        subtitle={origin ? locationName(origin) : gps.message} onSelect={chooseOrigin}
-        onGps={() => { useAutomaticOrigin(); if (gps.status !== 'ready') gps.request(); }} />}
+      {navigation.session && !navigation.session.end && <Chip label="Volver a navegación" icon="navigate-outline" onPress={() => router.push('/navigation')} />}
+      {(categoryName || noticesOnly) && <Text style={ui.meta}>{[categoryName, noticesOnly && 'Con avisos vigentes'].filter(Boolean).join(' · ')}</Text>}
       {searchOpen && !!query.trim() && <View style={local.results}>
         <View style={local.controls}><Chip label="Cerrar resultados" onPress={() => { setSearchOpen(false); Keyboard.dismiss(); }} /></View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.resultsContent}>
@@ -207,19 +221,19 @@ export default function MapScreen() {
   </SafeAreaView>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 14, paddingVertical: 8, gap: 7 },
-  title: { color: colors.text, fontSize: 21, fontWeight: '900', letterSpacing: -0.25 },
+  originBar: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   searchLabel: { color: colors.text, fontSize: 16, minHeight: 44, flex: 1 },
   results: { maxHeight: 220, gap: 4 },
   resultsContent: { gap: 5, paddingBottom: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  mapArea: { flex: 1, backgroundColor: '#E6ECE6' },
+  mapArea: { flex: 1, backgroundColor: colors.background },
   notice: { position: 'absolute', bottom: 22, left: 8, backgroundColor: colors.white, borderRadius: 12, padding: 9 },
   card: { gap: 9, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.white,
     borderTopColor: colors.border, borderTopWidth: 1 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   placeTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: 8 },
-});
+}));

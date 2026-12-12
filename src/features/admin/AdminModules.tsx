@@ -1,3 +1,4 @@
+import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -13,14 +14,15 @@ import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { locationName } from '../catalog/catalogEntry';
 import { normalize } from '../catalog/campus';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, colors, Empty, Page, Row, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Page, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
 import { accountRoleLabels, accountStateLabels } from '../auth/accountLabels';
 import { allOptionsVisual, campusCategoryVisual } from '../catalog/campusCategories';
 import { FilterOptions, FilterSheet, FilterToggle, type SelectionVisual } from '../catalog/FilterSheet';
 import { LocationEditor } from './LocationEditor';
 import { LimaDatePicker } from '../../shared/components/LimaDatePicker';
-import { Surface, WorkspaceHeading } from '../../shared/components/WorkspaceUI';
+import { Surface } from '../../shared/components/WorkspaceUI';
 
 const roles = ['todos','miembro','empleado','administrador'] as const;
 const roleVisual: Record<AccountRole, SelectionVisual> = {
@@ -40,13 +42,14 @@ const auditVisual: Record<string, SelectionVisual> = {
 };
 
 const PAGE = 12;
-const field = { style: styles.input, placeholderTextColor: colors.muted };
+function useAdminField() { const { colors } = useAppearance(); return { style: useCampusStyles().input, placeholderTextColor: colors.muted }; }
 const dateLabel = (value: string) => new Date(value).toLocaleString('es-PE',
   { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
 function errorText(value: unknown) {
   return value instanceof Error ? value.message : 'No se pudo completar la operación.';
 }
 function ErrorText({ value }: { value: string }) {
+  const { colors } = useAppearance();
   return value ? <Text accessibilityLiveRegion="polite" style={{ color: colors.red }}>{value}</Text> : null;
 }
 const operations: Record<string,string> = {
@@ -64,6 +67,9 @@ function UsersPageKey(key: string, signal: AbortSignal) {
   return adminApi.users(new URLSearchParams(query), token, signal);
 }
 export function UsersModule({ token, self }: { token: string; self: string }) {
+  const field = useAdminField();
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const showDialog = useCampusDialog();
   const [query, setQuery] = useState('');
   const defaults = { role: 'todos' as typeof roles[number], state: 'todos' as 'todos'|'activo'|'inactivo', tests: false };
@@ -92,9 +98,8 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
       }]);
   }
   return <Page header>
-    <WorkspaceHeading title="Usuarios" detail="Cuentas, roles y permisos" icon="people-outline" />
     <Surface>
-      <SearchBar><TextInput {...field} style={{ flex: 1, minHeight: 44 }} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
+      <SearchBar><TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
         value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} /></SearchBar>
       <FilterSheet value={filters} defaults={defaults} onApply={value => { setFilters(value); setOffset(0); }}
         summary={[role !== 'todos' ? accountRoleLabels[role] : '', state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
@@ -118,7 +123,7 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
         detail={user.correo + '\n' + accountRoleLabels[user.rol] + (user.prueba ? ' · QA' : '')}
         {...roleVisual[user.rol]}
         end={<View style={{ alignItems: 'flex-end', gap: 4 }}>
-          <Text style={{ color: user.activo ? '#176C55' : colors.muted, fontSize: 12, fontWeight: '700' }}>
+          <Text style={{ color: user.activo ? colors.green : colors.muted, fontSize: 12, fontWeight: '700' }}>
             {user.activo ? 'Activa' : 'Inactiva'}
           </Text>
           <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
@@ -150,6 +155,8 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
 const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
 const buildingsRequest = (_key: string, signal: AbortSignal) => campusApi.buildings(signal);
 export function LocationsModule({ token }: { token: string }) {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const data = useCampusResource('locations', locationsRequest);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todas');
@@ -163,7 +170,6 @@ export function LocationsModule({ token }: { token: string }) {
   const visible = places.filter(item => (category === 'Todas' || category === item.categoria) &&
     [locationName(item), ...item.aliases].some(value => normalize(value).includes(term)));
   return <Page header>
-    <WorkspaceHeading title="Ubicaciones" detail="Descripción y referencia de lugares" icon="location-outline" />
     <SearchBar><TextInput style={{ flex: 1, minHeight: 44 }} placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
       value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} /></SearchBar>
     <FilterSheet value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
@@ -188,6 +194,8 @@ export function LocationsModule({ token }: { token: string }) {
 }
 
 export function BuildingsModule() {
+  const field = useAdminField();
+  const styles = useCampusStyles();
   const data = useCampusResource('buildings', buildingsRequest);
   const [query, setQuery] = useState('');
   const options = ['Todos', 'Con ubicación', 'Sin ubicación'] as const;
@@ -195,7 +203,6 @@ export function BuildingsModule() {
   const filtered = data.status === 'success' ? data.data.filter(item => normalize(item.nombre).includes(normalize(query)) &&
     (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length)) : [];
   return <Page header>
-    <WorkspaceHeading title="Edificios y ambientes" detail="Consulta del inventario" icon="business-outline" />
     <TextInput {...field} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />
     <FilterSheet<typeof options[number]> value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
       {(draft, set) => <><Section>Ubicación vinculada</Section><FilterOptions options={options} value={draft} onChange={set}
@@ -214,6 +221,8 @@ function AuditRequest(key: string, signal: AbortSignal) {
   return adminApi.audit(new URLSearchParams(query), token, signal);
 }
 export function AuditModule({ token }: { token: string }) {
+  const field = useAdminField();
+  const styles = useCampusStyles();
   const [type, setType] = useState('Todas');
   const [user, setUser] = useState('');
   const [date, setDate] = useState<Date>();
@@ -225,7 +234,6 @@ export function AuditModule({ token }: { token: string }) {
   const data = useCampusResource(JSON.stringify([token, key.toString()]), AuditRequest, user ? 240 : 0);
   useEffect(() => { setOffset(0); }, [type, user, date]);
   return <Page header>
-    <WorkspaceHeading title="Auditoría" detail="Registro de actividad administrativa" icon="time-outline" />
     <Surface>
       <TextInput {...field} placeholder="Responsable (nombre o correo)" accessibilityLabel="Buscar responsable"
         value={user} onChangeText={setUser} />

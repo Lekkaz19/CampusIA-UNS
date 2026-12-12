@@ -1,10 +1,16 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, styles as ui, type IconName } from '../../shared/components/CampusUI';
+import { useCampusStyles, type IconName } from '../../shared/components/CampusUI';
+
 
 export function NavigationOption({ icon, title, detail, onPress }: {
   icon: IconName; title: string; detail?: string; onPress: () => void;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   return <Pressable accessibilityRole="button" onPress={onPress}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <View style={styles.icon}><Ionicons name={icon} size={19} color={colors.navy} /></View>
@@ -16,9 +22,9 @@ export function NavigationOption({ icon, title, detail, onPress }: {
   </Pressable>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: 7, gap: 10,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   icon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: .68 },
-});
+}));

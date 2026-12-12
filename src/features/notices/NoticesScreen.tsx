@@ -5,7 +5,8 @@ import { noticeApi } from './noticeService';
 import { useNoticeResource } from './CampusNotices';
 import { NoticeDetails } from './NoticeDetails';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Chip, Empty, Page, Section, styles } from '../../shared/components/CampusUI';
+import { Chip, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { noticeCategoryOption } from './noticePresentation';
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeTestLabel } from './NoticeCard';
@@ -16,6 +17,7 @@ const labels = { todos: 'Todos', evento: 'Evento', mantenimiento: 'Mantenimiento
 const load = (_key: string, signal: AbortSignal) => noticeApi.notices(undefined, signal);
 
 export default function Notices() {
+  const styles = useCampusStyles();
   const params = useLocalSearchParams<{ modo?: string; aviso?: string; referencia?: string }>();
   const [nearby, setNearby] = useState(false);
   const [reference, setReference] = useState<number>();
@@ -36,12 +38,15 @@ export default function Notices() {
     <View style={styles.wrap}>
       <Chip label="Todos" selected={!nearby} onPress={() => setNearby(false)} />
       <Chip label="Cercanos" selected={nearby} onPress={() => setNearby(true)} />
+      <View style={styles.fill} />
+      {!nearby && <FilterSheet<typeof filters[number]> iconOnly showSummary={false} value={filter} defaults="todos"
+        summary={filter === 'todos' ? [] : [labels[filter]]} onApply={setFilter}>
+        {(draft, set) => <><Section>Categoría</Section><FilterOptions options={filters} value={draft} onChange={set}
+          appearance={value => noticeCategoryOption(value === 'todos' ? 'Todos' : value)} label={value => labels[value]} /></>}
+      </FilterSheet>}
     </View>
     {!nearby && <>
-    <FilterSheet<typeof filters[number]> value={filter} defaults="todos" summary={filter === 'todos' ? [] : [labels[filter]]} onApply={setFilter}>
-      {(draft, set) => <><Section>Categoría</Section><FilterOptions options={filters} value={draft} onChange={set} appearance={value => noticeCategoryOption(value === 'todos' ? 'Todos' : value)}
-        label={value => labels[value]} /></>}
-    </FilterSheet>
+    {filter !== 'todos' && <Chip label={labels[filter]} icon="close-outline" onPress={() => setFilter('todos')} />}
     <RequestFeedback resource={page} label="Cargando avisos vigentes…" />
     {page.status === 'success' && !list.length && <Empty title="Sin avisos vigentes"
       detail={filter === 'todos' ? 'Todavía no hay publicaciones disponibles.' : 'Prueba con otra categoría.'} />}

@@ -1,8 +1,10 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, colors, Page, styles } from '../../shared/components/CampusUI';
+import { Button, Page, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { FieldLabel, Surface, TextAction } from '../../shared/components/WorkspaceUI';
 import { useCampus } from './session';
 import { authApi } from './authService';
@@ -20,6 +22,10 @@ async function loadCapabilities(_: string, signal: AbortSignal) {
 }
 
 export default function Access() {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const access = accessFor(theme);
+  const styles = useCampusStyles();
   const { signIn, ready, authPhase, enterGuest, retrySession, sessionError } = useCampus();
   const submitting = useRef(false);
   const enteringGuest = useRef(false);
@@ -76,7 +82,7 @@ export default function Access() {
 
   return <Page header>
     <View style={access.hero}>
-      <View style={access.identity}><Ionicons name="compass-outline" size={24} color={colors.white} />
+      <View style={access.identity}><Ionicons name="compass-outline" size={24} color={colors.onAccent} />
         <Text style={access.brand}>UNS CampusIA</Text></View>
       <Text style={access.title} accessibilityRole="header">{register ? 'Crea tu cuenta' : 'Bienvenido al Campus I'}</Text>
       <Text style={access.subtitle}>{register ? 'Guarda tus lugares y recorridos en tu cuenta.' : 'Inicia sesión para recuperar tu actividad.'}</Text>
@@ -124,14 +130,14 @@ export default function Access() {
   </Page>;
 }
 
-const access = StyleSheet.create({
-  hero: { backgroundColor: colors.navy, borderRadius: 20, padding: 18, gap: 7 },
+const accessFor = themed(({ colors }) => StyleSheet.create({
+  hero: { backgroundColor: colors.navy, borderRadius: 14, padding: 13, gap: 7 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  brand: { color: colors.white, fontSize: 14, fontWeight: '800' },
-  title: { color: colors.white, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: '#DCE8F5', lineHeight: 20 },
+  brand: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  title: { color: colors.onAccent, fontSize: 24, fontWeight: '800' },
+  subtitle: { color: colors.onAccent, lineHeight: 20 },
   field: { minHeight: 46, borderColor: colors.border, borderWidth: 1, borderRadius: 12,
     flexDirection: 'row', alignItems: 'center', paddingLeft: 11, gap: 8 },
   input: { flex: 1, minHeight: 46, color: colors.text, paddingVertical: 8, paddingRight: 8 },
   eye: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

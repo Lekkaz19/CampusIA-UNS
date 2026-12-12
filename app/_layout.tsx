@@ -1,3 +1,4 @@
+import { AppearanceProvider, useAppearance } from '../src/shared/theme/AppearanceProvider';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CampusNotices } from '../src/features/notices/CampusNotices';
@@ -5,7 +6,7 @@ import { GpsProvider } from '../src/features/navigation/GpsProvider';
 import { NavigationProvider } from '../src/features/navigation/NavigationProvider';
 import { ProximityAlerts } from '../src/features/notices/ProximityAlerts';
 import { CampusSession, canManageNotices, canManagePlaces, useCampus } from '../src/features/auth/session';
-import { colors } from '../src/shared/components/CampusUI';
+
 import { CampusDialogs } from '../src/shared/components/CampusDialog';
 import { BackendConnection } from '../src/shared/components/BackendConnection';
 
@@ -13,6 +14,7 @@ export const unstable_settings = { anchor: 'index' };
 
 export default function RootLayout() {
   return (
+    <AppearanceProvider>
     <BackendConnection>
     <CampusSession>
       <CampusDialogs>
@@ -20,7 +22,6 @@ export default function RootLayout() {
         <NavigationProvider>
         <CampusNotices>
         <ProximityAlerts>
-          <StatusBar style="dark" />
           <SessionStack />
         </ProximityAlerts>
         </CampusNotices>
@@ -29,16 +30,19 @@ export default function RootLayout() {
       </CampusDialogs>
     </CampusSession>
     </BackendConnection>
+    </AppearanceProvider>
   );
 }
 
 function SessionStack() {
+  const { colors, dark } = useAppearance();
   const { authPhase, role } = useCampus();
   const entered = authPhase === 'guest' || authPhase === 'authenticated';
-  return (
+  return <>
+          <StatusBar style={dark ? 'light' : 'dark'} />
           <Stack screenOptions={{
-            headerStyle: { backgroundColor: colors.white }, headerTintColor: colors.red,
-            headerTitleStyle: { fontWeight: '800' }, contentStyle: { backgroundColor: colors.background },
+            headerStyle: { backgroundColor: colors.white }, headerTintColor: colors.accent,
+            headerTitleStyle: { fontWeight: '700', color: colors.text }, contentStyle: { backgroundColor: colors.background },
           }}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="access" options={{ title: 'Cuenta' }} />
@@ -51,6 +55,8 @@ function SessionStack() {
             <Stack.Screen name="route/[id]" options={{ title: 'Ruta peatonal' }} />
           <Stack.Screen name="navigation" options={{ title: 'Navegación peatonal' }} />
             <Stack.Screen name="activity/[section]" options={{ title: 'Actividad' }} />
+            <Stack.Screen name="appearance" options={{ title: 'Apariencia' }} />
+            <Stack.Screen name="notification-settings" options={{ title: 'Notificaciones' }} />
             </Stack.Protected>
             <Stack.Protected guard={authPhase === 'authenticated'}>
             <Stack.Screen name="password" options={{ title: 'Seguridad' }} />
@@ -64,5 +70,5 @@ function SessionStack() {
             <Stack.Screen name="notice-editor" options={{ title: 'Editor de avisos' }} />
             </Stack.Protected>
           </Stack>
-  );
+  </>;
 }

@@ -1,27 +1,35 @@
+import { themed, useAppearance } from '../theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from './CampusUI';
+
 import { KeyboardViewport } from './KeyboardViewport';
 import { useSheetDialog } from './CampusDialog';
-import type { IconName } from './CampusUI';
+import { IconName } from './CampusUI';
+
 
 export function IconAction({ label, icon, onPress, disabled, selected, busy }: {
   label: string; icon: IconName; onPress?: () => void; disabled?: boolean; selected?: boolean;
   busy?: boolean;
 }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
   return <Pressable accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ disabled, selected, busy }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.iconAction, selected && styles.active,
       (pressed || disabled) && styles.muted]}>
-    {busy ? <ActivityIndicator color={colors.navy} /> : <Ionicons name={icon} size={21} color={selected ? colors.white : colors.navy} />}
+    {busy ? <ActivityIndicator color={colors.navy} /> : <Ionicons name={icon} size={21} color={selected ? colors.onAccent : colors.navy} />}
   </Pressable>;
 }
 
 export function SearchBar({ children }: PropsWithChildren) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
   return <View style={styles.searchBar}>
-    <Ionicons name="search-outline" size={21} color={colors.navy} />
+    <Ionicons name="search-outline" size={18} color={colors.navy} />
     {children}
   </View>;
 }
@@ -31,6 +39,9 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
   visible: boolean; title: string; subtitle?: string; onClose: () => void; fullScreen?: boolean; footer?: ReactNode;
   compact?: boolean; dismissDisabled?: boolean; closeLabel?: string;
 }>) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
   const insets = useSafeAreaInsets();
   const dialog = useSheetDialog(visible);
   function dismiss() {
@@ -69,7 +80,7 @@ export function BottomSheet({ visible, title, subtitle, onClose, children, fullS
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   iconAction: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.white,
     borderColor: colors.border, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   active: { backgroundColor: colors.navy, borderColor: colors.navy },
@@ -94,4 +105,4 @@ const styles = StyleSheet.create({
   compactTitle: { fontSize: 18, lineHeight: 23 },
   close: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   compactContent: { gap: 10, paddingBottom: 10 },
-});
+}));

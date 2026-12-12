@@ -1,3 +1,4 @@
+import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -8,7 +9,8 @@ import { adminApi } from '../admin/admin';
 import { catalogApi } from '../catalog/catalogService';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, colors, Empty, Page, Row, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, Page, Row, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { LimaDatePicker } from '../../shared/components/LimaDatePicker';
 import { SelectionOption, type SelectionVisual } from '../catalog/FilterSheet';
 import { BottomSheet } from '../../shared/components/OverlayControls';
@@ -52,6 +54,8 @@ export default function NoticeEditor() {
 }
 
 function NoticeForm({ token, notice }: { token: string; notice?: Notice }) {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const showDialog = useCampusDialog();
   const router = useRouter();
   const navigation = useNavigation();

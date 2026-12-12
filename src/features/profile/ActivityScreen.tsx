@@ -1,3 +1,4 @@
+import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -7,7 +8,8 @@ import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { ActivityFeedback } from './ActivityFeedback';
 import { placeHref } from '../../shared/components/CampusCards';
-import { Button, colors, Empty, Page, Row, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, Page, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
@@ -58,6 +60,8 @@ async function loadCatalog(key: string, signal: AbortSignal) {
 }
 
 export default function ActivityScreen() {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const showDialog = useCampusDialog();
   const { section } = useLocalSearchParams<{ section: string }>();
   const { activity, catalogEntries: remembered, favorites, recentEntries, routeEntries, navigationEntries, toggleFavorite } = useCampus();

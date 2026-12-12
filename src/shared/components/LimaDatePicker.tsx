@@ -1,7 +1,9 @@
+import { useAppearance } from '../theme/AppearanceProvider';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { limaInstant, limaLabel, limaParts } from '../utils/limaTime';
-import { Button, Chip, colors, styles } from './CampusUI';
+import { Button, Chip, useCampusStyles } from './CampusUI';
+
 import { workspace } from './WorkspaceUI';
 import { BottomSheet } from './OverlayControls';
 
@@ -11,6 +13,8 @@ const months = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', month: 'long'
 export function LimaDatePicker({ label, value, setValue, time = false, purpose }: {
   label: string; value?: Date; setValue: (date: Date) => void; time?: boolean; purpose?: 'inicio' | 'vencimiento';
 }) {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   const [panel, setPanel] = useState<'date' | 'time'>();
   const chosen = limaParts(value ?? new Date());
   const [month, setMonth] = useState(() => new Date(Date.UTC(chosen.year, chosen.month)));
@@ -26,14 +30,14 @@ export function LimaDatePicker({ label, value, setValue, time = false, purpose }
     {purpose && <Text style={styles.meta}>Hora local del Perú</Text>}
     <View style={time ? workspace.fieldRow : styles.wrap}>
       <View style={time ? workspace.field : undefined}>
-        {time && <Text style={workspace.label}>{purpose ? 'Fecha de ' + purpose : label}</Text>}
+        {time && <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>{purpose ? 'Fecha de ' + purpose : label}</Text>}
         <Chip icon="calendar-outline" label={value ? limaLabel(value, false) : time ? 'Elegir fecha' : label} onPress={() => {
           setMonth(new Date(Date.UTC(chosen.year, chosen.month)));
           setPanel('date');
         }} />
       </View>
       {time && <View style={workspace.field}>
-        <Text style={workspace.label}>{purpose ? 'Hora de ' + purpose : 'Hora de Lima'}</Text>
+        <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>{purpose ? 'Hora de ' + purpose : 'Hora de Lima'}</Text>
         <Chip icon="time-outline" label={value ? pad(chosen.hour) + ':' + pad(chosen.minute) : 'Elegir hora'} onPress={() => {
           setHour(chosen.hour); setMinute(chosen.minute); setPanel('time');
         }} />

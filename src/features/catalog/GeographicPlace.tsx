@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -16,7 +17,8 @@ import { useCampusNotices } from '../notices/CampusNotices';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { BottomSheet } from '../../shared/components/OverlayControls';
 import { placeHref } from '../../shared/components/CampusCards';
-import { Button, Chip, colors, Empty, Page, Row, Section, styles, Tile, tones } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Page, Row, Section, useCampusStyles, Tile } from '../../shared/components/CampusUI';
+
 
 const locationsRequest = (_key: string, signal: AbortSignal) => campusApi.locations(signal);
 const buildingsRequest = (key: string, signal: AbortSignal) => Promise.all(key.split(',').map(id => campusApi.building(Number(id), signal)));
@@ -24,6 +26,10 @@ const buildingsRequest = (key: string, signal: AbortSignal) => Promise.all(key.s
 export function GeographicPlace({ fid, buildingId, roomId }: {
   fid?: number; buildingId?: number; roomId?: number;
 }) {
+  const theme = useAppearance();
+  const { tones } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const { favorites, toggleFavorite, rememberCatalogPlace } = useCampus();
   const notices = useCampusNotices();
   const locationResource = useCampusResource(fid, campusApi.location);
@@ -123,6 +129,10 @@ export function GeographicPlace({ fid, buildingId, roomId }: {
 }
 
 function RoomInventory({ building, rooms, registeredFloors }: { building: Building; rooms: Room[]; registeredFloors?: number[] }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const floors = useMemo(() => floorInventory(rooms, registeredFloors), [rooms, registeredFloors]);
   const [openFloor, setOpenFloor] = useState<number | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<Room>();
@@ -192,6 +202,10 @@ function RoomRoute({ fid, ficha, close, multiple }: { fid: number; ficha: string
 }
 
 function InventoryMetric({ count, label, icon }: { count: number; label: string; icon: 'layers-outline' | 'enter-outline' }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   return <View style={local.metric}>
     <Ionicons name={icon} size={17} color={colors.navy} />
     <Text style={local.metricValue}>{count}</Text>
@@ -200,6 +214,10 @@ function InventoryMetric({ count, label, icon }: { count: number; label: string;
 }
 
 function RoomGroup({ type, rooms, onRoom }: { type: string; rooms: Room[]; onRoom: (room: Room) => void }) {
+  const theme = useAppearance();
+  const { tones, colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const [limit, setLimit] = useState(6);
   return <View>
     <Text accessibilityRole="header" style={local.groupLabel}>{type}</Text>
@@ -219,21 +237,21 @@ function RoomGroup({ type, rooms, onRoom }: { type: string; rooms: Room[]; onRoo
   </View>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   hero: { borderRadius: 18, padding: 13, gap: 10, flexDirection: 'row', alignItems: 'flex-start' },
   title: { color: colors.text, fontSize: 22, fontWeight: '900', letterSpacing: -0.3 },
   caption: { color: colors.muted, fontWeight: '700', fontSize: 13, marginTop: 4 },
   routeChoice: { gap: 7 },
   metrics: { flexDirection: 'row', gap: 8 },
-  metric: { flex: 1, gap: 3, borderRadius: 11, backgroundColor: '#EAF1F8', padding: 10 },
+  metric: { flex: 1, gap: 3, borderRadius: 11, backgroundColor: colors.elevated, padding: 10 },
   metricValue: { fontSize: 19, fontWeight: '800', color: colors.navy },
   floor: { backgroundColor: colors.white, borderRadius: 13, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   floorHeading: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 9, minHeight: 49 },
-  openFloor: { backgroundColor: '#EAF1F8' },
+  openFloor: { backgroundColor: colors.elevated },
   inventory: { paddingHorizontal: 10, paddingVertical: 5, gap: 7, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   groupLabel: { color: colors.muted, fontWeight: '700', paddingTop: 6, fontSize: 12 },
   room: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 46, paddingVertical: 5 },
   roomIcon: { width: 29, height: 29, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   note: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-});
+}));

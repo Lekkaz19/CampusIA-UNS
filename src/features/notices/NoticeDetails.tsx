@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,7 +9,8 @@ import { useNoticeResource } from './CampusNotices';
 import { locationName } from '../catalog/catalogEntry';
 import { limaLabel } from '../../shared/utils/limaTime';
 import type { NoticeLocation } from './mapNotices';
-import { Button, colors, Empty, Section, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, Section, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { BottomSheet } from '../../shared/components/OverlayControls';
 import { NoticeCard, NoticeHeading, NoticeIndicators, NoticeMeta, NoticeTestLabel } from './NoticeCard';
@@ -21,6 +23,9 @@ const loadList = (key: number, signal: AbortSignal) => noticeApi.noticesAt(key, 
 export function NoticeDetails({ selection, close, onSelect, contextual = false }: {
   selection?: Selection; close: () => void; onSelect: (selection: Selection) => void; contextual?: boolean;
 }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const id = selection && 'id' in selection ? selection.id : undefined;
   const fromFid = selection && 'id' in selection ? selection.fromFid : undefined;
   const fid = selection && 'fid' in selection ? selection.fid : undefined;
@@ -75,6 +80,9 @@ export function NoticeDetails({ selection, close, onSelect, contextual = false }
 export function LocationNotices({ fid, notices, scope, compact = false, contextual }: {
   fid: number; notices?: NoticeLocation; scope?: string; compact?: boolean; contextual?: boolean;
 }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const [selection, setSelection] = useState<Selection>();
   if (!notices?.total && !selection) return null;
   const featured = notices?.destacados[0];
@@ -98,10 +106,10 @@ export function LocationNotices({ fid, notices, scope, compact = false, contextu
   </View>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   info: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginTop: 3 },
   list: { gap: 5 },
   sectionHeading: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 5 },
   description: { color: colors.text, lineHeight: 23, fontSize: 15 },
-});
+}));

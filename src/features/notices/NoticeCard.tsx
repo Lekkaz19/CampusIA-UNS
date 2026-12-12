@@ -1,16 +1,22 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
+import type { Tone } from '../../shared/theme/palette';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Notice } from './types';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeLabels, noticeStatusVisual, noticeVisual, type NoticeVisibleState } from './noticePresentation';
-import { colors, styles as ui, Tile, tones, type IconName } from '../../shared/components/CampusUI';
+import { useCampusStyles, Tile, type IconName } from '../../shared/components/CampusUI';
+
 
 type NoticeIdentity = Pick<Notice, 'titulo' | 'categoria' | 'importancia' | 'prueba'>;
 type NoticeContent = NoticeIdentity & Partial<Pick<Notice, 'descripcion' | 'vence' | 'publicado' | 'inicio' | 'creado' | 'fid' | 'lugar_nombre'>>;
 const priority = (item: NoticeIdentity) => item.categoria === 'importante' || item.importancia === 2;
 const appearanceFor = (item: NoticeIdentity) => ({ ...noticeVisual[item.categoria], tone: priority(item) ? 'red' as const : noticeVisual[item.categoria].tone });
 
-export function NoticeTag({ label, icon, tone = 'navy' }: { label: string; icon: IconName; tone?: keyof typeof tones }) {
+export function NoticeTag({ label, icon, tone = 'navy' }: { label: string; icon: IconName; tone?: Tone }) {
+  const theme = useAppearance();
+  const { tones } = theme;
+  const styles = stylesFor(theme);
   const [ink, tint] = tones[tone];
   return <View style={[styles.tag, { backgroundColor: tint }]}>
     <Ionicons name={icon} size={13} color={ink} />
@@ -23,6 +29,8 @@ export function NoticeTestLabel({ plural = false }: { plural?: boolean }) {
 }
 
 export function NoticeIndicators({ notice, active, showTest = true }: { notice: NoticeIdentity; active?: boolean; showTest?: boolean }) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
   const mark = notice.categoria !== 'importante' && (notice.importancia === 2 || notice.importancia === 1);
   if (!active && !mark && !(notice.prueba && showTest)) return null;
   return <View style={styles.tags}>
@@ -36,6 +44,10 @@ export function NoticeIndicators({ notice, active, showTest = true }: { notice: 
 export function NoticeHeading({ notice, visibleState, detailed = false }: {
   notice: NoticeContent; visibleState?: NoticeVisibleState; detailed?: boolean;
 }) {
+  const theme = useAppearance();
+  const { tones } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   const appearance = appearanceFor(notice);
   const [ink, tint] = tones[appearance.tone];
   return <View style={[styles.heading, detailed && styles.detailed, { backgroundColor: tint }]}>
@@ -50,6 +62,10 @@ export function NoticeHeading({ notice, visibleState, detailed = false }: {
 }
 
 export function NoticeMeta({ icon, label, children }: { icon: IconName; label?: string; children: string }) {
+  const theme = useAppearance();
+  const { colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   return <View style={[styles.meta, label && styles.info]}>
     <Ionicons name={icon} size={label ? 19 : 15} color={label ? colors.navy : colors.muted} />
     <View style={ui.fill}>
@@ -65,6 +81,10 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
   distance?: number;
   disabled?: boolean;
 }) {
+  const theme = useAppearance();
+  const { tones, colors } = theme;
+  const styles = stylesFor(theme);
+  const ui = useCampusStyles();
   const appearance = appearanceFor(notice);
   const [ink, tint] = tones[appearance.tone];
   if (variant === 'map') {
@@ -105,7 +125,7 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
   </View>;
 }
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   card: { overflow: 'hidden', borderWidth: 1, borderColor: colors.border, borderRadius: 15, backgroundColor: colors.white },
   heading: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 9 },
   detailed: { padding: 14, borderRadius: 15, alignItems: 'flex-start' },
@@ -124,4 +144,4 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'space-between' },
   link: { fontWeight: '700', color: colors.navy, fontSize: 13 },
   compact: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, gap: 8, borderRadius: 12 },
-});
+}));

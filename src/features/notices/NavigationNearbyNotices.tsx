@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
-import { Button, Empty, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, useCampusStyles } from '../../shared/components/CampusUI';
 import { BottomSheet } from '../../shared/components/OverlayControls';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { limaLabel } from '../../shared/utils/limaTime';
@@ -14,6 +14,7 @@ import { useProximityPreferences } from './ProximityAlerts';
 const load = (key: string, signal: AbortSignal) => proximityApi.nearbyNotices(JSON.parse(key) as NearbyQuery, signal);
 
 export function NavigationNearbyNotices({ close, paused }: { close: () => void; paused: boolean }) {
+  const styles = useCampusStyles();
   const gps = useGps();
   const { prefs } = useProximityPreferences();
   const { watch, fix } = gps;

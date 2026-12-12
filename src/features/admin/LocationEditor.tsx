@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -7,7 +8,8 @@ import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { campusCategoryVisual, campusIcon } from '../catalog/campusCategories';
 import { locationName } from '../catalog/catalogEntry';
-import { Button, colors, Row, Section, styles, Tile, tones } from '../../shared/components/CampusUI';
+import { Button, Row, Section, useCampusStyles, Tile } from '../../shared/components/CampusUI';
+
 import { RequestFeedback } from '../catalog/CatalogUI';
 import { BottomSheet } from '../../shared/components/OverlayControls';
 import { FieldLabel, TextAction } from '../../shared/components/WorkspaceUI';
@@ -15,6 +17,10 @@ import { FieldLabel, TextAction } from '../../shared/components/WorkspaceUI';
 export function LocationEditor({ fid, token, onClose, onSaved }: {
   fid: number; token: string; onClose: () => void; onSaved: (texts: CatalogText) => void;
 }) {
+  const theme = useAppearance();
+  const { tones, colors } = theme;
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const showDialog = useCampusDialog();
   const resource = useCampusResource(fid, campusApi.freshLocation);
   const location = resource.status === 'success' ? resource.data : undefined;
@@ -113,10 +119,10 @@ export function LocationEditor({ fid, token, onClose, onSaved }: {
   </BottomSheet>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderRadius: 13 },
   textarea: { minHeight: 80, maxHeight: 180, textAlignVertical: 'top' },
   reference: { minHeight: 47, maxHeight: 124, textAlignVertical: 'top' },
   readable: { color: colors.text, lineHeight: 21, paddingBottom: 4 },
   actions: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
-});
+}));

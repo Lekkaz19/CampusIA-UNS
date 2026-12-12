@@ -1,3 +1,4 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +16,8 @@ import { useNavigationSession } from './NavigationProvider';
 import { useCampus } from '../auth/session';
 import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, colors, Empty, styles as ui } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, useCampusStyles } from '../../shared/components/CampusUI';
+
 import { GeographicMap } from '../map/GeographicMap';
 import { OriginPicker } from './OriginPicker';
 import { BottomSheet } from '../../shared/components/OverlayControls';
@@ -38,6 +40,9 @@ function coordinateRequest(key: string, signal: AbortSignal) {
 }
 
 export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, selectMapOrigin = false }: { fid: number; initialOrigin?: number; ficha?: string; forceGps?: boolean; selectMapOrigin?: boolean }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const ui = useCampusStyles();
   const showDialog = useCampusDialog();
   const { manualOrigin, chooseOrigin, useAutomaticOrigin } = useCampus();
   const gps = useGps();
@@ -226,6 +231,9 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, ro
   navigationButton: React.ReactNode; retryGps: React.ReactNode; canNavigate: boolean;
   device?: GpsFix; gpsStart?: Position; networkPoint?: Position; separation?: number; duration?: number; gpsMessage?: string;
 }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const ui = useCampusStyles();
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
@@ -310,7 +318,7 @@ function RoutePreview({ result, origin, destination, onOrigin, onDestination, ro
   </SafeAreaView>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   fallback: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   routeStatus: { backgroundColor: colors.background, borderRadius: 12, padding: 9, gap: 3 },
@@ -325,4 +333,4 @@ const local = StyleSheet.create({
   previewControls: { padding: 9, gap: 7, alignItems: 'center', backgroundColor: colors.background, borderRadius: 14 },
   actions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   action: { flex: 1, minWidth: 124 },
-});
+}));

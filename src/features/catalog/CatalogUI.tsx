@@ -1,11 +1,15 @@
+import { useAppearance } from '../../shared/theme/AppearanceProvider';
 import { ActivityIndicator, Text, View } from 'react-native';
 import type { ResourceState } from '../../shared/hooks/useCampusResource';
 import type { CatalogEntry } from './catalogEntry';
 import { entryAppearance } from './catalogEntry';
 import { campusIcon } from './campusCategories';
-import { Button, colors, Empty, Row, styles } from '../../shared/components/CampusUI';
+import { Button, Empty, Row, useCampusStyles } from '../../shared/components/CampusUI';
+
 
 export function RequestFeedback({ resource, label }: { resource: ResourceState<unknown>; label: string }) {
+  const { colors } = useAppearance();
+  const styles = useCampusStyles();
   if (resource.status === 'loading') {
     return <View accessibilityRole="progressbar" style={styles.empty}>
       <ActivityIndicator color={colors.red} />

@@ -1,5 +1,6 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Linking, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { Camera, Map, type CameraRef, type ViewPadding } from '@maplibre/maplibre-react-native';
 import { CampusPaths, campusPathPositions, campusStyles, Circle, Marker, osmBuildingLabels, OSMContext, Polyline } from './CampusMapLayers';
 import { boundsRegion, mapCoordinates, regionBounds, type LatLng, type Region } from './mapGeometry';
@@ -9,8 +10,9 @@ import { useScreenTiming } from '../../shared/hooks/useScreenTiming';
 import { locationName } from '../catalog/catalogEntry';
 import { clusterLocations, mapLabelIds } from './markerClusters';
 import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
-import { colors } from '../../shared/components/CampusUI';
+
 import { Chip } from '../../shared/components/CampusUI';
+
 import { IconAction } from '../../shared/components/OverlayControls';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
 import { clusterImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
@@ -72,11 +74,13 @@ export const GeographicMap = memo(function GeographicMap({
   ahead?: Position;
   cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
+  const theme = useAppearance();
+  const styles = stylesFor(theme);
   const cameraRef = useRef<CameraRef>(null);
   const device = reading && quality(reading) !== 'stale' && reading.position.every(Number.isFinite) ? reading : undefined;
   const [pathContrast, setPathContrast] = useState(preferredPathContrast || routeMode || navigationMode);
-  const scheme = useColorScheme();
-  const tone = scheme === 'dark' ? 'dark' : 'light';
+  const scheme = theme.dark;
+  const tone = scheme ? 'dark' : 'light';
   const walking = pathContrast;
   useEffect(() => { setPathContrast(preferredPathContrast || routeMode || navigationMode); },
     [preferredPathContrast, routeMode, navigationMode]);
@@ -282,7 +286,7 @@ export const GeographicMap = memo(function GeographicMap({
       {!coordinates && selected !== undefined && (selectedPlace?.geometria || selected === origin?.fid && origin.geometria) &&
         <Circle center={mapCoordinates((selectedPlace?.geometria ?? origin!.geometria!).coordinates)} radius={10}
           fillColor="rgba(23,105,210,0.16)" strokeColor="#1769D2" strokeWidth={2} />}
-      {coordinates && <Polyline coordinates={coordinates} strokeColor={colors.white} strokeWidth={12} />}
+      {coordinates && <Polyline coordinates={coordinates} strokeColor="#FFFFFF" strokeWidth={12} />}
       {travelledCoordinates && travelledCoordinates.length > 1 && <Polyline coordinates={travelledCoordinates} strokeColor="#93AFCB" strokeWidth={6} />}
       {pendingCoordinates ? pendingCoordinates.length > 1 && <Polyline coordinates={pendingCoordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />
         : coordinates && <Polyline coordinates={coordinates} strokeColor={ROUTE_BLUE} strokeWidth={6} />}
@@ -334,26 +338,26 @@ export const GeographicMap = memo(function GeographicMap({
   </View>;
 });
 
-const styles = StyleSheet.create({
+const stylesFor = themed(({ colors }) => StyleSheet.create({
   darkLabel: { backgroundColor: '#252E35', color: '#F7F1E4' },
   labeledPlace: { paddingTop: 19, width: 112, alignItems: 'center' },
   placeIcon: { width: 36, height: 36 },
   placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: colors.navy,
     backgroundColor: '#FFFFFFED', borderRadius: 5, paddingHorizontal: 4, textAlignVertical: 'center' },
-  startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: colors.white, borderWidth: 3 },
+  startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: '#FFFFFF', borderWidth: 3 },
   destinationMarker: { alignItems: 'center', gap: 4, paddingBottom: 4 },
   destinationLabel: { backgroundColor: colors.white, color: colors.darkRed, fontSize: 11, fontWeight: '800',
     paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7 },
   destinationPin: { width: 25, height: 25, borderRadius: 14, borderBottomRightRadius: 2, borderWidth: 2,
-    borderColor: colors.white, backgroundColor: colors.red, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
-  pinCenter: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.white },
+    borderColor: '#FFFFFF', backgroundColor: '#B3132B', transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
+  pinCenter: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' },
   liveDot: { width: GPS_DOT_SIZE, height: GPS_DOT_SIZE, borderRadius: GPS_DOT_SIZE / 2, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
   networkDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: '#9A5C0A', backgroundColor: '#FFFFFF' },
-  credit: { position: 'absolute', bottom: 4, right: 6, color: colors.navy, backgroundColor: '#FFFFFFDB', fontSize: 10, paddingHorizontal: 5 },
+  credit: { position: 'absolute', bottom: 4, right: 6, color: colors.navy, backgroundColor: colors.white, fontSize: 10, paddingHorizontal: 5 },
   uncertainty: { position: 'absolute', left: 10, bottom: 10, maxWidth: '70%', borderRadius: 10,
     backgroundColor: colors.white, paddingVertical: 5, paddingHorizontal: 9 },
   uncertaintyText: { color: colors.navy, fontSize: 12, fontWeight: '600' },
   staleDot: { backgroundColor: '#657386' },
-  container: { flex: 1, overflow: 'hidden', backgroundColor: '#DCEBDA' },
+  container: { flex: 1, overflow: 'hidden', backgroundColor: colors.background },
   controls: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 7 },
-});
+}));

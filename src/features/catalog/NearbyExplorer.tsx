@@ -1,9 +1,11 @@
+import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { campusApi, type Location, type NearbyPlace, type NearbyQuery, type Position } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
-import { Button, Chip, colors, Empty, Row, Section, styles, Tile } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, RadiusSelector, Row, Section, useCampusStyles, Tile } from '../../shared/components/CampusUI';
+
 import { ActivityFeedback } from '../profile/ActivityFeedback';
 import { RequestFeedback } from './CatalogUI';
 import { GeographicMap } from '../map/GeographicMap';
@@ -29,9 +31,12 @@ const services = { sanitarios: 'Servicios higiénicos', bibliotecas: 'Biblioteca
   laboratorios: 'Laboratorios', comedor: 'Comedor' } as const;
 const noticeTypes = { evento: 'Eventos', mantenimiento: 'Mantenimiento', comunicado: 'Comunicados', importante: 'Importantes' } as const;
 
-export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice }: {
-  showNotices?: boolean; active?: boolean; initialReference?: number; onNotice?: (id: string) => void;
+export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice, initialMap = false }: {
+  showNotices?: boolean; active?: boolean; initialMap?: boolean; initialReference?: number; onNotice?: (id: string) => void;
 }) {
+  const theme = useAppearance();
+  const local = localFor(theme);
+  const styles = useCampusStyles();
   const [referenceId, setReference] = useState<number | undefined>(initialReference);
   const [referenceMenu, setReferenceMenu] = useState(false);
   const [referencePicker, setReferencePicker] = useState(false);
@@ -43,7 +48,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
   const [service, setService] = useState<NearbyQuery['servicio']>();
   const [noticeType, setNoticeType] = useState<NearbyQuery['tipo_aviso']>();
   const [high, setHigh] = useState(false);
-  const [map, setMap] = useState(false);
+  const [map, setMap] = useState(initialMap);
   const [measurement, setMeasurement] = useState<GpsMeasurement>();
   const gps = useGps();
   const { favorites, toggleFavorite, activity, manualOrigin } = useCampus();
@@ -98,7 +103,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
   }
   if (!active) return null;
   return <>
-    <Row title={referenceId ? reference ? locationName(reference) : 'Referencia del campus' : 'Mi ubicación actual'}
+    <Row compact title={referenceId ? reference ? locationName(reference) : 'Referencia del campus' : 'Mi ubicación actual'}
       detail={referenceId ? 'Referencia manual' : gps.message} icon={referenceId ? 'location-outline' : 'locate-outline'} tone="navy"
       onPress={() => setReferenceMenu(true)} />
     <BottomSheet visible={referenceMenu} title="Buscar cerca de" onClose={() => setReferenceMenu(false)}>
@@ -111,8 +116,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
     <OriginPicker locations={locations.filter(item => !!item.geometria)} origin={reference} mode="catalog"
       open={referencePicker} onOpenChange={setReferencePicker} onSelect={setOrigin} sheetTitle="Elegir lugar del campus" />
     <Section>Radio de búsqueda</Section>
-    <View style={styles.wrap}>{radii.map(value => <Chip key={value} label={value + ' m'} selected={radius === value}
-      onPress={() => { freshenFilters(); setRadius(value); setSelected(undefined); }} />)}</View>
+    <RadiusSelector options={radii} value={radius} onChange={value => { freshenFilters(); setRadius(value); setSelected(undefined); }} />
     <View style={styles.wrap}>
       <FilterSheet value={searchFilters} defaults={{ category: undefined, service: undefined, noticeType: undefined, high: false }}
         summary={summary} showSummary={false} onApply={value => {
@@ -220,7 +224,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
   </>;
 }
 
-const local = StyleSheet.create({
+const localFor = themed(({ colors }) => StyleSheet.create({
   actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   count: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   map: { height: 280, borderRadius: 15, overflow: 'hidden' },
@@ -228,4 +232,4 @@ const local = StyleSheet.create({
   card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 12, gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border },
   distance: { color: colors.navy, fontWeight: '800', textAlign: 'right' },
-});
+}));
