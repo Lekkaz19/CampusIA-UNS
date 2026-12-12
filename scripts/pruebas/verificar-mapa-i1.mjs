@@ -9,10 +9,17 @@ const read = name => readFileSync(new URL('../../' + name, import.meta.url), 'ut
 const campus = JSON.parse(read('assets/cartografia/caminos-campus.json'));
 const osm = JSON.parse(read('assets/cartografia/entorno-osm.json'));
 assert.deepEqual(Object.groupBy(osm.features, f => f.properties.kind).campus.map(f => f.id), ['way/317534333']);
-assert.equal(osm.features.filter(f => f.properties.kind === 'building').length, 22);
+assert.equal(osm.features.filter(f => f.properties.kind === 'building').length, 23);
 assert.equal(osm.features.filter(f => f.properties.kind === 'street').length, 19);
 assert.equal(osm.features.filter(f => f.properties.kind === 'sport').length, 3);
-assert.ok(osm.features.every(f => /^way\/\d+$/.test(f.id)));
+assert.ok(osm.features.every(f => /^(node|way)\/\d+$/.test(f.id)));
+assert.equal(new Set(osm.features.map(f => f.id)).size, osm.features.length);
+const treePoints = osm.features.filter(f => f.properties.kind === 'tree');
+assert.equal(treePoints.length, 69);
+assert.ok(treePoints.every(f => f.geometry.type === 'Point' && f.properties.placement === 'entorno'));
+assert.equal(osm.features.filter(f => f.properties.kind === 'green' && f.properties.placement === 'entorno').length, 16);
+assert.equal(osm.features.filter(f => f.properties.kind === 'walk_surface' && f.properties.surface).length, 9);
+assert.ok(osm.features.some(f => f.properties.kind === 'building' && f.properties.name && f.properties.labelPosition?.length === 2));
 assert.equal(campus.features.length, 107);
 
 const point = campus.features[0].geometry.coordinates[0];
@@ -26,7 +33,10 @@ const frame = { longitude:point[0], latitude:point[1], longitudeDelta:.001, lati
 const roundTrip = boundsRegion(regionBounds(frame));
 for (const key of Object.keys(frame)) assert.ok(Math.abs(frame[key] - roundTrip[key]) < 1e-10);
 const source = read('src/features/map/GeographicMap.tsx');
-assert.match(source, /mapStyle=\{campusStyle\}/);
+assert.match(source, /mapStyle=\{campusStyles\[tone\]\}/);
+assert.match(source, /clusterLocations\(campusLocations, screen\)/);
+assert.match(source, /OSMContext tone=\{tone\} walking=\{walking\}/);
+assert.match(source, /Cambiar a mapa general/);
 assert.match(source, /onRegionWillChange=.*userInteraction/);
 assert.match(source, /openstreetmap\.org\/copyright/);
 assert.doesNotMatch(source, /react-native-maps|demotiles|maps\.google/);

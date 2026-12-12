@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { Camera, Map, type CameraRef, type ViewPadding } from '@maplibre/maplibre-react-native';
-import { CampusPaths, campusPathPositions, campusStyle, Circle, Marker, OSMContext, Polyline } from './CampusMapLayers';
+import { CampusPaths, campusPathPositions, campusStyles, Circle, Marker, osmBuildingLabels, OSMContext, Polyline } from './CampusMapLayers';
 import { boundsRegion, mapCoordinates, regionBounds, type LatLng, type Region } from './mapGeometry';
 import { quality, separation, type GpsFix } from '../navigation/gpsModel';
 import type { LineString, Location, Position } from '../../shared/services/campus';
@@ -74,8 +74,12 @@ export const GeographicMap = memo(function GeographicMap({
 }) {
   const cameraRef = useRef<CameraRef>(null);
   const device = reading && quality(reading) !== 'stale' && reading.position.every(Number.isFinite) ? reading : undefined;
-  const [pathContrast, setPathContrast] = useState(preferredPathContrast);
-  useEffect(() => { setPathContrast(preferredPathContrast); }, [preferredPathContrast]);
+  const [pathContrast, setPathContrast] = useState(preferredPathContrast || routeMode || navigationMode);
+  const scheme = useColorScheme();
+  const tone = scheme === 'dark' ? 'dark' : 'light';
+  const walking = pathContrast;
+  useEffect(() => { setPathContrast(preferredPathContrast || routeMode || navigationMode); },
+    [preferredPathContrast, routeMode, navigationMode]);
   const [nativeReady, setNativeReady] = useState(false);
   useScreenTiming('Mapa · inicialización nativa', nativeReady);
   const [size, setSize] = useState({ width: 360, height: 320 });
@@ -131,8 +135,30 @@ export const GeographicMap = memo(function GeographicMap({
   }, [camera, region, coordinates, size, markers]);
   const labels = useMemo(() => {
     const viewport = camera ?? region;
-    return viewport && mapLabelIds(clusters, { ...size, ...viewport });
-  }, [clusters, camera, region, size]);
+    if (!viewport || coordinates) return undefined;
+    const screen = { ...size, ...viewport };
+    return mapLabelIds(clusterLocations(campusLocations, screen), screen);
+  }, [camera, region, size, campusLocations, coordinates]);
+  const contextLabels = useMemo(() => {
+    if (!labels) return [];
+    const drawn = new Set(clusters.flatMap(cluster => cluster.locations.map(place => place.fid)));
+    return campusLocations.filter(place => labels.has(place.fid) && !drawn.has(place.fid) &&
+      place.fid !== origin?.fid && place.fid !== selected);
+  }, [labels, campusLocations, clusters, origin?.fid, selected]);
+  const buildingLabels = useMemo(() => {
+    const viewport = camera ?? region;
+    if (!viewport || viewport.longitudeDelta > .0017 || viewport.latitudeDelta > .0017) return [];
+    const occupied = campusLocations.flatMap(place => labels?.has(place.fid) && place.geometria ? [place.geometria.coordinates] : []);
+    const visible = [];
+    for (const label of osmBuildingLabels) {
+      const [lon, lat] = label.position;
+      if (occupied.some(([x, y]) => Math.abs(x-lon) * size.width / viewport.longitudeDelta < 112 &&
+          Math.abs(y-lat) * size.height / viewport.latitudeDelta < 32)) continue;
+      occupied.push(label.position);
+      visible.push(label);
+    }
+    return visible;
+  }, [camera, region, size, campusLocations, labels]);
   useEffect(() => {
     if (!nativeReady || !reveal) return;
     showRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
@@ -206,7 +232,7 @@ export const GeographicMap = memo(function GeographicMap({
       onPress={onSelect ? () => onSelect(place) : undefined}>
       {label ? <View style={styles.labeledPlace}>
         <Image source={image} style={styles.placeIcon} resizeMode="contain" />
-        <Text numberOfLines={1} style={styles.placeLabel}>{name}</Text>
+        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{name}</Text>
       </View> : undefined}
     </Marker>;
   }
@@ -224,7 +250,7 @@ export const GeographicMap = memo(function GeographicMap({
       if (width > 0 && height > 0) { setLaidOut(true); setSize(current =>
         current.width === width && current.height === height ? current : { width, height }); }
     }}>
-    <Map style={StyleSheet.absoluteFill} mapStyle={campusStyle} androidView="texture" logo={false} attribution={false}
+    <Map style={StyleSheet.absoluteFill} mapStyle={campusStyles[tone]} androidView="texture" logo={false} attribution={false}
       accessibilityLabel={route ? 'Mapa del recorrido' : destination ? 'Mapa del destino' : 'Mapa del Campus I'}
       touchRotate={false} touchPitch={false} compass={false}
       onDidFinishLoadingStyle={() => setNativeReady(true)}
@@ -233,8 +259,16 @@ export const GeographicMap = memo(function GeographicMap({
         if (!coordinates) setCamera(boundsRegion(nativeEvent.bounds));
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={13} maxZoom={21} />
-      <OSMContext />
-      <CampusPaths contrast={pathContrast} />
+      <OSMContext tone={tone} walking={walking} />
+      <CampusPaths tone={tone} walking={walking} />
+      {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
+        coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
+        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{label.name}</Text>
+      </Marker>)}
+      {contextLabels.map(place => place.geometria && <Marker key={'referencia:' + place.fid} native
+        coordinate={mapCoordinates(place.geometria.coordinates)} accessibilityLabel={locationName(place)}>
+        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{locationName(place)}</Text>
+      </Marker>)}
       {clusters.map(cluster => {
         if (cluster.locations.length === 1) return renderPlace(cluster.locations[0]);
         const badge = groupNoticeBadge(cluster.locations, notices);
@@ -285,8 +319,8 @@ export const GeographicMap = memo(function GeographicMap({
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
     <View style={styles.controls}>
-      {showPathContrast && <IconAction label={pathContrast ? 'Contraste normal de caminos' : 'Resaltar caminos'} icon="layers-outline"
-        selected={pathContrast} onPress={() => setPathContrast(value => !value)} />}
+      {showPathContrast && <IconAction label={walking ? 'Cambiar a mapa general' : 'Cambiar a mapa peatonal'} icon="layers-outline"
+        selected={walking} onPress={() => setPathContrast(value => !value)} />}
       {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"
         onPress={() => { onCameraInteraction?.(); showRegion(region, 250); }} />}
       {(!routeContext && (!route || showCampusControl)) && <Chip label={resultBounds ? 'Centrar resultados' : 'Centrar campus'} icon="scan-outline" onPress={() => {
@@ -301,6 +335,7 @@ export const GeographicMap = memo(function GeographicMap({
 });
 
 const styles = StyleSheet.create({
+  darkLabel: { backgroundColor: '#252E35', color: '#F7F1E4' },
   labeledPlace: { paddingTop: 19, width: 112, alignItems: 'center' },
   placeIcon: { width: 36, height: 36 },
   placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: colors.navy,
