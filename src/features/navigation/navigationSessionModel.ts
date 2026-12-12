@@ -1,14 +1,15 @@
 import type { NavigationEnd, NavigationHistory } from '../profile/activityService.ts';
-import type { GpsRoute } from './gpsModel.ts';
+import { GPS, type GpsMeasurement, type GpsRoute } from './gpsModel.ts';
 import { buildTrack, emptyProgress, meters, NAV, usableFix, type Progress, type Track } from './navigationModel.ts';
 import type { GpsFix } from './gpsModel.ts';
 
 export type NavigationTarget = { fid: number; name: string; ficha?: string };
 export type Route = Extract<GpsRoute, { estado: 'ok' | 'mismo_nodo' }>;
+export type PreparedStart = { route: Route; reading: GpsMeasurement };
 export type Stage = 'preparing' | 'resuming' | 'active' | 'paused' | 'signal' | 'checking' | 'recalculating'
   | 'retry' | 'outside' | 'near' | 'arrived' | 'ended' | 'blocked';
 export type NavigationSession = {
-  id: string; owner: string; target: NavigationTarget; route?: Route; track?: Track; progress: Progress;
+  id: string; owner: string; target: NavigationTarget; route?: Route; previewRoute?: Route; track?: Track; progress: Progress;
   stage: Stage; version: number; recalculations: number; committedDistance: number; startedAt?: number;
   activeFrom?: number; activeMs: number; minReading: number; lastRequest?: number; follow: boolean;
   message?: string; suspended?: boolean; end?: NavigationEnd;
@@ -73,4 +74,20 @@ export function preparedTrack(target: NavigationTarget, prepared: Route) {
   if (prepared.estado === 'ok' && (track.total <= 0 ||
     Math.abs(track.total - prepared.distancia_red_m) > Math.max(1, prepared.distancia_red_m * .02))) return;
   return track;
+}
+
+export function reusePreparedNavigation(session: NavigationSession, prepared: PreparedStart | undefined,
+  fix: GpsFix | undefined, now = Date.now()): NavigationSession | undefined {
+  if (!prepared || !usableFix(fix, now)) return;
+  const { route, reading } = prepared;
+  const age = now - Date.parse(reading.medido);
+  if (!Number.isFinite(age) || age < 0 || age > GPS.maxAge || !route.validacion.navegable ||
+    meters([reading.longitud, reading.latitud], route.origen_gps.coordinates) > 1 ||
+    meters(fix.position, route.origen_gps.coordinates) > Math.max(8, Math.min(fix.accuracy, 12))) return;
+  const track = preparedTrack(session.target, route);
+  if (!track) return;
+  const joining = route.distancia_conexion_m > NAV.onRouteM;
+  return { ...session, stage: 'active', route, track, version: 1, startedAt: now, activeFrom: now,
+    minReading: fix.timestamp, progress: { ...emptyProgress(), sample: fix, smoothed: fix.position,
+      anchor: joining ? undefined : fix, joiningFrom: joining ? fix.position : undefined } };
 }

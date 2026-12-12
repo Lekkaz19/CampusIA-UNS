@@ -6,13 +6,13 @@ import { toMeasurement, type GpsFix } from './gpsModel';
 import { acquisition, activeNavigationFix, advance, collectInitialFix, currentNavigationReply, emptyProgress, meters, NAV, project,
   recalculationAvailable, stableInitialFix, usableFix } from './navigationModel';
 import { useCampus } from '../auth/session';
-import { activeDuration, activelyTracking, exitNavigation, finishNavigation, prepareNavigation, preparedTrack, record, stopped,
-  type NavigationSession, type NavigationTarget } from './navigationSessionModel';
+import { activeDuration, activelyTracking, exitNavigation, finishNavigation, prepareNavigation, preparedTrack, record, reusePreparedNavigation, stopped,
+  type NavigationSession, type NavigationTarget, type PreparedStart } from './navigationSessionModel';
 
 export { activeDuration, type NavigationSession, type NavigationTarget, type Stage } from './navigationSessionModel';
 
 type Context = {
-  session?: NavigationSession; start: (target: NavigationTarget) => boolean; pause: () => void; resume: () => void;
+  session?: NavigationSession; start: (target: NavigationTarget, prepared?: PreparedStart) => boolean; pause: () => void; resume: () => void;
   end: (reason?: 'finalizada' | 'cancelada') => void; confirmArrival: () => void; dismiss: () => void;
   retry: () => void; setFollow: (enabled: boolean) => void; leaveScreen: (id: string) => void;
   updateOrigin: () => 'started' | 'waiting' | 'paused' | 'unavailable';
@@ -79,11 +79,16 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     actions.current.save(record(ended));
   }, [cancelRequest, update]);
 
-  const start = useCallback((target: NavigationTarget) => {
+  const start = useCallback((target: NavigationTarget, prepared?: PreparedStart) => {
     if (owner === 'closed') return false;
     if (current.current && !current.current.end) terminate('cancel', false);
     cancelRequest();
-    update(prepareNavigation(scope.current, target));
+    const initial = prepareNavigation(scope.current, target);
+    const currentGps = actions.current.gps;
+    const seeded = currentGps.status === 'ready' ? reusePreparedNavigation(initial, prepared, currentGps.fix) : undefined;
+    const previewRoute = prepared && preparedTrack(target, prepared.route) ? prepared.route : undefined;
+    update(seeded ?? { ...initial, previewRoute });
+    if (seeded) actions.current.save(record(seeded));
     return true;
   }, [owner, terminate, cancelRequest, update]);
 
@@ -175,7 +180,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       }
       const startedAt = value.startedAt ?? Date.now();
       const joining = route.distancia_conexion_m > NAV.onRouteM;
-      const next: NavigationSession = { ...value, stage:'active', route, track, version:value.version+1, startedAt,
+      const next: NavigationSession = { ...value, stage:'active', route, previewRoute:undefined, track, version:value.version+1, startedAt,
         activeFrom:value.activeFrom ?? Date.now(), committedDistance:value.committedDistance+value.progress.travelled,
         recalculations:value.recalculations+(value.route ? 1 : 0),
         progress:{ ...emptyProgress(), sample:fix, smoothed:fix.position,

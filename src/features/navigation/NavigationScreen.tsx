@@ -108,6 +108,11 @@ export default function NavigationScreen() {
   </SafeAreaView>;
 
   function close() {
+    if (session?.stage === 'arrived') {
+      dismiss();
+      router.dismissTo({ pathname: '/(tabs)/map', params: { ubicacion: String(session.target.fid) } });
+      return;
+    }
     if (session?.end) dismiss();
     else end('cancelada');
     if (router.canGoBack()) router.back();
@@ -115,6 +120,7 @@ export default function NavigationScreen() {
   }
 
   const route = session.route;
+  const displayedRoute = route ?? session.previewRoute;
   const ahead = track ? pointAt(track, Math.min(track.total, at + 50)) : undefined;
   const metrics = track && !session.end ? navigationMetrics(track,at) : undefined;
   const progress = metrics?.percent;
@@ -171,8 +177,8 @@ export default function NavigationScreen() {
       </View>
     </View>}
     <View style={local.map}>
-      {(destination || route) && <GeographicMap locations={EMPTY} campusLocations={places} destination={destination}
-        route={route?.geometria} arrival={route?.llegada.coordinates} gpsStart={approaching ? route?.origen_gps.coordinates : undefined}
+      {(destination || displayedRoute) && <GeographicMap locations={EMPTY} campusLocations={places} destination={destination}
+        route={displayedRoute?.geometria} arrival={displayedRoute?.llegada.coordinates} gpsStart={approaching ? route?.origen_gps.coordinates : undefined}
         networkPoint={approaching ? route?.validacion.conexion?.punto.coordinates : undefined} device={device}
         lastKnown={accepted} travelled={pieces?.walked} pendingPath={pieces?.remaining}
         trackingCenter={session.follow && !!device && !paused && track

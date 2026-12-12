@@ -87,7 +87,9 @@ export function GeographicRoute({ fid, initialOrigin, ficha, forceGps = false, s
     starting.current = true;
     const target = { fid: destination.fid, name: roomName ?? locationName(destination), ficha: roomName ? ficha : undefined };
     function begin() {
-      if (navigation.start(target)) router.push('/navigation');
+      const prepared = !origin && captured && (gpsRoute?.estado === 'ok' || gpsRoute?.estado === 'mismo_nodo')
+        ? { route: gpsRoute, reading: captured } : undefined;
+      if (navigation.start(target, prepared)) router.push('/navigation');
       else starting.current = false;
     }
     const different = origin && gps.fix && origin.geometria &&
