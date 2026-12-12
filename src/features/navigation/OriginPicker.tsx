@@ -1,7 +1,8 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
+import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Location } from '../../shared/services/campus';
 import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -63,14 +64,19 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   const accesses = eligible.filter(item => normalize(item.categoria ?? '') === 'acceso')
     .filter(item => ![...history, ...saved].some(shown => shown.fid === item.fid));
 
-  function close() {
+  const close = useCallback(() => {
     Keyboard.dismiss();
     setExpanded(false);
     setQuery('');
     setAll(false);
     setCategory('Todas');
     setLimit(8);
-  }
+  }, [setExpanded]);
+  useFocusEffect(useCallback(() => {
+    if (!inline || !expanded) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    return () => back.remove();
+  }, [inline, expanded, close]));
 
   function cards(places: Location[]) {
     return places.map(place => <CatalogCard key={place.fid} entry={locationEntry(place)}
@@ -117,7 +123,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
       <Text style={[styles.rowTitle, styles.fill]} accessibilityRole="header">{title}</Text>
       <IconAction label="Cerrar selector de origen" icon="close-outline" onPress={close} />
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.content}>{content}</ScrollView>
+    <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={local.content}>{content}</ScrollView>
   </View> : null;
   return <>
     {controlled !== undefined ? null : singleLine

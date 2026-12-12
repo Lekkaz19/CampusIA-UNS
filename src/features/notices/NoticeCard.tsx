@@ -118,8 +118,10 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
     </View>
     <View style={[styles.body, { paddingBottom: 8 }]}>
       <NoticeIndicators notice={notice} showTest={showTest} />
-      <Text style={ui.meta}>{[notice.lugar_nombre ?? (notice.fid ? 'Ubicación vinculada' : undefined),
-        eventDate ? limaLabel(new Date(eventDate)) : undefined, author].filter(Boolean).join(' · ')}</Text>
+      {notice.lugar_nombre ? <NoticeMeta icon="location-outline">{notice.lugar_nombre}</NoticeMeta> :
+        !!notice.fid && <NoticeMeta icon="location-outline">Ubicación vinculada</NoticeMeta>}
+      {eventDate && <NoticeMeta icon="calendar-outline">{limaLabel(new Date(eventDate))}</NoticeMeta>}
+      {author && <NoticeMeta icon="person-outline">{author}</NoticeMeta>}
     </View>
   </View>;
   const action = variant === 'place' ? 'Consultar aviso' : 'Ver información';

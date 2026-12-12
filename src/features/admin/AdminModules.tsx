@@ -17,12 +17,12 @@ import { RequestFeedback } from '../catalog/CatalogUI';
 import { Button, Chip, Empty, Page, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { BottomSheet, SearchControls } from '../../shared/components/OverlayControls';
-import { accountRoleLabels, accountStateLabels } from '../auth/accountLabels';
+import { accountRoleLabels } from '../auth/accountLabels';
 import { allOptionsVisual, campusCategoryVisual } from '../catalog/campusCategories';
 import { FilterOptions, FilterSheet, FilterToggle, type SelectionVisual } from '../catalog/FilterSheet';
 import { LocationEditor } from './LocationEditor';
 import { LimaDatePicker } from '../../shared/components/LimaDatePicker';
-import { Surface } from '../../shared/components/WorkspaceUI';
+import { ModuleCard, Surface } from '../../shared/components/WorkspaceUI';
 
 const roles = ['todos','miembro','empleado','administrador'] as const;
 const roleVisual: Record<AccountRole, SelectionVisual> = {
@@ -30,11 +30,6 @@ const roleVisual: Record<AccountRole, SelectionVisual> = {
   empleado: { icon: 'briefcase-outline', tone: 'navy' },
   administrador: { icon: 'shield-checkmark-outline', tone: 'red' },
 };
-const accountStateVisual = {
-  todos: allOptionsVisual,
-  activo: { icon: 'checkmark-circle-outline', tone: 'green' },
-  inactivo: { icon: 'pause-circle-outline', tone: 'amber' },
-} as const;
 const auditVisual: Record<string, SelectionVisual> = {
   Todas: allOptionsVisual, Cuentas: { icon: 'people-outline' },
   Avisos: { icon: 'megaphone-outline', tone: 'green' },
@@ -42,6 +37,9 @@ const auditVisual: Record<string, SelectionVisual> = {
 };
 
 const PAGE = 12;
+const countLabel = (count: number, singular: string, plural: string) => count + ' ' + (count === 1 ? singular : plural);
+const gridStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
+const gridCell = { flexBasis: '48%', flexGrow: 1, maxWidth: '49%' } as const;
 function useAdminField() { const { colors } = useAppearance(); return { style: useCampusStyles().input, placeholderTextColor: colors.muted }; }
 const dateLabel = (value: string) => new Date(value).toLocaleString('es-PE',
   { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
@@ -84,7 +82,7 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   const [error, setError] = useState('');
   const request = new URLSearchParams({ q: query, estado: state, orden: order, pruebas: String(tests),
     offset: String(offset), limite: String(PAGE), ...(role === 'todos' ? {} : { rol: role }) });
-  const showingUsers = browseUsers || !!query.trim() || state !== 'todos' || tests;
+  const showingUsers = browseUsers || !!query.trim();
   const data = useCampusResource(showingUsers ? JSON.stringify([token, request.toString()]) : undefined, UsersPageKey, query ? 240 : 0);
   function selectRole(value: typeof role) {
     setBrowseUsers(true); setFilters(previous => ({ ...previous, role: value })); setOffset(0);
@@ -104,27 +102,34 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   }
   return <Page header>
     <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
-        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false} value={{ state, tests }} defaults={{ state: defaults.state, tests: defaults.tests }}
-        onApply={value => { setFilters(previous => ({ ...previous, ...value })); setOffset(0); }}
-        summary={[state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
-        {(draft, set) => <>
-          <Section>Estado de cuenta</Section>
-          <FilterOptions options={['todos','activo','inactivo'] as const} value={draft.state} label={value => accountStateLabels[value]} appearance={value => accountStateVisual[value]} onChange={state => set({ ...draft, state })} />
-          <Section>Opciones avanzadas</Section>
-          <FilterToggle label="Incluir cuentas automatizadas" appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft.tests} onChange={tests => set({ ...draft, tests })} />
-        </>}
+        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false}
+        value={tests} defaults={false} onApply={value => { setFilters(previous => ({ ...previous, tests: value })); setOffset(0); }}
+        summary={tests ? ['Incluye cuentas automatizadas'] : []}>
+        {(draft, set) => <FilterToggle label="Incluir cuentas automatizadas"
+          appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft} onChange={set} />}
       </FilterSheet>} />
-    {!showingUsers ? <Surface grouped>
-      {roles.slice(1).map(value => value !== 'todos' && <Row grouped key={value}
-        title={{ miembro: 'Miembros', empleado: 'Empleados', administrador: 'Administradores' }[value]}
-        {...roleVisual[value]} onPress={() => selectRole(value)} />)}
-      <Row grouped title="Ver todos" icon="list-outline" onPress={() => selectRole('todos')} />
-    </Surface> : <View style={styles.wrap}>
-      {roles.map(value => <Chip key={value} label={value === 'todos' ? 'Ver todos' : accountRoleLabels[value]}
-        selected={role === value} onPress={() => selectRole(value)} />)}
-    </View>}
+    {!showingUsers ? <>
+      <Section>Explorar por rol</Section>
+      <View style={gridStyle}>
+        {roles.map(value => <View key={value} style={gridCell}>
+          <ModuleCard title={value === 'todos' ? 'Ver todos' : { miembro: 'Miembros', empleado: 'Empleados', administrador: 'Administradores' }[value]}
+            icon={value === 'todos' ? 'list-outline' : roleVisual[value].icon}
+            tone={value === 'todos' ? 'navy' : roleVisual[value].tone ?? 'navy'} onPress={() => selectRole(value)} />
+        </View>)}
+      </View>
+    </> : <>
+      <View style={styles.wrap}>
+        <View style={styles.fill}><Section>{role === 'todos' ? 'Todos los usuarios' : accountRoleLabels[role]}</Section></View>
+        <Chip label="Cambiar rol" onPress={() => { setBrowseUsers(false); setQuery(''); setFilters(previous => ({ ...previous, role: 'todos' })); setOffset(0); }} />
+      </View>
+      <View style={styles.wrap}>
+        {(['todos', 'activo', 'inactivo'] as const).map(value => <Chip key={value} selected={value === state}
+          label={{ todos: 'Todos', activo: 'Activos', inactivo: 'Inactivos' }[value]}
+          onPress={() => { setFilters(previous => ({ ...previous, state: value })); setOffset(0); }} />)}
+      </View>
+    </>}
     {showingUsers && <View style={styles.wrap}>
-      {data.status === 'success' && <Text style={styles.meta}>{data.data.total} resultados</Text>}
+      {data.status === 'success' && <Text style={styles.meta}>{countLabel(data.data.total, 'resultado', 'resultados')}</Text>}
       <Chip label={order === 'reciente' ? 'Más recientes' : 'Por nombre'} icon="swap-vertical-outline"
         onPress={() => { setOrder(order === 'reciente' ? 'nombre' : 'reciente'); setOffset(0); }} />
     </View>}
@@ -190,20 +195,27 @@ export function LocationsModule({ token }: { token: string }) {
       placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
       value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={browsing ?
         <Chip label="Categorías" onPress={() => { setCategory(undefined); setQuery(''); setLimit(PAGE); }} /> : null} />
-    {data.status === 'success' && !browsing && <Surface grouped>
-      {categories.map(value => <Row grouped key={value} title={value} detail={String(counts.get(value))}
-        {...campusCategoryVisual(value)} onPress={() => { setCategory(value); setLimit(PAGE); }} />)}
-      <Row grouped title="Ver todas las ubicaciones" icon="list-outline" onPress={() => setCategory('Todas')} />
-    </Surface>}
+    {data.status === 'success' && !browsing && <>
+      <Section>{countLabel(places.length, 'ubicación', 'ubicaciones')} · Explorar por categoría</Section>
+      <View style={gridStyle}>
+        {categories.map(value => {
+          const visual = campusCategoryVisual(value);
+          return <View key={value} style={gridCell}><ModuleCard title={value} icon={visual.icon} tone={visual.tone ?? 'navy'}
+            detail={countLabel(counts.get(value) ?? 0, 'lugar', 'lugares')}
+            onPress={() => { setCategory(value); setLimit(PAGE); }} /></View>;
+        })}
+        <View style={gridCell}><ModuleCard title="Ver todas las ubicaciones" icon="list-outline" tone="navy" onPress={() => setCategory('Todas')} /></View>
+      </View>
+    </>}
     {data.status === 'success' && browsing && <Text style={styles.meta}>
-      {term ? 'Búsqueda global' : category} · {visible.length} resultados
+      {term ? 'Búsqueda global' : category} · {countLabel(visible.length, 'resultado', 'resultados')}
     </Text>}
     {saved && <Text accessibilityLiveRegion="polite" style={{ color: colors.green }}>Cambios guardados.</Text>}
     <RequestFeedback resource={data} label="Cargando ubicaciones…" />
     {browsing && <>
     {data.status === 'success' && !visible.length && <Empty title="Sin ubicaciones" detail="Cambia el filtro o la búsqueda." />}
     <Surface grouped>{visible.slice(0, limit).map(item => <Row grouped compact key={item.fid} title={locationName(item)} detail={item.categoria ?? undefined}
-      icon="location-outline" onPress={() => { setSaved(false); setSelected(item); }} />)}</Surface>
+      {...campusCategoryVisual(item.categoria ?? undefined)} onPress={() => { setSaved(false); setSelected(item); }} />)}</Surface>
     {visible.length > limit && <Button label="Ver más" compact secondary onPress={() => setLimit(value => value + PAGE)} />}
     </>}
     {selected && <LocationEditor key={selected.fid} fid={selected.fid} token={token} onClose={() => setSelected(undefined)}
@@ -249,15 +261,18 @@ export function BuildingsModule() {
         appearance={value => value === 'Todos' ? allOptionsVisual : { icon: value === 'Con ubicación' ? 'location-outline' : 'help-circle-outline', tone: 'green' }} /></>}
     </FilterSheet>} />
     {data.status === 'success' && !browsing && <>
-      <Section>{buildings.length} edificios registrados</Section>
-      <Surface grouped>
-        {[...groupCounts].map(([name, count]) => <Row grouped key={name} title={name} detail={String(count)}
-          icon="business-outline" onPress={() => setGroup(name)} />)}
-        <Row grouped title="Ver inventario completo" icon="list-outline" onPress={() => setGroup('Todos')} />
-      </Surface>
+      <Section>{countLabel(buildings.length, 'edificio registrado', 'edificios registrados')}</Section>
+      <View style={gridStyle}>
+        {[...groupCounts].map(([name, count]) => <View key={name} style={gridCell}><ModuleCard title={name}
+          detail={countLabel(count, 'edificio', 'edificios')} tone="navy"
+          icon={name === 'Facultades' ? 'school-outline' : name === 'Centros' ? 'library-outline' :
+            name === 'Talleres' ? 'construct-outline' : name === 'Pabellones' ? 'business-outline' : 'layers-outline'}
+          onPress={() => setGroup(name)} /></View>)}
+        <View style={gridCell}><ModuleCard title="Ver inventario completo" icon="list-outline" tone="navy" onPress={() => setGroup('Todos')} /></View>
+      </View>
     </>}
     {browsing && <View style={styles.wrap}>
-      <Text style={styles.meta}>{filtered.length} resultados</Text>
+      <Text style={styles.meta}>{group && group !== 'Todos' ? group + ' · ' : ''}{countLabel(filtered.length, 'resultado', 'resultados')}</Text>
       <Chip label="Explorar edificios" onPress={() => { setGroup(undefined); setQuery(''); setCoverage('Todos'); }} />
     </View>}
     <RequestFeedback resource={data} label="Cargando edificios…" />
@@ -308,7 +323,7 @@ export function AuditModule({ token }: { token: string }) {
       </FilterSheet>} />
     <RequestFeedback resource={data} label="Cargando actividad…" />
     {data.status === 'success' && <>
-      <Text style={styles.meta}>{data.data.length} resultados en esta página</Text>
+      <Text style={styles.meta}>{countLabel(data.data.length, 'resultado', 'resultados')} en esta página</Text>
       {!data.data.length && <Empty title="Sin actividad" detail="Prueba con otros filtros." />}
       {[...byDay].map(([day, events]) =>
         <View key={day}>

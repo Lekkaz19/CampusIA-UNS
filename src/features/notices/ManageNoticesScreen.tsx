@@ -1,17 +1,17 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Chip, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Button, Empty, Row, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
-import { BottomSheet, IconAction, SearchControls } from '../../shared/components/OverlayControls';
+import { BottomSheet, SearchControls } from '../../shared/components/OverlayControls';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from './noticePresentation';
 import { canManageNotices, useCampus } from '../auth/session';
@@ -37,6 +37,7 @@ export default function ManageNotices() {
   const allowed = canManageNotices(role) ? token : undefined;
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Todos');
+  const [statusOpen, setStatusOpen] = useState(false);
   const [status, setStatus] = useState('Todos');
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<ManagedNotice>();
@@ -94,7 +95,7 @@ export default function ManageNotices() {
 
   return <Page header>
     {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
-    <Stack.Screen options={{ headerRight: () => <IconAction icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} /> }} />
+    <View style={{ alignSelf: 'flex-end' }}><Button compact icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} /></View>
     <SearchControls field={<TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
         placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} />} action={<FilterSheet iconOnly showSummary={false} value={category} defaults="Todos"
         summary={category === 'Todos' ? [] : [noticeLabels[category]]}
@@ -105,18 +106,18 @@ export default function ManageNotices() {
             onChange={set} />
         </>}
       </FilterSheet>} />
-    <View style={styles.wrap}>
-      {noticeStates.map(value => <Chip key={value} selected={status === value}
-        label={value === 'Todos' ? 'Ver todos' : noticeLabels[value]}
-        onPress={() => { setStatus(value); setOffset(0); }} />)}
-    </View>
+    <Row compact title={'Estado · ' + noticeLabels[status]} icon="filter-outline" onPress={() => setStatusOpen(true)} />
+    <BottomSheet visible={statusOpen} title="Estado de publicación" onClose={() => setStatusOpen(false)}>
+      <FilterOptions options={noticeStates} value={status} label={value => noticeLabels[value]} appearance={noticeStateOption}
+        onChange={value => { setStatus(value); setOffset(0); setStatusOpen(false); }} />
+    </BottomSheet>
     <RequestFeedback resource={list} label="Cargando avisos…" />
     {list.refreshing && <View style={sheetStyles.refresh} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="small" color={colors.red} />
+      <ActivityIndicator size="small" color={colors.accent} />
       <Text style={styles.meta}>Actualizando avisos…</Text>
     </View>}
     {list.status === 'success' && !list.data.length && <Empty title="Sin avisos" detail="No hay resultados para estos filtros." />}
-    {list.status === 'success' && <Text style={styles.meta}>{list.data.length} resultados en esta página</Text>}
+    {list.status === 'success' && <Text style={styles.meta}>{list.data.length} {list.data.length === 1 ? 'resultado' : 'resultados'} en esta página</Text>}
     {onlyTests && <NoticeTestLabel plural />}
     {list.status === 'success' && list.data.map(notice => <NoticeCard key={notice.id} notice={notice} showTest={!onlyTests}
       visibleState={notice.estado_visible} author={role === 'Administrador' ? notice.autor_nombre : undefined}

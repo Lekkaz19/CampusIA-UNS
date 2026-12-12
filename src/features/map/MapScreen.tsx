@@ -16,6 +16,7 @@ import { placeHref } from '../../shared/components/CampusCards';
 import { FilterOptions, FilterSheet, FilterToggle } from '../catalog/FilterSheet';
 import { LocationNotices } from '../notices/NoticeDetails';
 import { useCampusNotices } from '../notices/CampusNotices';
+import { NearbyExplorer, type NearbyMapResults } from '../catalog/NearbyExplorer';
 import { GeographicMap } from './GeographicMap';
 import { BottomSheet, IconAction, SearchBar } from '../../shared/components/OverlayControls';
 import { OriginPicker } from '../navigation/OriginPicker';
@@ -39,6 +40,9 @@ export default function MapScreen() {
   const { manualOrigin, chooseOrigin, useAutomaticOrigin, account, rememberQuery } = useCampus();
   const [query, setQuery] = useState('');
   const [activateGps, setActivateGps] = useState(false);
+  const [nearby, setNearby] = useState(false);
+  const [nearbyResults, setNearbyResults] = useState<NearbyMapResults>();
+  const [nearbySelection, setNearbySelection] = useState<{ fid: number }>();
   const [originOpen, setOriginOpen] = useState(false);
   const [pickingOrigin, setPickingOrigin] = useState(false);
   const [originDraft, setOriginDraft] = useState<Location>();
@@ -51,11 +55,12 @@ export default function MapScreen() {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (originOpen) { Keyboard.dismiss(); setOriginOpen(false); return true; }
       if (pickingOrigin) { cancelOriginPick(); return true; }
+      if (nearby) { setNearby(false); setNearbySelection(undefined); return true; }
       if (!searchOpen) return false;
       Keyboard.dismiss(); setSearchOpen(false); return true;
     });
     return () => back.remove();
-  }, [searchOpen, originOpen, pickingOrigin]));
+  }, [searchOpen, originOpen, pickingOrigin, nearby]));
   const gps = useGps();
   useEffect(() => {
     if (!originOpen) { setActivateGps(false); return; }
@@ -111,8 +116,9 @@ export default function MapScreen() {
 
   const select = useCallback((place: Location) => {
     if (pickingOrigin) { setOriginDraft(place); return; }
+    if (nearby) { setNearbySelection({ fid: place.fid }); return; }
     setMatched(undefined); setSelected(place.fid);
-  }, [pickingOrigin]);
+  }, [pickingOrigin, nearby]);
   const availablePoints = (result: SearchResult) => linkedSearchLocations(campus, result);
   function locateResult(result: SearchResult, place: Location) {
     if (!place.geometria) return;
@@ -181,20 +187,21 @@ export default function MapScreen() {
       </View>}
     </View>
     <View style={local.mapArea}>
-      <GeographicMap locations={pickingOrigin ? originCandidates : markers} campusLocations={campus} origin={pickingOrigin ? originDraft : origin}
-        notices={notices.locations} selected={pickingOrigin ? undefined : selected} reveal={reveal} onSelect={select} onGroup={setGroup} showPathContrast controlTop={62} selectGroupsDirectly={pickingOrigin} device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
-      {locations.status !== 'success' && <View style={local.notice}>
+      <GeographicMap locations={nearby ? nearbyResults?.places ?? EMPTY_LOCATIONS : pickingOrigin ? originCandidates : markers} campusLocations={campus} origin={nearby ? undefined : pickingOrigin ? originDraft : origin}
+        contextual={nearby} searchRadius={nearby ? nearbyResults?.radius : undefined}
+        notices={notices.locations} selected={nearby ? nearbyResults?.selected : pickingOrigin ? undefined : selected} reveal={nearby ? nearbyResults?.reveal : reveal} onSelect={select} onGroup={setGroup} showPathContrast controlTop={62} selectGroupsDirectly={pickingOrigin} device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
+      {!nearby && locations.status !== 'success' && <View style={local.notice}>
         <RequestFeedback resource={locations} label="Cargando ubicaciones del campus…" />
         {locations.status === 'error' && <Text style={ui.meta}>Los caminos locales siguen visibles.</Text>}
       </View>}
-      {locations.status === 'success' && !campus.some(place => place.geometria) && <View style={local.notice}>
+      {!nearby && locations.status === 'success' && !campus.some(place => place.geometria) && <View style={local.notice}>
         <Text style={ui.meta}>El catálogo aún no devolvió ubicaciones geográficas.</Text>
       </View>}
-      {locations.status === 'success' && !markers.length && campus.length > 0 && <View style={local.notice}>
+      {!nearby && locations.status === 'success' && !markers.length && campus.length > 0 && <View style={local.notice}>
         <Text style={ui.meta}>{noticesOnly && notices.failed ? 'No se pudo actualizar la información de avisos.' :
           noticesOnly && !notices.loaded ? 'Consultando avisos vigentes…' : 'Sin ubicaciones con estos filtros.'}</Text>
       </View>}
-    {selection && !searchOpen && !pickingOrigin && !originOpen && <View style={local.card}>
+    {selection && !searchOpen && !pickingOrigin && !originOpen && !nearby && <View style={local.card}>
       <View style={local.cardHeading}>
         {visual && <Tile icon={visual.icon} tone={visual.tone} />}
         <View style={ui.fill}>
@@ -224,15 +231,24 @@ export default function MapScreen() {
         {campus.length > 0 && <View style={local.originControl}><Chip floating
           label={origin ? locationName(origin) : gps.status === 'ready' ? 'Mi ubicación GPS' :
             gps.status === 'outside' ? 'Fuera del campus' : gps.status === 'imprecise' ? 'Precisión reducida' : 'Origen de ruta'}
-          icon="location-outline" selected={originOpen} onPress={() => setOriginOpen(value => !value)} /></View>}
-        {!originOpen && <Chip floating label="Cerca de mí" icon="locate-outline"
-          onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'mapa' } })} />}
+          icon="location-outline" selected={originOpen} onPress={() => { if (nearby) setNearby(false); setOriginOpen(value => !value); }} /></View>}
+        {!originOpen && <Chip floating label="Cerca de mí" icon="locate-outline" selected={nearby}
+          onPress={() => { setNearby(value => !value); setNearbySelection(undefined); setNearbyResults(undefined); }} />}
       </View>}
       {originOpen && <View style={local.originPanel} pointerEvents="box-none">
         <OriginPicker inline open locations={campus} origin={origin} onOpenChange={setOriginOpen}
           onSelect={chooseOrigin} onMap={() => { setGroup([]); setPickingOrigin(true); }}
           onGps={() => { if (gps.status === 'ready') useAutomaticOrigin(); else { setActivateGps(true); gps.request(); } }} />
       </View>}
+      <View style={nearby ? local.nearbyPanel : local.hidden}>
+        {nearby && <ScreenHeading title="Lugares cercanos">
+          <IconAction label="Cerrar lugares cercanos" icon="close-outline"
+            onPress={() => { setNearby(false); setNearbySelection(undefined); }} />
+        </ScreenHeading>}
+        <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={local.resultsContent}>
+          <NearbyExplorer active={nearby} campusLocations={campus} onMapResults={setNearbyResults} mapSelection={nearbySelection} />
+        </ScrollView>
+      </View>
       {pickingOrigin && <View style={local.pickCard}>
         <Text style={ui.rowTitle}>{originDraft ? locationName(originDraft) : 'Elige el punto de partida en el mapa'}</Text>
         <View style={local.actions}>
@@ -241,7 +257,7 @@ export default function MapScreen() {
             onPress={() => { if (originDraft) chooseOrigin(originDraft.fid); cancelOriginPick(); }} /></View>
         </View>
       </View>}
-      {!originOpen && !pickingOrigin && navigation.session && !navigation.session.end &&
+      {!originOpen && !pickingOrigin && !nearby && navigation.session && !navigation.session.end &&
         <View style={local.resume}><Chip label="Volver a navegación" icon="navigate-outline" onPress={() => router.push('/navigation')} /></View>}
     </View>
     <BottomSheet visible={group.length > 0} title="Ubicaciones de este grupo" onClose={() => setGroup([])}>
@@ -258,8 +274,8 @@ export default function MapScreen() {
 const localFor = themed(({ colors }) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 14, paddingVertical: 8, gap: 7 },
-  originBar: { position: 'absolute', top: 9, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-  originControl: { flexShrink: 1, maxWidth: '58%' },
+  originBar: { position: 'absolute', top: 9, left: 10, right: 10, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
+  originControl: { marginRight: 'auto', flexShrink: 1, maxWidth: '58%' },
   originPanel: { position: 'absolute', top: 56, left: 10, right: 10, bottom: '18%', alignItems: 'stretch' },
   pickCard: { position: 'absolute', bottom: 23, left: 10, right: 10, backgroundColor: colors.white, borderRadius: 14, padding: 10, gap: 7 },
   resume: { position: 'absolute', left: 10, top: 57 },
@@ -267,6 +283,9 @@ const localFor = themed(({ colors }) => StyleSheet.create({
   results: { maxHeight: 220, gap: 4 },
   resultsContent: { gap: 5, paddingBottom: 8 },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  hidden: { display: 'none' },
+  nearbyPanel: { position: 'absolute', bottom: 20, left: 8, right: 8, maxHeight: '54%', padding: 9,
+    borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   mapArea: { flex: 1, backgroundColor: colors.background },
   notice: { position: 'absolute', bottom: 22, left: 8, backgroundColor: colors.white, borderRadius: 12, padding: 9 },
   card: { position: 'absolute', bottom: 20, left: 10, right: 10, gap: 7, padding: 10,

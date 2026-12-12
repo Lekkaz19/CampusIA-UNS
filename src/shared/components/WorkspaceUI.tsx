@@ -42,7 +42,7 @@ export function TextAction({ label, onPress, disabled }: { label: string; onPres
 }
 
 export function ModuleCard({ title, detail, icon, tone, onPress }: {
-  title: string; detail: string; icon: IconName; tone: NonNullable<Parameters<typeof Tile>[0]['tone']>; onPress: () => void;
+  title: string; detail?: string; icon: IconName; tone: NonNullable<Parameters<typeof Tile>[0]['tone']>; onPress: () => void;
 }) {
   const theme = useAppearance();
   const { colors } = theme;
@@ -54,7 +54,7 @@ export function ModuleCard({ title, detail, icon, tone, onPress }: {
       <Ionicons name="chevron-forward" size={17} color={colors.muted} />
     </View>
     <Text style={styles.label}>{title}</Text>
-    <Text style={styles.detail}>{detail}</Text>
+    {!!detail && <Text style={styles.detail}>{detail}</Text>}
   </Pressable>;
 }
 

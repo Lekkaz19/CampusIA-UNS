@@ -12,15 +12,16 @@ assert.match(map, /if \(originDraft\) chooseOrigin\(originDraft\.fid\); cancelOr
 assert.match(picker, /if \(inline\) return[\s\S]*<ScrollView[\s\S]*<BottomSheet fullScreen/);
 
 const search = read('src/features/catalog/SearchScreen.tsx');
-assert.match(search, /entrada: 'buscar'/);
-assert.match(map, /entrada: 'mapa'/);
-assert.match(read('app/nearby.tsx'), /key=\{entrada \?\? 'directa'\} initialMap=\{entrada === 'mapa'\}/);
+assert.match(search, /<NearbyExplorer active=\{nearby\}/);
+assert.match(map, /<NearbyExplorer active=\{nearby\}[^\n]*onMapResults=/);
+assert.doesNotMatch(search + map, /pathname: '\/nearby'/);
 assert.match(read('src/features/notices/NoticesScreen.tsx'), /<NearbyExplorer showNotices/);
+assert.doesNotMatch(read('src/features/catalog/NearbyExplorer.tsx'), /chooseOrigin|useAutomaticOrigin/);
 
 const notices = read('src/features/notices/ManageNoticesScreen.tsx');
-assert.match(notices, /headerRight:[^\n]*label="Nuevo aviso"/);
-assert.match(notices, /noticeStates\.map/);
-assert.doesNotMatch(notices, /<Button[^\n]*label="Nuevo aviso"/);
+assert.match(notices, /alignSelf: 'flex-end'[^\n]*label="Nuevo aviso"/);
+assert.match(notices, /<FilterOptions options=\{noticeStates\}/);
+assert.equal(notices.match(/label="Nuevo aviso"/g)?.length, 1);
 const admin = read('src/features/admin/AdminModules.tsx');
 assert.match(admin, /useCampusResource\(showingUsers \?/);
 assert.match(admin, /browsing && <>(?:\r?\n)\s+\{data\.status === 'success' && !visible\.length/);

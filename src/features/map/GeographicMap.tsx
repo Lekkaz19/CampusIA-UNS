@@ -41,7 +41,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
+  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -76,6 +76,7 @@ export const GeographicMap = memo(function GeographicMap({
   routeMode?: boolean;
   finalOverview?: boolean;
   ahead?: Position;
+  contextual?: boolean;
   cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
   const theme = useAppearance();
@@ -103,9 +104,9 @@ export const GeographicMap = memo(function GeographicMap({
     if (!radius || centerLongitude === undefined || centerLatitude === undefined) return undefined;
     const lat = radius / 111_320;
     const lon = lat / Math.cos(centerLatitude * Math.PI / 180);
-    return [...points, { latitude: centerLatitude - lat, longitude: centerLongitude - lon },
+    return [...(contextual ? [] : points), { latitude: centerLatitude - lat, longitude: centerLongitude - lon },
       { latitude: centerLatitude + lat, longitude: centerLongitude + lon }];
-  }, [radius, centerLongitude, centerLatitude, points]);
+  }, [radius, centerLongitude, centerLatitude, points, contextual]);
   const routeContext = routeMode || navigationMode;
   const destinationPoint = destination?.geometria?.coordinates;
   const contextualPoints = useMemo(() => [
@@ -133,8 +134,8 @@ export const GeographicMap = memo(function GeographicMap({
     }
   }, [nativeReady, laidOut, routeContext, coordinates, reveal, points, resultBounds]);
   useEffect(() => {
-    if (nativeReady && laidOut && resultBounds && !reveal) fitPoints(resultBounds, { top: 60, right: 22, bottom: 22, left: 22 }, 0);
-  }, [nativeReady, laidOut, resultBounds, reveal]);
+    if (nativeReady && laidOut && resultBounds && !reveal) fitPoints(resultBounds, { top: 60, right: 22, bottom: contextual ? Math.min(size.height * 0.42, 230) : 22, left: 22 }, 0);
+  }, [nativeReady, laidOut, resultBounds, reveal, contextual, size.height]);
   const markers = useMemo(() => locations.filter(place => place.fid !== origin?.fid && place.fid !== selected),
     [locations, origin?.fid, selected]);
   const clusters = useMemo(() => {
@@ -171,6 +172,14 @@ export const GeographicMap = memo(function GeographicMap({
     if (!nativeReady || !reveal) return;
     showRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
   }, [nativeReady, reveal]);
+  const originalViewport = useRef<Region | undefined>(undefined);
+  const viewportBeforeContext = useRef(false);
+  useEffect(() => {
+    if (contextual === viewportBeforeContext.current) return;
+    viewportBeforeContext.current = contextual;
+    if (contextual) originalViewport.current = camera ?? region;
+    else if (originalViewport.current) showRegion(originalViewport.current, 250);
+  }, [contextual, camera, region]);
   const lastCommand = useRef<typeof cameraAction>(undefined);
   const lastFramed = useRef<{ route: typeof route; destination?: number; arrival?: Position; finalSize?: typeof size }>(undefined);
   const lastFollow = useRef<Position>(undefined);

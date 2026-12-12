@@ -12,7 +12,7 @@ export function RequestFeedback({ resource, label }: { resource: ResourceState<u
   const styles = useCampusStyles();
   if (resource.status === 'loading') {
     return <View accessibilityRole="progressbar" style={styles.empty}>
-      <ActivityIndicator color={colors.red} />
+      <ActivityIndicator color={colors.accent} />
       <Text style={styles.meta}>{label}</Text>
     </View>;
   }
