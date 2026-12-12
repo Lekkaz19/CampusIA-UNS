@@ -1,17 +1,17 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { useCampusDialog } from '../../shared/components/CampusDialog';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Button, Chip, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
-import { BottomSheet, SearchControls } from '../../shared/components/OverlayControls';
+import { BottomSheet, IconAction, SearchControls } from '../../shared/components/OverlayControls';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeCategories, noticeCategoryOption, noticeLabels, noticeStateOption, noticeStates } from './noticePresentation';
 import { canManageNotices, useCampus } from '../auth/session';
@@ -94,20 +94,22 @@ export default function ManageNotices() {
 
   return <Page header>
     {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
-    <Button icon="add-outline" label="Nuevo aviso" compact onPress={() => openEditor()} />
+    <Stack.Screen options={{ headerRight: () => <IconAction icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} /> }} />
     <SearchControls field={<TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
-        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} />} action={<FilterSheet iconOnly showSummary={false} value={{ status, category }} defaults={{ status: 'Todos', category: 'Todos' }}
-        summary={[status, category].filter(value => value !== 'Todos').map(value => noticeLabels[value])}
-        onApply={value => { setStatus(value.status); setCategory(value.category); setOffset(0); }}>
+        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} />} action={<FilterSheet iconOnly showSummary={false} value={category} defaults="Todos"
+        summary={category === 'Todos' ? [] : [noticeLabels[category]]}
+        onApply={value => { setCategory(value); setOffset(0); }}>
         {(draft, set) => <>
-          <Section>Estado</Section>
-          <FilterOptions options={noticeStates} value={draft.status} label={value => noticeLabels[value]} appearance={noticeStateOption}
-            onChange={status => set({ ...draft, status })} />
           <Section>Categoría</Section>
-          <FilterOptions options={['Todos', ...noticeCategories]} value={draft.category} label={value => noticeLabels[value]} appearance={noticeCategoryOption}
-            onChange={category => set({ ...draft, category })} />
+          <FilterOptions options={['Todos', ...noticeCategories]} value={draft} label={value => noticeLabels[value]} appearance={noticeCategoryOption}
+            onChange={set} />
         </>}
       </FilterSheet>} />
+    <View style={styles.wrap}>
+      {noticeStates.map(value => <Chip key={value} selected={status === value}
+        label={value === 'Todos' ? 'Ver todos' : noticeLabels[value]}
+        onPress={() => { setStatus(value); setOffset(0); }} />)}
+    </View>
     <RequestFeedback resource={list} label="Cargando avisos…" />
     {list.refreshing && <View style={sheetStyles.refresh} accessibilityLiveRegion="polite">
       <ActivityIndicator size="small" color={colors.red} />

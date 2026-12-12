@@ -78,7 +78,8 @@ export default function SearchScreen() {
     </View>
     <View style={local.searchRow}>
       <View style={styles.fill}><Section>Explora por categoría</Section></View>
-      <Chip label="Todas" selected={!group} onPress={() => { setGroup(undefined); setLimit(18); }} />
+      <Chip label={term ? "Limpiar búsqueda" : "Todas"} selected={!requestKey}
+        onPress={() => { setGroup(undefined); changeQuery(''); }} />
     </View>
       <View style={local.grid}>
         {categoryGroups.map(item => <Pressable key={item.id} accessibilityRole="button"

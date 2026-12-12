@@ -41,7 +41,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showPathContrast = false, showControls = true, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
+  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -55,6 +55,8 @@ export const GeographicMap = memo(function GeographicMap({
   onGroup?: (locations: Location[]) => void;
   showPathContrast?: boolean;
   showControls?: boolean;
+  controlTop?: number;
+  selectGroupsDirectly?: boolean;
   device?: GpsFix;
   networkPoint?: Position;
   gpsStart?: Position;
@@ -212,6 +214,7 @@ export const GeographicMap = memo(function GeographicMap({
   if (!region) return null;
 
   function chooseGroup(group: Location[]) {
+    if (selectGroupsDirectly) { onGroup?.(group); return; }
     const next = bounds(group.flatMap(place => place.geometria ? [mapCoordinates(place.geometria.coordinates)] : []),
       MIN_ZOOM_DELTA);
     if (!next || (camera ?? region)!.longitudeDelta <= MIN_ZOOM_DELTA * 1.4 ||
@@ -325,7 +328,7 @@ export const GeographicMap = memo(function GeographicMap({
     {device && accuracy === undefined && <View pointerEvents="none" style={styles.uncertainty}>
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
-    {showControls && <View style={styles.controls}>
+    {showControls && <View style={[styles.controls, controlTop !== undefined && { top: controlTop }]}>
       {showPathContrast && <IconAction label={walking ? 'Cambiar a mapa general' : 'Cambiar a mapa peatonal'} icon="layers-outline"
         selected={walking} onPress={() => setPathContrast(value => !value)} />}
       {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"

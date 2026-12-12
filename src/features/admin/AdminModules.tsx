@@ -74,6 +74,7 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   const [query, setQuery] = useState('');
   const defaults = { role: 'todos' as typeof roles[number], state: 'todos' as 'todos'|'activo'|'inactivo', tests: false };
   const [filters, setFilters] = useState(defaults);
+  const [browseUsers, setBrowseUsers] = useState(false);
   const { role, state, tests } = filters;
   const [order, setOrder] = useState<'reciente'|'nombre'>('reciente');
   const [offset, setOffset] = useState(0);
@@ -83,7 +84,11 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   const [error, setError] = useState('');
   const request = new URLSearchParams({ q: query, estado: state, orden: order, pruebas: String(tests),
     offset: String(offset), limite: String(PAGE), ...(role === 'todos' ? {} : { rol: role }) });
-  const data = useCampusResource(JSON.stringify([token, request.toString()]), UsersPageKey, query ? 240 : 0);
+  const showingUsers = browseUsers || !!query.trim() || state !== 'todos' || tests;
+  const data = useCampusResource(showingUsers ? JSON.stringify([token, request.toString()]) : undefined, UsersPageKey, query ? 240 : 0);
+  function selectRole(value: typeof role) {
+    setBrowseUsers(true); setFilters(previous => ({ ...previous, role: value })); setOffset(0);
+  }
   function confirm(active: boolean, newRole: AccountRole) {
     if (!selected || busy || selected.id === self) return;
     showDialog(active !== selected.activo ? (active ? 'Activar cuenta' : 'Desactivar cuenta') : 'Cambiar rol', selected.nombre + ' · ' + accountRoleLabels[newRole] + ' · ' + (active ? 'activa' : 'inactiva') +
@@ -99,22 +104,30 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   }
   return <Page header>
     <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
-        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false} value={filters} defaults={defaults} onApply={value => { setFilters(value); setOffset(0); }}
-        summary={[role !== 'todos' ? accountRoleLabels[role] : '', state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
+        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false} value={{ state, tests }} defaults={{ state: defaults.state, tests: defaults.tests }}
+        onApply={value => { setFilters(previous => ({ ...previous, ...value })); setOffset(0); }}
+        summary={[state !== 'todos' ? accountStateLabels[state] : '', tests ? 'Incluye pruebas' : ''].filter(Boolean)}>
         {(draft, set) => <>
-          <Section>Rol</Section>
-          <FilterOptions options={roles} value={draft.role} label={value => accountRoleLabels[value]} appearance={value => value === 'todos' ? allOptionsVisual : roleVisual[value]} onChange={role => set({ ...draft, role })} />
           <Section>Estado de cuenta</Section>
           <FilterOptions options={['todos','activo','inactivo'] as const} value={draft.state} label={value => accountStateLabels[value]} appearance={value => accountStateVisual[value]} onChange={state => set({ ...draft, state })} />
           <Section>Opciones avanzadas</Section>
           <FilterToggle label="Incluir cuentas automatizadas" appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft.tests} onChange={tests => set({ ...draft, tests })} />
         </>}
       </FilterSheet>} />
-    <View style={styles.wrap}>
+    {!showingUsers ? <Surface grouped>
+      {roles.slice(1).map(value => value !== 'todos' && <Row grouped key={value}
+        title={{ miembro: 'Miembros', empleado: 'Empleados', administrador: 'Administradores' }[value]}
+        {...roleVisual[value]} onPress={() => selectRole(value)} />)}
+      <Row grouped title="Ver todos" icon="list-outline" onPress={() => selectRole('todos')} />
+    </Surface> : <View style={styles.wrap}>
+      {roles.map(value => <Chip key={value} label={value === 'todos' ? 'Ver todos' : accountRoleLabels[value]}
+        selected={role === value} onPress={() => selectRole(value)} />)}
+    </View>}
+    {showingUsers && <View style={styles.wrap}>
       {data.status === 'success' && <Text style={styles.meta}>{data.data.total} resultados</Text>}
       <Chip label={order === 'reciente' ? 'Más recientes' : 'Por nombre'} icon="swap-vertical-outline"
         onPress={() => { setOrder(order === 'reciente' ? 'nombre' : 'reciente'); setOffset(0); }} />
-    </View>
+    </View>}
     <RequestFeedback resource={data} label="Cargando usuarios…" />
     {data.status === 'success' && <>
       {!data.data.items.length && <Empty title="Sin usuarios" detail="Ajusta los filtros de búsqueda." />}
@@ -159,30 +172,40 @@ export function LocationsModule({ token }: { token: string }) {
   const styles = useCampusStyles();
   const data = useCampusResource('locations', locationsRequest);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('Todas');
+  const [category, setCategory] = useState<string>();
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<Location>();
   const [saved, setSaved] = useState(false);
   const [updated, setUpdated] = useState<Record<number, Location>>({});
   const places = data.status === 'success' ? data.data.map(item => updated[item.fid] ?? item) : [];
-  const categories = ['Todas', ...new Set(places.map(item => item.categoria).filter((value): value is string => !!value))];
+  const counts = new Map<string, number>();
+  for (const place of places) if (place.categoria) counts.set(place.categoria, (counts.get(place.categoria) ?? 0) + 1);
+  const categories = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'es'));
   const term = normalize(query);
-  const visible = places.filter(item => (category === 'Todas' || category === item.categoria) &&
+  const browsing = !!term || category !== undefined;
+  const visible = places.filter(item => (term || !category || category === 'Todas' || category === item.categoria) &&
     [locationName(item), ...item.aliases].some(value => normalize(value).includes(term)));
   return <Page header>
-    <SearchControls field={<TextInput placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 44, color: colors.text }} placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
-      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={<FilterSheet iconOnly showSummary={false} value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
-      onApply={value => { setCategory(value); setLimit(PAGE); }}>
-      {(draft, set) => <><Section>Categoría</Section><FilterOptions options={categories} value={draft} onChange={set}
-        appearance={value => campusCategoryVisual(value === 'Todas' ? undefined : value)} /></>}
-    </FilterSheet>} />
-    {data.status === 'success' && <Text style={styles.meta}>{visible.length} resultados</Text>}
+    <SearchControls field={<TextInput placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 44, color: colors.text }}
+      placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
+      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={browsing ?
+        <Chip label="Categorías" onPress={() => { setCategory(undefined); setQuery(''); setLimit(PAGE); }} /> : null} />
+    {data.status === 'success' && !browsing && <Surface grouped>
+      {categories.map(value => <Row grouped key={value} title={value} detail={String(counts.get(value))}
+        {...campusCategoryVisual(value)} onPress={() => { setCategory(value); setLimit(PAGE); }} />)}
+      <Row grouped title="Ver todas las ubicaciones" icon="list-outline" onPress={() => setCategory('Todas')} />
+    </Surface>}
+    {data.status === 'success' && browsing && <Text style={styles.meta}>
+      {term ? 'Búsqueda global' : category} · {visible.length} resultados
+    </Text>}
     {saved && <Text accessibilityLiveRegion="polite" style={{ color: colors.green }}>Cambios guardados.</Text>}
     <RequestFeedback resource={data} label="Cargando ubicaciones…" />
+    {browsing && <>
     {data.status === 'success' && !visible.length && <Empty title="Sin ubicaciones" detail="Cambia el filtro o la búsqueda." />}
     <Surface grouped>{visible.slice(0, limit).map(item => <Row grouped compact key={item.fid} title={locationName(item)} detail={item.categoria ?? undefined}
       icon="location-outline" onPress={() => { setSaved(false); setSelected(item); }} />)}</Surface>
     {visible.length > limit && <Button label="Ver más" compact secondary onPress={() => setLimit(value => value + PAGE)} />}
+    </>}
     {selected && <LocationEditor key={selected.fid} fid={selected.fid} token={token} onClose={() => setSelected(undefined)}
       onSaved={texts => {
         setUpdated(items => ({ ...items, [selected.fid]: { ...selected, ...texts } }));
@@ -192,6 +215,15 @@ export function LocationsModule({ token }: { token: string }) {
   </Page>;
 }
 
+function buildingGroup(name: string) {
+  const title = normalize(name);
+  if (/^pabellon\b/.test(title)) return 'Pabellones';
+  if (/^centro\b/.test(title)) return 'Centros';
+  if (/^taller\b/.test(title)) return 'Talleres';
+  if (/^facultad\b/.test(title)) return 'Facultades';
+  return 'Otros edificios';
+}
+
 export function BuildingsModule() {
   const field = useAdminField();
   const styles = useCampusStyles();
@@ -199,18 +231,39 @@ export function BuildingsModule() {
   const [query, setQuery] = useState('');
   const options = ['Todos', 'Con ubicación', 'Sin ubicación'] as const;
   const [coverage, setCoverage] = useState<typeof options[number]>('Todos');
-  const filtered = data.status === 'success' ? data.data.filter(item => normalize(item.nombre).includes(normalize(query)) &&
-    (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length)) : [];
+  const [group, setGroup] = useState<string>();
+  const buildings = data.status === 'success' ? data.data : [];
+  const term = normalize(query);
+  const browsing = !!term || group !== undefined || coverage !== 'Todos';
+  const groupCounts = new Map<string, number>();
+  for (const item of buildings) {
+    const name = buildingGroup(item.nombre);
+    groupCounts.set(name, (groupCounts.get(name) ?? 0) + 1);
+  }
+  const filtered = buildings.filter(item => normalize(item.nombre).includes(term) &&
+    (!group || group === 'Todos' || term || group === buildingGroup(item.nombre)) &&
+    (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length));
   return <Page header>
     <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, borderWidth: 0 }]} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />} action={<FilterSheet<typeof options[number]> iconOnly showSummary={false} value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
       {(draft, set) => <><Section>Ubicación vinculada</Section><FilterOptions options={options} value={draft} onChange={set}
         appearance={value => value === 'Todos' ? allOptionsVisual : { icon: value === 'Con ubicación' ? 'location-outline' : 'help-circle-outline', tone: 'green' }} /></>}
     </FilterSheet>} />
-    {data.status === 'success' && <Text style={styles.meta}>{filtered.length} resultados</Text>}
+    {data.status === 'success' && !browsing && <>
+      <Section>{buildings.length} edificios registrados</Section>
+      <Surface grouped>
+        {[...groupCounts].map(([name, count]) => <Row grouped key={name} title={name} detail={String(count)}
+          icon="business-outline" onPress={() => setGroup(name)} />)}
+        <Row grouped title="Ver inventario completo" icon="list-outline" onPress={() => setGroup('Todos')} />
+      </Surface>
+    </>}
+    {browsing && <View style={styles.wrap}>
+      <Text style={styles.meta}>{filtered.length} resultados</Text>
+      <Chip label="Explorar edificios" onPress={() => { setGroup(undefined); setQuery(''); setCoverage('Todos'); }} />
+    </View>}
     <RequestFeedback resource={data} label="Cargando edificios…" />
-    {data.status === 'success' && !filtered.length && <Empty title="Sin edificios" detail="Prueba otro nombre." />}
-    <Surface grouped>{filtered.map(item => <Row grouped compact key={item.id} title={item.nombre} icon="business-outline"
-      onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'e-' + item.id } })} />)}</Surface>
+    {browsing && data.status === 'success' && !filtered.length && <Empty title="Sin edificios" detail="Prueba otro nombre." />}
+    {browsing && filtered.length > 0 && <Surface grouped>{filtered.map(item => <Row grouped compact key={item.id} title={item.nombre} icon="business-outline"
+      onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'e-' + item.id } })} />)}</Surface>}
   </Page>;
 }
 

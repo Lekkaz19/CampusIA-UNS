@@ -112,20 +112,21 @@ export function Button({ label, icon, onPress, secondary = false, disabled = fal
   );
 }
 
-export function Chip({ label, onPress, selected, icon }: {
+export function Chip({ label, onPress, selected, icon, floating = false }: {
   label: string;
   onPress: () => void;
   selected?: boolean;
   icon?: IconName;
+  floating?: boolean;
 }) {
   const theme = useAppearance();
   const { colors } = theme;
   const styles = stylesFor(theme);
   return (
     <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
-      onPress={onPress} style={[styles.chip, selected && styles.selectedChip]}>
+      onPress={onPress} style={[styles.chip, floating && styles.floatingChip, selected && styles.selectedChip]}>
       {icon && <Ionicons name={icon} size={15} color={selected ? colors.onAccent : colors.accent} />}
-      <Text style={[styles.chipText, selected && { color: colors.onAccent }]}>{label}</Text>
+      <Text numberOfLines={floating ? 1 : undefined} style={[styles.chipText, floating && { flexShrink: 1 }, selected && { color: colors.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -198,6 +199,7 @@ export function RadiusSelector<T extends number>({ options, value, onChange }: {
   chip: { minHeight: 36, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 24, borderWidth: 1,
     backgroundColor: colors.white, borderColor: colors.border },
+  floatingChip: { minHeight: 44 },
   selectedChip: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   empty: { alignItems: 'center', padding: 18, gap: 8, backgroundColor: colors.white, borderRadius: 18 },

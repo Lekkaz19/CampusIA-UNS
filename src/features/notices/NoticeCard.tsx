@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Notice } from './types';
 import { limaLabel } from '../../shared/utils/limaTime';
 import { noticeLabels, noticeStatusVisual, noticeVisual, type NoticeVisibleState } from './noticePresentation';
+import { IconAction } from '../../shared/components/OverlayControls';
 import { useCampusStyles, Tile, type IconName } from '../../shared/components/CampusUI';
 
 
@@ -105,22 +106,38 @@ export function NoticeCard({ notice, visibleState, author, onPress, variant = 'l
   }
 
   const eventDate = visibleState ? notice.inicio ?? notice.creado : notice.publicado;
-  const action = visibleState ? 'Acciones' : variant === 'place' ? 'Consultar aviso' : 'Ver información';
+  if (visibleState) return <View style={[styles.card, { borderLeftColor: ink, borderLeftWidth: 3 }]}>
+    <View style={styles.heading}>
+      <Ionicons name={appearance.icon} size={17} color={ink} />
+      <View style={ui.fill}>
+        <Text style={[styles.category, { color: ink }]}>{noticeLabels[notice.categoria]}</Text>
+        <Text style={ui.rowTitle}>{notice.titulo}</Text>
+      </View>
+      <NoticeTag label={noticeLabels[visibleState]} {...noticeStatusVisual[visibleState]} />
+      <IconAction icon="ellipsis-horizontal" label={'Acciones. ' + notice.titulo} onPress={onPress} disabled={disabled} />
+    </View>
+    <View style={[styles.body, { paddingBottom: 8 }]}>
+      <NoticeIndicators notice={notice} showTest={showTest} />
+      <Text style={ui.meta}>{[notice.lugar_nombre ?? (notice.fid ? 'Ubicación vinculada' : undefined),
+        eventDate ? limaLabel(new Date(eventDate)) : undefined, author].filter(Boolean).join(' · ')}</Text>
+    </View>
+  </View>;
+  const action = variant === 'place' ? 'Consultar aviso' : 'Ver información';
   return <View style={styles.card}>
-    <NoticeHeading notice={notice} visibleState={visibleState} />
+    <NoticeHeading notice={notice} />
     <View style={styles.body}>
       <NoticeIndicators notice={notice} showTest={showTest} />
-      {!visibleState && !!notice.descripcion && <Text style={styles.description} numberOfLines={variant === 'place' ? 2 : 3}>{notice.descripcion}</Text>}
+      {!!notice.descripcion && <Text style={styles.description} numberOfLines={variant === 'place' ? 2 : 3}>{notice.descripcion}</Text>}
       {notice.lugar_nombre && <NoticeMeta icon="location-outline">{notice.lugar_nombre}</NoticeMeta>}
       {!notice.lugar_nombre && !!notice.fid && <NoticeMeta icon="location-outline">Ubicación vinculada</NoticeMeta>}
       {eventDate && <NoticeMeta icon="calendar-outline">{limaLabel(new Date(eventDate))}</NoticeMeta>}
       {distance !== undefined && <NoticeMeta icon="locate-outline">{distance + ' m en línea recta'}</NoticeMeta>}
-      {!visibleState && !!notice.vence && <NoticeMeta icon="time-outline">{'Vigente hasta ' + limaLabel(new Date(notice.vence))}</NoticeMeta>}
+      {!!notice.vence && <NoticeMeta icon="time-outline">{'Vigente hasta ' + limaLabel(new Date(notice.vence))}</NoticeMeta>}
       {author && <NoticeMeta icon="person-outline">{author}</NoticeMeta>}
       <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled }}
         accessibilityRole="button" accessibilityLabel={action + '. ' + notice.titulo} style={[styles.action, disabled && { opacity: 0.55 }]}>
         <Text style={styles.link}>{action}</Text>
-        <Ionicons name={visibleState ? 'ellipsis-horizontal' : 'chevron-forward'} size={18} color={colors.navy} />
+        <Ionicons name="chevron-forward" size={18} color={colors.navy} />
       </Pressable>
     </View>
   </View>;

@@ -1,7 +1,7 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Location } from '../../shared/services/campus';
 import { campusApi } from '../../shared/services/campus';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
@@ -14,12 +14,12 @@ import { CatalogCard, RequestFeedback } from '../catalog/CatalogUI';
 import { Button, Chip, Empty, Row, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
-import { BottomSheet, SearchBar } from '../../shared/components/OverlayControls';
+import { BottomSheet, IconAction, SearchBar, SearchControls } from '../../shared/components/OverlayControls';
 
 const queryLocations = (query: string, signal: AbortSignal) => campusApi.search(query, undefined, signal, undefined, 40);
 
 export function OriginPicker({ locations, origin, onSelect, mode = 'origin', label, subtitle, onClear, onGps,
-  compactRow = false, singleLine = false, open: controlled, onOpenChange, sheetTitle, onMap }: {
+  compactRow = false, singleLine = false, open: controlled, onOpenChange, sheetTitle, onMap, inline = false }: {
   locations: Location[];
   origin?: Location;
   onSelect: (id: number) => void;
@@ -27,6 +27,7 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   label?: string; subtitle?: string; onClear?: () => void; onGps?: () => void;
   compactRow?: boolean; singleLine?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
   sheetTitle?: string;
+  inline?: boolean;
   onMap?: () => void;
 }) {
   const theme = useAppearance();
@@ -78,6 +79,46 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
   }
 
   const browsing = catalog || !!term || all || category !== 'Todas';
+  const title = sheetTitle ?? (catalog ? 'Vincular una ubicación' : isOrigin ? '¿Desde dónde partes?' : '¿A dónde quieres ir?');
+  const field = <TextInput value={query} onChangeText={value => { setQuery(value); setLimit(8); }} style={local.input}
+    maxLength={120} placeholder="Nombre, alias o código" placeholderTextColor={colors.muted}
+    accessibilityLabel="Buscar ubicación" />;
+  const filter = <FilterSheet iconOnly={inline} showSummary={!inline} value={category} defaults="Todas"
+    summary={category === 'Todas' ? [] : [category]} onApply={value => { setCategory(value); setLimit(8); }}>
+    {(draft, set) => <><Section>Categoría</Section>
+      <FilterOptions options={categories} value={draft} onChange={set}
+        appearance={value => campusCategoryVisual(value === 'Todas' ? undefined : value)} />
+    </>}
+  </FilterSheet>;
+  const content = <>
+      {isOrigin && onGps && <Row compact={inline} icon="locate-outline" tone="navy" title="Mi ubicación actual"
+        detail={gps.message} onPress={() => { if (!inline || gps.status === 'ready') close(); onGps(); }} />}
+      {isOrigin && onMap && <Row compact={inline} icon="map-outline" tone="navy" title={inline ? 'Elegir en este mapa' : 'Elegir en el mapa'}
+        detail={inline ? undefined : 'Selecciona una ubicación del catálogo'} onPress={() => { close(); onMap(); }} />}
+      {inline ? <SearchControls field={field} action={filter} /> : <><SearchBar>{field}</SearchBar>{filter}</>}
+      {catalog && onClear && <Button label="Quitar ubicación" compact secondary onPress={() => { close(); onClear(); }} />}
+      {!browsing && <>
+        {isOrigin && <Text style={styles.meta}>Elige un punto de partida manual del campus.</Text>}
+        {!!history.length && <><Section>Recientes</Section>{cards(history)}</>}
+        {!!saved.length && <><Section>Favoritas</Section>{cards(saved)}</>}
+        {!!accesses.length && <><Section>Accesos principales</Section>{cards(accesses)}</>}
+        <Button label="Ver todas las ubicaciones" icon="list-outline" secondary compact onPress={() => setAll(true)} />
+      </>}
+      {browsing && <>
+        {term && <RequestFeedback resource={search} label="Buscando ubicaciones…" />}
+        {cards(listed.slice(0, limit))}
+        {listed.length > limit && <Button label="Ver más ubicaciones" compact secondary onPress={() => setLimit(value => value + 8)} />}
+        {!listed.length && search.status !== 'loading' && search.status !== 'error' &&
+          <Empty title="Sin coincidencias" detail="Prueba otro nombre, alias o código." />}
+      </>}
+    </>;
+  if (inline) return expanded ? <View style={local.panel}>
+    <View style={local.heading}>
+      <Text style={[styles.rowTitle, styles.fill]} accessibilityRole="header">{title}</Text>
+      <IconAction label="Cerrar selector de origen" icon="close-outline" onPress={close} />
+    </View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.content}>{content}</ScrollView>
+  </View> : null;
   return <>
     {controlled !== undefined ? null : singleLine
       ? <Pressable accessibilityRole="button" accessibilityLabel={'Cambiar origen: ' + label}
@@ -95,43 +136,14 @@ export function OriginPicker({ locations, origin, onSelect, mode = 'origin', lab
         ? <Button compact icon="location-outline" label={label ?? 'Elegir origen'} onPress={() => setExpanded(true)} />
         : <Chip label={label ?? (isOrigin ? 'Cambiar origen' : 'Cambiar destino')}
             icon={isOrigin ? 'location-outline' : 'flag-outline'} onPress={() => setExpanded(true)} />}
-    <BottomSheet fullScreen visible={expanded} title={sheetTitle ?? (catalog ? 'Vincular una ubicación' : isOrigin ? '¿Desde dónde partes?' : '¿A dónde quieres ir?')} onClose={close}>
-      {isOrigin && onGps && <Row icon="locate-outline" tone="navy" title="Mi ubicación actual" detail={gps.message}
-        onPress={() => { close(); onGps(); }} />}
-      {isOrigin && onMap && <Row icon="map-outline" tone="navy" title="Elegir en el mapa" detail="Selecciona una ubicación del catálogo"
-        onPress={() => { close(); onMap(); }} />}
-      <SearchBar>
-        <TextInput value={query} onChangeText={value => { setQuery(value); setLimit(8); }} style={local.input}
-          maxLength={120} placeholder="Nombre, alias o código" placeholderTextColor={colors.muted}
-          accessibilityLabel="Buscar ubicación" />
-      </SearchBar>
-      <FilterSheet value={category} defaults="Todas" summary={category === 'Todas' ? [] : [category]}
-        onApply={value => { setCategory(value); setLimit(8); }}>
-        {(draft, set) => <><Section>Categoría</Section>
-          <FilterOptions options={categories} value={draft} onChange={set}
-            appearance={value => campusCategoryVisual(value === 'Todas' ? undefined : value)} />
-        </>}
-      </FilterSheet>
-      {catalog && onClear && <Button label="Quitar ubicación" compact secondary onPress={() => { close(); onClear(); }} />}
-      {!browsing && <>
-        {isOrigin && <Text style={styles.meta}>Elige un punto de partida manual del campus.</Text>}
-        {!!history.length && <><Section>Recientes</Section>{cards(history)}</>}
-        {!!saved.length && <><Section>Favoritas</Section>{cards(saved)}</>}
-        {!!accesses.length && <><Section>Accesos principales</Section>{cards(accesses)}</>}
-        <Button label="Ver todas las ubicaciones" icon="list-outline" secondary compact onPress={() => setAll(true)} />
-      </>}
-      {browsing && <>
-        {term && <RequestFeedback resource={search} label="Buscando ubicaciones…" />}
-        {cards(listed.slice(0, limit))}
-        {listed.length > limit && <Button label="Ver más ubicaciones" compact secondary onPress={() => setLimit(value => value + 8)} />}
-        {!listed.length && search.status !== 'loading' && search.status !== 'error' &&
-          <Empty title="Sin coincidencias" detail="Prueba otro nombre, alias o código." />}
-      </>}
-    </BottomSheet>
+    <BottomSheet fullScreen visible={expanded} title={title} onClose={close}>{content}</BottomSheet>
   </>;
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  panel: { flexShrink: 1, backgroundColor: colors.white, borderRadius: 15, borderWidth: 1, borderColor: colors.border, padding: 8 },
+  heading: { flexDirection: 'row', alignItems: 'center', paddingLeft: 5 },
+  content: { gap: 6, paddingBottom: 4 },
   trigger: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 44, paddingHorizontal: 10,
     borderRadius: 18, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   input: { flex: 1, minHeight: 44, color: colors.text },

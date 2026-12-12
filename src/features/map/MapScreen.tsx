@@ -1,7 +1,7 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { campusApi } from '../../shared/services/campus';
 import type { Location, Position, SearchResult } from '../../shared/services/campus';
@@ -38,18 +38,32 @@ export default function MapScreen() {
   const ui = useCampusStyles();
   const { manualOrigin, chooseOrigin, useAutomaticOrigin, account, rememberQuery } = useCampus();
   const [query, setQuery] = useState('');
+  const [activateGps, setActivateGps] = useState(false);
+  const [originOpen, setOriginOpen] = useState(false);
+  const [pickingOrigin, setPickingOrigin] = useState(false);
+  const [originDraft, setOriginDraft] = useState<Location>();
+  function cancelOriginPick() { setPickingOrigin(false); setOriginDraft(undefined); setGroup([]); }
   const [searchOpen, setSearchOpen] = useState(false);
   const [matched, setMatched] = useState<SearchResult>();
   const [alternate, setAlternate] = useState<SearchResult>();
   const search = useCampusSearch(query, undefined, 18, searchOpen);
   useFocusEffect(useCallback(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (originOpen) { Keyboard.dismiss(); setOriginOpen(false); return true; }
+      if (pickingOrigin) { cancelOriginPick(); return true; }
       if (!searchOpen) return false;
       Keyboard.dismiss(); setSearchOpen(false); return true;
     });
     return () => back.remove();
-  }, [searchOpen]));
+  }, [searchOpen, originOpen, pickingOrigin]));
   const gps = useGps();
+  useEffect(() => {
+    if (!originOpen) { setActivateGps(false); return; }
+    if (activateGps && gps.status === 'ready') {
+      useAutomaticOrigin();
+      setOriginOpen(false);
+    }
+  }, [originOpen, activateGps, gps.status, useAutomaticOrigin]);
   const navigation = useNavigationSession();
   useGpsWhileFocused();
   const [centerWhenReady, setCenterWhenReady] = useState(false);
@@ -79,6 +93,7 @@ export default function MapScreen() {
     [campus, category, noticesOnly, notices.locations]);
   const selection = campus.find(location => location.fid === selected);
   const visual = selection && campusPlaceVisual(locationName(selection), selection.categoria ?? '', !!selection.edificios_ids.length);
+  const originCandidates = useMemo(() => pickingOrigin ? campus.filter(place => place.ruta_disponible && place.geometria) : [], [pickingOrigin, campus]);
   const markers = useMemo(() => selection && !visible.some(place => place.fid === selection.fid)
     ? [...visible, selection] : visible, [selection, visible]);
   useEffect(() => {
@@ -94,7 +109,10 @@ export default function MapScreen() {
   const categoryName = categories.status === 'success' ? categories.data.find(item => item.id === category)?.nombre : undefined;
   useScreenTiming('Mapa · catálogo', locations.status === 'success');
 
-  const select = useCallback((place: Location) => { setMatched(undefined); setSelected(place.fid); }, []);
+  const select = useCallback((place: Location) => {
+    if (pickingOrigin) { setOriginDraft(place); return; }
+    setMatched(undefined); setSelected(place.fid);
+  }, [pickingOrigin]);
   const availablePoints = (result: SearchResult) => linkedSearchLocations(campus, result);
   function locateResult(result: SearchResult, place: Location) {
     if (!place.geometria) return;
@@ -151,16 +169,6 @@ export default function MapScreen() {
           placeholderTextColor={colors.muted} style={local.searchLabel} />
         {!!query && <IconAction label="Borrar búsqueda" icon="close-outline" onPress={() => setQuery('')} />}
       </SearchBar>}
-      <View style={local.originBar}>
-        {campus.length > 0 && <View style={ui.fill}><OriginPicker locations={campus} origin={origin} singleLine
-          label={origin ? locationName(origin) : ({ ready: 'Mi ubicación GPS', outside: 'Fuera del campus',
-            imprecise: 'Precisión reducida', acquiring: 'Buscando GPS…', validating: 'Validando GPS…' } as Partial<Record<typeof gps.status, string>>)[gps.status] ?? 'GPS no disponible'}
-          onSelect={chooseOrigin}
-          onGps={() => { useAutomaticOrigin(); if (gps.status !== 'ready') gps.request(); }} /></View>}
-        <Chip label="Cerca de mí" icon="locate-outline" onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'mapa' } })} />
-      </View>
-      {navigation.session && !navigation.session.end && <Chip label="Volver a navegación" icon="navigate-outline" onPress={() => router.push('/navigation')} />}
-      {(categoryName || noticesOnly) && <Text style={ui.meta}>{[categoryName, noticesOnly && 'Con avisos vigentes'].filter(Boolean).join(' · ')}</Text>}
       {searchOpen && !!query.trim() && <View style={local.results}>
         <View style={local.controls}><Chip label="Cerrar resultados" onPress={() => { setSearchOpen(false); Keyboard.dismiss(); }} /></View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={local.resultsContent}>
@@ -173,8 +181,8 @@ export default function MapScreen() {
       </View>}
     </View>
     <View style={local.mapArea}>
-      <GeographicMap locations={markers} campusLocations={campus} origin={origin && markers.some(place => place.fid === origin.fid) ? origin : undefined}
-        notices={notices.locations} selected={selected} reveal={reveal} onSelect={select} onGroup={setGroup} showPathContrast device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
+      <GeographicMap locations={pickingOrigin ? originCandidates : markers} campusLocations={campus} origin={pickingOrigin ? originDraft : origin}
+        notices={notices.locations} selected={pickingOrigin ? undefined : selected} reveal={reveal} onSelect={select} onGroup={setGroup} showPathContrast controlTop={62} selectGroupsDirectly={pickingOrigin} device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
       {locations.status !== 'success' && <View style={local.notice}>
         <RequestFeedback resource={locations} label="Cargando ubicaciones del campus…" />
         {locations.status === 'error' && <Text style={ui.meta}>Los caminos locales siguen visibles.</Text>}
@@ -186,7 +194,7 @@ export default function MapScreen() {
         <Text style={ui.meta}>{noticesOnly && notices.failed ? 'No se pudo actualizar la información de avisos.' :
           noticesOnly && !notices.loaded ? 'Consultando avisos vigentes…' : 'Sin ubicaciones con estos filtros.'}</Text>
       </View>}
-    {selection && !searchOpen && <View style={local.card}>
+    {selection && !searchOpen && !pickingOrigin && !originOpen && <View style={local.card}>
       <View style={local.cardHeading}>
         {visual && <Tile icon={visual.icon} tone={visual.tone} />}
         <View style={ui.fill}>
@@ -210,6 +218,31 @@ export default function MapScreen() {
               ...(matched?.tipo === 'ambiente' ? { ficha: searchEntry(matched).key } : {}) } })} /></View>
       </View>
     </View>}
+      {originOpen && <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Cerrar selector de origen"
+        onPress={() => { Keyboard.dismiss(); setOriginOpen(false); }} />}
+      {!pickingOrigin && <View style={local.originBar} pointerEvents="box-none">
+        {campus.length > 0 && <View style={local.originControl}><Chip floating
+          label={origin ? locationName(origin) : gps.status === 'ready' ? 'Mi ubicación GPS' :
+            gps.status === 'outside' ? 'Fuera del campus' : gps.status === 'imprecise' ? 'Precisión reducida' : 'Origen de ruta'}
+          icon="location-outline" selected={originOpen} onPress={() => setOriginOpen(value => !value)} /></View>}
+        {!originOpen && <Chip floating label="Cerca de mí" icon="locate-outline"
+          onPress={() => router.push({ pathname: '/nearby', params: { entrada: 'mapa' } })} />}
+      </View>}
+      {originOpen && <View style={local.originPanel} pointerEvents="box-none">
+        <OriginPicker inline open locations={campus} origin={origin} onOpenChange={setOriginOpen}
+          onSelect={chooseOrigin} onMap={() => { setGroup([]); setPickingOrigin(true); }}
+          onGps={() => { if (gps.status === 'ready') useAutomaticOrigin(); else { setActivateGps(true); gps.request(); } }} />
+      </View>}
+      {pickingOrigin && <View style={local.pickCard}>
+        <Text style={ui.rowTitle}>{originDraft ? locationName(originDraft) : 'Elige el punto de partida en el mapa'}</Text>
+        <View style={local.actions}>
+          <View style={ui.fill}><Button label="Cancelar" compact secondary onPress={cancelOriginPick} /></View>
+          <View style={ui.fill}><Button label="Confirmar origen" compact disabled={!originDraft}
+            onPress={() => { if (originDraft) chooseOrigin(originDraft.fid); cancelOriginPick(); }} /></View>
+        </View>
+      </View>}
+      {!originOpen && !pickingOrigin && navigation.session && !navigation.session.end &&
+        <View style={local.resume}><Chip label="Volver a navegación" icon="navigate-outline" onPress={() => router.push('/navigation')} /></View>}
     </View>
     <BottomSheet visible={group.length > 0} title="Ubicaciones de este grupo" onClose={() => setGroup([])}>
       {group.map(place => <CatalogCard key={place.fid} entry={locationEntry(place)}
@@ -225,7 +258,11 @@ export default function MapScreen() {
 const localFor = themed(({ colors }) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { paddingHorizontal: 14, paddingVertical: 8, gap: 7 },
-  originBar: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  originBar: { position: 'absolute', top: 9, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
+  originControl: { flexShrink: 1, maxWidth: '58%' },
+  originPanel: { position: 'absolute', top: 56, left: 10, right: 10, bottom: '18%', alignItems: 'stretch' },
+  pickCard: { position: 'absolute', bottom: 23, left: 10, right: 10, backgroundColor: colors.white, borderRadius: 14, padding: 10, gap: 7 },
+  resume: { position: 'absolute', left: 10, top: 57 },
   searchLabel: { color: colors.text, fontSize: 16, minHeight: 44, flex: 1 },
   results: { maxHeight: 220, gap: 4 },
   resultsContent: { gap: 5, paddingBottom: 8 },
