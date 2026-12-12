@@ -3,7 +3,7 @@ import { useCampusDialog } from '../../shared/components/CampusDialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { accountApi } from '../../shared/services/account';
 import type { Account, AccountRole } from '../../shared/services/account';
 import { adminApi } from './admin';
@@ -40,6 +40,15 @@ const PAGE = 12;
 const countLabel = (count: number, singular: string, plural: string) => count + ' ' + (count === 1 ? singular : plural);
 const gridStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const gridCell = { flexBasis: '48%', flexGrow: 1, maxWidth: '49%' } as const;
+function ExplorationBack({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useAppearance();
+  return <Pressable accessibilityRole="button" accessibilityLabel={'Volver a ' + label} onPress={onPress}
+    style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <Ionicons name="arrow-back-outline" size={16} color={colors.accent} />
+    <Ionicons name="grid-outline" size={16} color={colors.accent} />
+    <Text style={{ color: colors.accent, fontWeight: '700' }}>{label}</Text>
+  </Pressable>;
+}
 function useAdminField() { const { colors } = useAppearance(); return { style: useCampusStyles().input, placeholderTextColor: colors.muted }; }
 const dateLabel = (value: string) => new Date(value).toLocaleString('es-PE',
   { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
@@ -102,11 +111,19 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
   }
   return <Page header>
     <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, minHeight: 44, borderWidth: 0 }]} placeholder="Nombre o correo" accessibilityLabel="Buscar usuarios"
-        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={<FilterSheet iconOnly showSummary={false}
-        value={tests} defaults={false} onApply={value => { setFilters(previous => ({ ...previous, tests: value })); setOffset(0); }}
-        summary={tests ? ['Incluye cuentas automatizadas'] : []}>
-        {(draft, set) => <FilterToggle label="Incluir cuentas automatizadas"
-          appearance={{ icon: 'flask-outline', tone: 'amber' }} value={draft} onChange={set} />}
+        value={query} maxLength={120} onChangeText={value => { setQuery(value); setOffset(0); }} />} action={showingUsers && <FilterSheet iconOnly showSummary={false}
+        value={{ state, tests }} defaults={{ state: defaults.state, tests: defaults.tests }}
+        onApply={value => { setFilters(previous => ({ ...previous, ...value })); setOffset(0); }}
+        summary={[state !== 'todos' ? state : '', tests ? 'Incluye cuentas automatizadas' : ''].filter(Boolean)}>
+        {(draft, set) => <>
+          <Section>Estado</Section>
+          <FilterOptions options={['todos', 'activo', 'inactivo'] as const} value={draft.state}
+            label={value => ({ todos: 'Todos', activo: 'Activos', inactivo: 'Inactivos' })[value]}
+            appearance={value => ({ icon: value === 'activo' ? 'checkmark-circle-outline' : value === 'inactivo' ? 'pause-circle-outline' : 'options-outline' })}
+            onChange={state => set({ ...draft, state })} />
+          <FilterToggle label="Incluir cuentas automatizadas" appearance={{ icon: 'flask-outline', tone: 'amber' }}
+            value={draft.tests} onChange={tests => set({ ...draft, tests })} />
+        </>}
       </FilterSheet>} />
     {!showingUsers ? <>
       <Section>Explorar por rol</Section>
@@ -118,15 +135,8 @@ export function UsersModule({ token, self }: { token: string; self: string }) {
         </View>)}
       </View>
     </> : <>
-      <View style={styles.wrap}>
-        <View style={styles.fill}><Section>{role === 'todos' ? 'Todos los usuarios' : accountRoleLabels[role]}</Section></View>
-        <Chip label="Cambiar rol" onPress={() => { setBrowseUsers(false); setQuery(''); setFilters(previous => ({ ...previous, role: 'todos' })); setOffset(0); }} />
-      </View>
-      <View style={styles.wrap}>
-        {(['todos', 'activo', 'inactivo'] as const).map(value => <Chip key={value} selected={value === state}
-          label={{ todos: 'Todos', activo: 'Activos', inactivo: 'Inactivos' }[value]}
-          onPress={() => { setFilters(previous => ({ ...previous, state: value })); setOffset(0); }} />)}
-      </View>
+      <ExplorationBack label="Roles" onPress={() => { setBrowseUsers(false); setQuery(''); setFilters(defaults); setOffset(0); }} />
+      <Section>{role === 'todos' ? 'Todos los usuarios' : accountRoleLabels[role]}</Section>
     </>}
     {showingUsers && <View style={styles.wrap}>
       {data.status === 'success' && <Text style={styles.meta}>{countLabel(data.data.total, 'resultado', 'resultados')}</Text>}
@@ -188,13 +198,13 @@ export function LocationsModule({ token }: { token: string }) {
   const categories = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'es'));
   const term = normalize(query);
   const browsing = !!term || category !== undefined;
-  const visible = places.filter(item => (term || !category || category === 'Todas' || category === item.categoria) &&
+  const visible = places.filter(item => (!category || category === 'Todas' || category === item.categoria) &&
     [locationName(item), ...item.aliases].some(value => normalize(value).includes(term)));
   return <Page header>
     <SearchControls field={<TextInput placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 44, color: colors.text }}
       placeholder="Buscar ubicación o alias" accessibilityLabel="Buscar ubicación"
-      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={browsing ?
-        <Chip label="Categorías" onPress={() => { setCategory(undefined); setQuery(''); setLimit(PAGE); }} /> : null} />
+      value={query} onChangeText={value => { setQuery(value); setLimit(PAGE); }} />} action={null} />
+    {browsing && <ExplorationBack label="Categorías" onPress={() => { setCategory(undefined); setQuery(''); setLimit(PAGE); }} />}
     {data.status === 'success' && !browsing && <>
       <Section>{countLabel(places.length, 'ubicación', 'ubicaciones')} · Explorar por categoría</Section>
       <View style={gridStyle}>
@@ -208,7 +218,7 @@ export function LocationsModule({ token }: { token: string }) {
       </View>
     </>}
     {data.status === 'success' && browsing && <Text style={styles.meta}>
-      {term ? 'Búsqueda global' : category} · {countLabel(visible.length, 'resultado', 'resultados')}
+      {category ?? 'Búsqueda global'} · {countLabel(visible.length, 'resultado', 'resultados')}
     </Text>}
     {saved && <Text accessibilityLiveRegion="polite" style={{ color: colors.green }}>Cambios guardados.</Text>}
     <RequestFeedback resource={data} label="Cargando ubicaciones…" />
@@ -253,10 +263,10 @@ export function BuildingsModule() {
     groupCounts.set(name, (groupCounts.get(name) ?? 0) + 1);
   }
   const filtered = buildings.filter(item => normalize(item.nombre).includes(term) &&
-    (!group || group === 'Todos' || term || group === buildingGroup(item.nombre)) &&
+    (!group || group === 'Todos' || group === buildingGroup(item.nombre)) &&
     (coverage === 'Todos' || (coverage === 'Con ubicación') === !!item.ubicaciones_fid.length));
   return <Page header>
-    <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, borderWidth: 0 }]} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />} action={<FilterSheet<typeof options[number]> iconOnly showSummary={false} value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
+    <SearchControls field={<TextInput {...field} style={[field.style, { flex: 1, borderWidth: 0 }]} value={query} onChangeText={setQuery} placeholder="Buscar edificio" accessibilityLabel="Buscar edificio" />} action={browsing && <FilterSheet<typeof options[number]> iconOnly showSummary={false} value={coverage} defaults="Todos" summary={coverage === 'Todos' ? [] : [coverage]} onApply={setCoverage}>
       {(draft, set) => <><Section>Ubicación vinculada</Section><FilterOptions options={options} value={draft} onChange={set}
         appearance={value => value === 'Todos' ? allOptionsVisual : { icon: value === 'Con ubicación' ? 'location-outline' : 'help-circle-outline', tone: 'green' }} /></>}
     </FilterSheet>} />
@@ -271,9 +281,9 @@ export function BuildingsModule() {
         <View style={gridCell}><ModuleCard title="Ver inventario completo" icon="list-outline" tone="navy" onPress={() => setGroup('Todos')} /></View>
       </View>
     </>}
+    {browsing && <ExplorationBack label="Agrupaciones" onPress={() => { setGroup(undefined); setQuery(''); setCoverage('Todos'); }} />}
     {browsing && <View style={styles.wrap}>
       <Text style={styles.meta}>{group && group !== 'Todos' ? group + ' · ' : ''}{countLabel(filtered.length, 'resultado', 'resultados')}</Text>
-      <Chip label="Explorar edificios" onPress={() => { setGroup(undefined); setQuery(''); setCoverage('Todos'); }} />
     </View>}
     <RequestFeedback resource={data} label="Cargando edificios…" />
     {browsing && data.status === 'success' && !filtered.length && <Empty title="Sin edificios" detail="Prueba otro nombre." />}

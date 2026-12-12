@@ -84,8 +84,8 @@ export default function SearchScreen() {
 
   return <Page>
     <ScreenHeading title="Buscar en el campus" />
-    <View style={local.searchRow}>
-    {!nearby && <View style={styles.fill}>
+    {!nearby && <View style={local.searchRow}>
+    <View style={styles.fill}>
     <SearchBar>
       <TextInput accessibilityLabel="Buscar en el campus" placeholder="Lugar, aula o código"
         value={query} onChangeText={changeQuery} onSubmitEditing={() => rememberQuery(term)}
@@ -96,14 +96,14 @@ export default function SearchScreen() {
         <Ionicons name="close-circle" size={21} color={colors.muted} />
       </Pressable>}
     </SearchBar>
-    </View>}
+    </View>
     <Chip label="Cerca de mí" icon="locate-outline"
       selected={nearby} onPress={() => { Keyboard.dismiss(); setNearby(value => !value); }} />
-    </View>
-    {nearby && <View style={local.searchRow}><View style={styles.fill}><Section>Lugares cercanos</Section></View>
-      <Chip label="Volver a explorar" onPress={() => setNearby(false)} />
     </View>}
-    <NearbyExplorer active={nearby} contextualReference />
+    {nearby && <View style={local.searchRow}><View style={styles.fill}><Section>Lugares cercanos</Section></View>
+      <Chip label="Categorías" onPress={() => setNearby(false)} />
+    </View>}
+    <NearbyExplorer active={nearby} />
     {!nearby && <>
     <View style={local.searchRow}>
       <View style={styles.fill}><Section>{categoryGroups.find(item => item.id === group)?.label ?? 'Explora por categoría'}</Section></View>

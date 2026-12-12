@@ -20,12 +20,10 @@ export default function Notices() {
   const styles = useCampusStyles();
   const params = useLocalSearchParams<{ modo?: string; aviso?: string; referencia?: string }>();
   const [nearby, setNearby] = useState(false);
-  const [reference, setReference] = useState<number>();
   const [filter, setFilter] = useState<typeof filters[number]>('todos');
   const [selected, setSelected] = useState<string>();
   useEffect(() => {
     if (params.modo === 'cercanos') setNearby(true);
-    if (params.referencia) setReference(Number(params.referencia) || undefined);
     if (params.aviso) setSelected(params.aviso);
     if (params.modo || params.referencia || params.aviso) router.setParams({ modo: '', referencia: '', aviso: '' });
   }, [params.modo, params.referencia, params.aviso]);
@@ -54,7 +52,7 @@ export default function Notices() {
     {onlyTests && <NoticeTestLabel plural />}
     {list.map(item => <NoticeCard key={item.id} notice={item} showTest={!onlyTests} onPress={() => setSelected(item.id)} />)}
     </>}
-    <NearbyExplorer showNotices active={nearby} initialReference={reference} onNotice={setSelected} />
+    <NearbyExplorer showNotices active={nearby} onNotice={setSelected} onShowAll={() => setNearby(false)} />
     <NoticeDetails selection={selected ? { id: selected } : undefined}
       onSelect={value => setSelected('id' in value ? value.id : undefined)} close={() => setSelected(undefined)} />
   </Page>;

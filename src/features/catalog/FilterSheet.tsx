@@ -7,8 +7,8 @@ import { BottomSheet, IconAction } from '../../shared/components/OverlayControls
 import { Button, Chip, useCampusStyles, type IconName } from '../../shared/components/CampusUI';
 
 
-export function FilterSheet<T>({ value, defaults, summary, onApply, children, title = 'Filtros', showSummary = true, iconOnly = false }: {
-  value: T; defaults: T; summary: string[]; title?: string;
+export function FilterSheet<T>({ value, defaults, summary, onApply, children, title = 'Filtros', triggerLabel, showSummary = true, iconOnly = false }: {
+  value: T; defaults: T; summary: string[]; title?: string; triggerLabel?: string;
   showSummary?: boolean; iconOnly?: boolean;
   onApply: (value: T) => void;
   children: (draft: T, setDraft: (value: T) => void) => ReactNode;
@@ -22,7 +22,7 @@ export function FilterSheet<T>({ value, defaults, summary, onApply, children, ti
     {iconOnly
       ? <IconAction label={summary.length ? 'Filtros activos: ' + summary.length : 'Filtros'} icon="options-outline"
           selected={summary.length > 0} onPress={() => { Keyboard.dismiss(); setDraft(value); setOpen(true); }} />
-      : <Chip label={summary.length ? 'Filtros (' + summary.length + ')' : 'Filtros'} icon="options-outline"
+      : <Chip label={triggerLabel ?? (summary.length ? 'Filtros (' + summary.length + ')' : 'Filtros')} icon={triggerLabel ? 'chevron-down-outline' : 'options-outline'}
           selected={summary.length > 0} onPress={() => { Keyboard.dismiss(); setDraft(value); setOpen(true); }} />}
     {showSummary && !!summary.length && <Text style={styles.meta} numberOfLines={1}>{summary.join(' · ')}</Text>}
     <BottomSheet visible={open} title={title} onClose={() => setOpen(false)} footer={

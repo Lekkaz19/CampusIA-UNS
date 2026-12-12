@@ -41,7 +41,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
 
 export const GeographicMap = memo(function GeographicMap({
   locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
-  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
+  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, proximityGps, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -77,6 +77,7 @@ export const GeographicMap = memo(function GeographicMap({
   finalOverview?: boolean;
   ahead?: Position;
   contextual?: boolean;
+  proximityGps?: Position;
   cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
   const theme = useAppearance();
@@ -136,8 +137,9 @@ export const GeographicMap = memo(function GeographicMap({
   useEffect(() => {
     if (nativeReady && laidOut && resultBounds && !reveal) fitPoints(resultBounds, { top: 60, right: 22, bottom: contextual ? Math.min(size.height * 0.42, 230) : 22, left: 22 }, 0);
   }, [nativeReady, laidOut, resultBounds, reveal, contextual, size.height]);
-  const markers = useMemo(() => locations.filter(place => place.fid !== origin?.fid && place.fid !== selected),
-    [locations, origin?.fid, selected]);
+  const markers = useMemo(() => locations.filter(place => place.fid !== origin?.fid && place.fid !== selected &&
+    (!proximityGps || !place.geometria || separation(proximityGps, place.geometria.coordinates) > 3)),
+    [locations, origin?.fid, selected, proximityGps]);
   const clusters = useMemo(() => {
     const frame = camera ?? region;
     return frame && !coordinates ? clusterLocations(markers, { ...size, ...frame }) : [];
@@ -255,9 +257,11 @@ export const GeographicMap = memo(function GeographicMap({
     </Marker>;
   }
 
-  const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid);
+  const selectedPlace = locations.find(place => place.fid === selected && place.fid !== origin?.fid &&
+    (!proximityGps || !place.geometria || separation(proximityGps, place.geometria.coordinates) > 3));
   const originPoint = origin?.geometria?.coordinates ?? route?.coordinates[0];
-  const showOrigin = originPoint && (coordinates || (origin && (!device || separation(device.position, originPoint) > 5)));
+  const showOrigin = originPoint && (coordinates || (origin && (searchRadius || !device || separation(device.position, originPoint) > 5)));
+  const showDevice = device && !proximityGps && !(searchRadius && originPoint && separation(device.position, originPoint) <= 5);
   const start = showOrigin ? mapCoordinates(originPoint) : undefined;
   const accuracy = device ? visibleGpsAccuracy(device.accuracy) : undefined;
   const end = (destination?.geometria && mapCoordinates(destination.geometria.coordinates)) ??
@@ -308,7 +312,7 @@ export const GeographicMap = memo(function GeographicMap({
       {start && !navigationMode && <Marker key="origen" native coordinate={start} zIndex={3} image={originMarkerImage(origin ? groupNoticeBadge([origin], notices) : undefined)} title={origin && onSelect ? undefined : origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
         accessibilityLabel={origin ? 'Origen · ' + locationName(origin) : 'Origen del recorrido'}
         onPress={origin && onSelect ? () => onSelect(origin) : undefined}>
-        {coordinates ? <View style={styles.startDot} /> : undefined}
+        {coordinates || searchRadius ? <View style={styles.startDot} /> : undefined}
       </Marker>}
       {end && <Marker key="destino" native anchor="bottom" coordinate={end} zIndex={4} title={destination ? 'Destino · ' + locationName(destination) : 'Llegada aproximada'}>
         <View style={styles.destinationMarker}>
@@ -323,9 +327,13 @@ export const GeographicMap = memo(function GeographicMap({
       </Marker>}
       {searchRadius && <Circle center={mapCoordinates(searchRadius.center)} radius={searchRadius.meters}
         fillColor="rgba(33,133,106,0.08)" strokeColor="#21856A" strokeWidth={1} />}
-      {device && accuracy !== undefined && <Circle center={mapCoordinates(device.position)}
+      {showDevice && accuracy !== undefined && <Circle center={mapCoordinates(device.position)}
         radius={accuracy} fillColor="rgba(23,105,210,0.07)" strokeColor="rgba(23,105,210,0.23)" strokeWidth={1} />}
-      {(device || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
+      {proximityGps && <Marker native coordinate={mapCoordinates(proximityGps)} zIndex={6}
+        accessibilityLabel="GPS usado para buscar" title="GPS usado para buscar">
+        <View style={styles.liveDot} />
+      </Marker>}
+      {(showDevice || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
         title={device ? 'Mi ubicación GPS' : 'Última posición aceptada'} zIndex={6}>
         <View style={[styles.liveDot, !device && styles.staleDot]} />
       </Marker>}

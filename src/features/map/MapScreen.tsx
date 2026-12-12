@@ -41,8 +41,10 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [activateGps, setActivateGps] = useState(false);
   const [nearby, setNearby] = useState(false);
-  const [nearbyResults, setNearbyResults] = useState<NearbyMapResults>();
+  const [nearbySnapshot, setNearbyResults] = useState<NearbyMapResults>();
+  const nearbyResults = nearbySnapshot?.referenceId === manualOrigin ? nearbySnapshot : undefined;
   const [nearbySelection, setNearbySelection] = useState<{ fid: number }>();
+  const [returnTo, setReturnTo] = useState<'buscar' | 'avisos'>();
   const [originOpen, setOriginOpen] = useState(false);
   const [pickingOrigin, setPickingOrigin] = useState(false);
   const [originDraft, setOriginDraft] = useState<Location>();
@@ -51,29 +53,42 @@ export default function MapScreen() {
   const [matched, setMatched] = useState<SearchResult>();
   const [alternate, setAlternate] = useState<SearchResult>();
   const search = useCampusSearch(query, undefined, 18, searchOpen);
+  const returnAfterOrigin = useCallback(() => {
+    if (!returnTo) return;
+    setReturnTo(undefined);
+    router.navigate(returnTo === 'buscar' ? '/(tabs)/search' : '/(tabs)/notices');
+  }, [returnTo]);
   useFocusEffect(useCallback(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (originOpen) { Keyboard.dismiss(); setOriginOpen(false); return true; }
-      if (pickingOrigin) { cancelOriginPick(); return true; }
+      if (originOpen) { Keyboard.dismiss(); setOriginOpen(false); returnAfterOrigin(); return true; }
+      if (pickingOrigin) { cancelOriginPick(); returnAfterOrigin(); return true; }
+      if (returnTo) { returnAfterOrigin(); return true; }
       if (nearby) { setNearby(false); setNearbySelection(undefined); return true; }
       if (!searchOpen) return false;
       Keyboard.dismiss(); setSearchOpen(false); return true;
     });
     return () => back.remove();
-  }, [searchOpen, originOpen, pickingOrigin, nearby]));
+  }, [searchOpen, originOpen, pickingOrigin, nearby, returnTo, returnAfterOrigin]));
   const gps = useGps();
   useEffect(() => {
     if (!originOpen) { setActivateGps(false); return; }
     if (activateGps && gps.status === 'ready') {
       useAutomaticOrigin();
       setOriginOpen(false);
+      returnAfterOrigin();
     }
-  }, [originOpen, activateGps, gps.status, useAutomaticOrigin]);
+  }, [originOpen, activateGps, gps.status, useAutomaticOrigin, returnAfterOrigin]);
   const navigation = useNavigationSession();
   useGpsWhileFocused();
   const [centerWhenReady, setCenterWhenReady] = useState(false);
   const device = gps.fix && quality(gps.fix) !== 'stale' ? gps.fix : undefined;
-  const { ubicacion } = useLocalSearchParams<{ ubicacion?: string }>();
+  const { ubicacion, configurarOrigen } = useLocalSearchParams<{ ubicacion?: string; configurarOrigen?: string }>();
+  useFocusEffect(useCallback(() => {
+    if (configurarOrigen !== 'buscar' && configurarOrigen !== 'avisos') return;
+    setReturnTo(configurarOrigen);
+    setSearchOpen(false); setOriginOpen(true);
+    router.setParams({ configurarOrigen: '' });
+  }, [configurarOrigen]));
   const [reveal, setReveal] = useState<{ position: Position }>();
   useEffect(() => {
     if (!centerWhenReady || !device) return;
@@ -168,6 +183,8 @@ export default function MapScreen() {
           </>}
         </FilterSheet>
       </ScreenHeading>
+      {returnTo && <Chip label={returnTo === 'buscar' ? 'Volver a Buscar' : 'Volver a Avisos'} icon="arrow-back-outline"
+        onPress={() => { Keyboard.dismiss(); setOriginOpen(false); cancelOriginPick(); returnAfterOrigin(); }} />}
       {searchOpen && <SearchBar>
         <TextInput accessibilityLabel="Buscar en el mapa" placeholder="Lugar, aula o servicio"
           autoFocus value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none"
@@ -187,9 +204,10 @@ export default function MapScreen() {
       </View>}
     </View>
     <View style={local.mapArea}>
-      <GeographicMap locations={nearby ? nearbyResults?.places ?? EMPTY_LOCATIONS : pickingOrigin ? originCandidates : markers} campusLocations={campus} origin={nearby ? undefined : pickingOrigin ? originDraft : origin}
-        contextual={nearby} searchRadius={nearby ? nearbyResults?.radius : undefined}
-        notices={notices.locations} selected={nearby ? nearbyResults?.selected : pickingOrigin ? undefined : selected} reveal={nearby ? nearbyResults?.reveal : reveal} onSelect={select} onGroup={setGroup} showPathContrast controlTop={62} selectGroupsDirectly={pickingOrigin} device={device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
+      <GeographicMap locations={pickingOrigin ? originCandidates : nearby ? nearbyResults?.places ?? EMPTY_LOCATIONS : markers} campusLocations={campus} origin={pickingOrigin ? originDraft : origin}
+        contextual={nearby} proximityGps={nearby && !pickingOrigin ? nearbyResults?.gps : undefined}
+        searchRadius={nearby && !pickingOrigin ? nearbyResults?.radius : undefined}
+        notices={notices.locations} selected={pickingOrigin ? undefined : nearby ? nearbyResults?.selected : selected} reveal={nearby ? nearbyResults?.reveal : reveal} onSelect={select} onGroup={setGroup} showPathContrast controlTop={62} selectGroupsDirectly={pickingOrigin} device={nearby && !origin ? undefined : device} onLocate={locate} onCameraInteraction={cancelCenter} preferredPathContrast={account?.preferencias.mapa_satelital} />
       {!nearby && locations.status !== 'success' && <View style={local.notice}>
         <RequestFeedback resource={locations} label="Cargando ubicaciones del campus…" />
         {locations.status === 'error' && <Text style={ui.meta}>Los caminos locales siguen visibles.</Text>}
@@ -237,24 +255,24 @@ export default function MapScreen() {
       </View>}
       {originOpen && <View style={local.originPanel} pointerEvents="box-none">
         <OriginPicker inline open locations={campus} origin={origin} onOpenChange={setOriginOpen}
-          onSelect={chooseOrigin} onMap={() => { setGroup([]); setPickingOrigin(true); }}
-          onGps={() => { if (gps.status === 'ready') useAutomaticOrigin(); else { setActivateGps(true); gps.request(); } }} />
+          onSelect={fid => { chooseOrigin(fid); returnAfterOrigin(); }} onMap={() => { setGroup([]); setPickingOrigin(true); }}
+          onGps={() => { if (gps.status === 'ready') { useAutomaticOrigin(); returnAfterOrigin(); } else { setActivateGps(true); gps.request(); } }} />
       </View>}
-      <View style={nearby ? local.nearbyPanel : local.hidden}>
+      <View style={nearby && !originOpen && !pickingOrigin ? local.nearbyPanel : local.hidden}>
         {nearby && <ScreenHeading title="Lugares cercanos">
           <IconAction label="Cerrar lugares cercanos" icon="close-outline"
             onPress={() => { setNearby(false); setNearbySelection(undefined); }} />
         </ScreenHeading>}
         <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={local.resultsContent}>
-          <NearbyExplorer active={nearby} campusLocations={campus} onMapResults={setNearbyResults} mapSelection={nearbySelection} />
+          <NearbyExplorer active={nearby} campusLocations={campus} onMapResults={setNearbyResults} mapSelection={nearbySelection} onConfigure={() => setOriginOpen(true)} />
         </ScrollView>
       </View>
       {pickingOrigin && <View style={local.pickCard}>
         <Text style={ui.rowTitle}>{originDraft ? locationName(originDraft) : 'Elige el punto de partida en el mapa'}</Text>
         <View style={local.actions}>
-          <View style={ui.fill}><Button label="Cancelar" compact secondary onPress={cancelOriginPick} /></View>
+          <View style={ui.fill}><Button label="Cancelar" compact secondary onPress={() => { cancelOriginPick(); returnAfterOrigin(); }} /></View>
           <View style={ui.fill}><Button label="Confirmar origen" compact disabled={!originDraft}
-            onPress={() => { if (originDraft) chooseOrigin(originDraft.fid); cancelOriginPick(); }} /></View>
+            onPress={() => { if (originDraft) chooseOrigin(originDraft.fid); cancelOriginPick(); returnAfterOrigin(); }} /></View>
         </View>
       </View>}
       {!originOpen && !pickingOrigin && !nearby && navigation.session && !navigation.session.end &&

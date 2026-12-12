@@ -7,7 +7,7 @@ import { noticeApi } from './noticeService';
 import { adminApi, type ManagedNotice } from '../admin/admin';
 import { useCampusResource } from '../../shared/hooks/useCampusResource';
 import { RequestFeedback } from '../catalog/CatalogUI';
-import { Button, Empty, Row, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
+import { Button, Empty, Page, Section, useCampusStyles } from '../../shared/components/CampusUI';
 
 import { FilterOptions, FilterSheet } from '../catalog/FilterSheet';
 import { NoticeCard, NoticeMeta, NoticeTag, NoticeTestLabel } from './NoticeCard';
@@ -37,7 +37,6 @@ export default function ManageNotices() {
   const allowed = canManageNotices(role) ? token : undefined;
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Todos');
-  const [statusOpen, setStatusOpen] = useState(false);
   const [status, setStatus] = useState('Todos');
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<ManagedNotice>();
@@ -95,22 +94,26 @@ export default function ManageNotices() {
 
   return <Page header>
     {!!feedback && <Text accessibilityLiveRegion="polite" style={sheetStyles.success}>{feedback}</Text>}
-    <View style={{ alignSelf: 'flex-end' }}><Button compact icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} /></View>
-    <SearchControls field={<TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }} placeholder="Buscar por título o descripción"
-        placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text }} maxLength={120} />} action={<FilterSheet iconOnly showSummary={false} value={category} defaults="Todos"
-        summary={category === 'Todos' ? [] : [noticeLabels[category]]}
-        onApply={value => { setCategory(value); setOffset(0); }}>
+    <SearchControls field={<TextInput value={search} onChangeText={value => { setSearch(value); setOffset(0); }}
+      placeholder="Buscar por título o descripción" accessibilityLabel="Buscar avisos"
+      placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, minHeight: 44 }} maxLength={120} />} action={null} />
+    <View style={[styles.wrap, { justifyContent: 'space-between', alignItems: 'center' }]}>
+      <FilterSheet value={{ status, category }} defaults={{ status: 'Todos', category: 'Todos' }}
+        summary={[status, category].filter(value => value !== 'Todos').map(value => noticeLabels[value])} showSummary={false}
+        onApply={value => { setStatus(value.status); setCategory(value.category); setOffset(0); }}>
         {(draft, set) => <>
+          <Section>Estado de publicación</Section>
+          <FilterOptions options={noticeStates} value={draft.status} label={value => noticeLabels[value]}
+            appearance={noticeStateOption} onChange={status => set({ ...draft, status })} />
           <Section>Categoría</Section>
-          <FilterOptions options={['Todos', ...noticeCategories]} value={draft} label={value => noticeLabels[value]} appearance={noticeCategoryOption}
-            onChange={set} />
+          <FilterOptions options={['Todos', ...noticeCategories]} value={draft.category}
+            label={value => value === 'Todos' ? 'Todas' : noticeLabels[value]} appearance={noticeCategoryOption}
+            onChange={category => set({ ...draft, category })} />
         </>}
-      </FilterSheet>} />
-    <Row compact title={'Estado · ' + noticeLabels[status]} icon="filter-outline" onPress={() => setStatusOpen(true)} />
-    <BottomSheet visible={statusOpen} title="Estado de publicación" onClose={() => setStatusOpen(false)}>
-      <FilterOptions options={noticeStates} value={status} label={value => noticeLabels[value]} appearance={noticeStateOption}
-        onChange={value => { setStatus(value); setOffset(0); setStatusOpen(false); }} />
-    </BottomSheet>
+      </FilterSheet>
+      <Button compact icon="add-outline" label="Nuevo aviso" onPress={() => openEditor()} />
+    </View>
+    <Text style={styles.meta}>{noticeLabels[status]} · {category === 'Todos' ? 'Todas las categorías' : noticeLabels[category]}</Text>
     <RequestFeedback resource={list} label="Cargando avisos…" />
     {list.refreshing && <View style={sheetStyles.refresh} accessibilityLiveRegion="polite">
       <ActivityIndicator size="small" color={colors.accent} />

@@ -11,8 +11,7 @@ import { RequestFeedback } from './CatalogUI';
 import { GeographicMap } from '../map/GeographicMap';
 import { NoticeCard, NoticeTestLabel } from '../notices/NoticeCard';
 import { BottomSheet, IconAction } from '../../shared/components/OverlayControls';
-import { FilterOptions, FilterSheet, FilterToggle } from './FilterSheet';
-import { OriginPicker } from '../navigation/OriginPicker';
+import { FilterOptions, FilterSheet } from './FilterSheet';
 import { useCampusNotices, useNoticeResource } from '../notices/CampusNotices';
 import { campusCategoryVisual, campusPlaceVisual } from './campusCategories';
 import { locationEntry, locationName } from './catalogEntry';
@@ -23,7 +22,9 @@ import { useCampus } from '../auth/session';
 
 const radii = [50, 100, 200, 300] as const;
 export type NearbyMapResults = {
+  referenceId?: number;
   places: NearbyPlace[];
+  gps?: Position;
   radius?: { center: Position; meters: number };
   selected?: number;
   reveal?: { position: Position };
@@ -38,16 +39,13 @@ const services = { sanitarios: 'Servicios higiénicos', bibliotecas: 'Biblioteca
   laboratorios: 'Laboratorios', comedor: 'Comedor' } as const;
 const noticeTypes = { evento: 'Eventos', mantenimiento: 'Mantenimiento', comunicado: 'Comunicados', importante: 'Importantes' } as const;
 
-export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice, initialMap = false, onMapResults, campusLocations, mapSelection, contextualReference = false }: {
-  onMapResults?: (value: NearbyMapResults) => void; campusLocations?: Location[]; mapSelection?: { fid: number }; contextualReference?: boolean;
+export function NearbyExplorer({ showNotices = false, active = true, initialReference, onNotice, initialMap = false, onMapResults, campusLocations, mapSelection, onConfigure, onShowAll }: {
+  onMapResults?: (value: NearbyMapResults) => void; campusLocations?: Location[]; mapSelection?: { fid: number }; onConfigure?: () => void; onShowAll?: () => void;
   showNotices?: boolean; active?: boolean; initialMap?: boolean; initialReference?: number; onNotice?: (id: string) => void;
 }) {
   const theme = useAppearance();
   const local = localFor(theme);
   const styles = useCampusStyles();
-  const [referenceId, setReference] = useState<number | undefined>(initialReference);
-  const [referenceMenu, setReferenceMenu] = useState(false);
-  const [referencePicker, setReferencePicker] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<number>();
   const [reveal, setReveal] = useState<{ position: Position }>();
@@ -56,19 +54,17 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
   const [category, setCategory] = useState<number>();
   const [service, setService] = useState<NearbyQuery['servicio']>();
   const [noticeType, setNoticeType] = useState<NearbyQuery['tipo_aviso']>();
-  const [high, setHigh] = useState(false);
   const [map, setMap] = useState(initialMap);
   const [measurement, setMeasurement] = useState<GpsMeasurement>();
   const gps = useGps();
   const { favorites, toggleFavorite, activity, manualOrigin } = useCampus();
+  const referenceId = manualOrigin ?? initialReference;
   const notices = useCampusNotices();
   const focused = useIsFocused();
   useGpsWhileFocused(active && !referenceId);
   const catalog = useCampusResource(active && !campusLocations ? 'campus' : undefined, places);
   const filters = useCampusResource(active ? 'campus' : undefined, categories);
   const locations = campusLocations ?? (catalog.status === 'success' ? catalog.data : emptyLocations);
-  const routeOrigin = locations.find(item => item.fid === manualOrigin && item.geometria);
-  useEffect(() => { if (initialReference) setReference(initialReference); }, [initialReference]);
   const reference = locations.find(item => item.fid === referenceId);
   const allowed = !!gps.fix && gps.status !== 'outside' && !!toMeasurement(gps.fix);
   const usable = measurement && Date.now() - Date.parse(measurement.medido) <= GPS.maxAge ? measurement : undefined;
@@ -80,23 +76,31 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
     if (data) setMeasurement(data);
   }, [active, focused, allowed, gps.fix, usable, referenceId, showNotices]);
 
+  useEffect(() => {
+    setSelected(undefined); setReveal(undefined); setGroup([]);
+    if (referenceId) setMeasurement(undefined);
+  }, [referenceId]);
+
   const query: NearbyQuery | undefined = !active ? undefined : referenceId ? { referencia: referenceId, radio: radius, categoria: category } :
     usable && gps.status !== 'outside' ? { gps: usable, radio: radius, categoria: category } : undefined;
   const placesState = useCampusResource(query && !showNotices ? JSON.stringify({ ...query, servicio: service }) : undefined,
     loadPlaces, 0, true, focused);
   const noticesState = useNoticeResource(query && showNotices ? JSON.stringify({ ...query, tipo_aviso: noticeType,
-    importancia_alta: high, incluir_pruebas: __DEV__ }) : undefined, loadNotices, focused);
+    incluir_pruebas: __DEV__ }) : undefined, loadNotices, focused);
   const state = showNotices ? noticesState : placesState;
   const items = query && placesState.status === 'success' && placesState.data.estado === 'ok' ? placesState.data.resultados : emptyPlaces;
-  const center = reference?.geometria?.coordinates ?? (measurement ? [measurement.longitud, measurement.latitud] as const : undefined);
+  const center: Position | undefined = referenceId ? reference?.geometria?.coordinates :
+    query?.gps ? [query.gps.longitud, query.gps.latitud] : undefined;
   const longitude = center?.[0];
   const latitude = center?.[1];
-  const validCenter = !!query && placesState.status === 'success' && placesState.data.estado === 'ok';
+  const validGps = !referenceId && !!query && !(placesState.status === 'success' && placesState.data.estado !== 'ok');
+  const showRadius = !!reference?.geometria || validGps;
   useEffect(() => {
-    if (!active || !onMapResults) return;
-    onMapResults({ places: items, selected, reveal, radius: validCenter && longitude !== undefined && latitude !== undefined
-      ? { center: [longitude, latitude], meters: radius } : undefined });
-  }, [active, onMapResults, items, selected, reveal, validCenter, longitude, latitude, radius]);
+    if (!active || !focused || !onMapResults) return;
+    const point: Position | undefined = longitude === undefined || latitude === undefined ? undefined : [longitude, latitude];
+    onMapResults({ referenceId, places: items, selected, reveal, gps: validGps ? point : undefined,
+      radius: showRadius && point ? { center: point, meters: radius } : undefined });
+  }, [active, focused, onMapResults, referenceId, items, selected, reveal, validGps, showRadius, longitude, latitude, radius]);
   useEffect(() => {
     if (!mapSelection) return;
     setSelected(mapSelection.fid); setExpanded(true);
@@ -113,37 +117,30 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
     }
   };
   const categoryChoices = filters.status === 'success' ? filters.data : [];
-  const searchFilters = { category, service, noticeType, high };
+  const searchFilters = { category, service };
   const summary = [categoryChoices.find(item => item.id === category)?.nombre,
-    service && services[service], noticeType && noticeTypes[noticeType], high ? 'Importancia alta' : undefined].filter((label): label is string => !!label);
-  function setOrigin(id?: number) {
-    setReference(id); setReferenceMenu(false); setReferencePicker(false); setSelected(undefined); setReveal(undefined);
-    if (!id) { setMeasurement(undefined); gps.request(); }
-  }
+    service && services[service]].filter((label): label is string => !!label);
+  const configure = onConfigure ?? (() => router.navigate({ pathname: '/(tabs)/map',
+    params: { configurarOrigen: showNotices ? 'avisos' : 'buscar' } }));
   function select(place: Location) {
     setSelected(place.fid);
     if (place.geometria) setReveal({ position: place.geometria.coordinates });
   }
   if (!active) return null;
   return <>
-    <BottomSheet visible={referenceMenu} title="Buscar cerca de" onClose={() => setReferenceMenu(false)}>
-      <Row title="Mi ubicación actual" detail="Utilizar el GPS del dispositivo" icon="locate-outline" tone="navy" onPress={() => setOrigin()} />
-      <Row title="Origen de mi ruta" detail={routeOrigin ? locationName(routeOrigin) : 'Elige primero un origen manual de ruta'}
-        icon="navigate-outline" tone="navy" onPress={routeOrigin ? () => setOrigin(routeOrigin.fid) : undefined} />
-      <Row title="Elegir lugar del campus" detail="Buscar desde una referencia manual" icon="location-outline" tone="green"
-        onPress={() => { setReferenceMenu(false); setReferencePicker(true); }} />
-    </BottomSheet>
-    <OriginPicker inline={!!onMapResults || contextualReference} locations={locations.filter(item => !!item.geometria)} origin={reference} mode="catalog"
-      open={referencePicker} onOpenChange={setReferencePicker} onSelect={setOrigin} sheetTitle="Elegir lugar del campus" />
-    <View style={styles.wrap}>
-      <View style={styles.fill}><Row compact title={referenceId ? reference ? locationName(reference) : 'Referencia del campus' : 'Mi ubicación actual'}
-      detail={referenceId ? 'Referencia manual' : allowed ? 'GPS disponible' : acquiring ? 'Ubicando el dispositivo…' : gps.message} icon={referenceId ? 'location-outline' : 'locate-outline'} tone="navy"
-      onPress={() => setReferenceMenu(true)} /></View>
-      <IconAction label={gps.status === 'blocked' && !referenceId ? 'Abrir Ajustes' : referenceId ? 'Actualizar resultados' : 'Actualizar ubicación'} icon="refresh-outline" onPress={refresh} />
-      <FilterSheet iconOnly value={searchFilters} defaults={{ category: undefined, service: undefined, noticeType: undefined, high: false }}
+    <View style={local.count}>
+      <View style={styles.fill}>
+        <Text style={styles.rowTitle}>{referenceId
+          ? (showNotices ? 'Avisos cerca de ' : 'Desde ') + (reference ? locationName(reference) : 'referencia del campus')
+          : 'Mi ubicación GPS'}</Text>
+        <Text style={styles.meta} accessibilityLiveRegion="polite">{referenceId ? 'Referencia manual' :
+          allowed ? 'GPS disponible' : acquiring ? 'Obteniendo ubicación…' : gps.message}</Text>
+      </View>
+      {!!query && <IconAction label={referenceId ? 'Actualizar resultados' : 'Actualizar ubicación'}
+        icon="refresh-outline" onPress={refresh} />}
+      {!showNotices && <FilterSheet iconOnly value={searchFilters} defaults={{ category: undefined, service: undefined }}
         summary={summary} showSummary={false} onApply={value => {
-          freshenFilters(); setCategory(value.category); setService(value.service); setNoticeType(value.noticeType);
-          setHigh(value.high); setSelected(undefined); setReveal(undefined);
+          freshenFilters(); setCategory(value.category); setService(value.service); setSelected(undefined); setReveal(undefined);
         }}>
         {(draft, set) => <>
           <Section>Categoría del lugar</Section>
@@ -155,35 +152,31 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
               const expected = compatibleCategory(categoryChoices, draft.service);
               set({ ...draft, category, service: category && expected && expected !== category ? undefined : draft.service });
             }} />
-          <Section>{showNotices ? 'Tipo de aviso' : 'Servicio'}</Section>
-          {showNotices ? <>
-            <FilterOptions options={[undefined, ...Object.keys(noticeTypes) as (keyof typeof noticeTypes)[]]}
-              value={draft.noticeType} label={key => key ? noticeTypes[key] : 'Todos'} appearance={() => ({ icon: 'notifications-outline' })}
-              onChange={noticeType => set({ ...draft, noticeType })} />
-            <FilterToggle label="Importancia alta" value={draft.high} onChange={high => set({ ...draft, high })} />
-          </> : <FilterOptions options={[undefined, ...Object.keys(services) as (keyof typeof services)[]]}
+          <Section>Servicio</Section>
+          <FilterOptions options={[undefined, ...Object.keys(services) as (keyof typeof services)[]]}
             value={draft.service} label={key => key ? services[key] : 'Todos'} appearance={() => ({ icon: 'information-circle-outline' })}
             onChange={service => {
               const expected = compatibleCategory(categoryChoices, service);
               set({ ...draft, service, category: draft.category && expected ? expected : draft.category });
-            }} />}
-          {!showNotices && <Text style={styles.meta}>Al elegir un servicio se ajusta la categoría si son incompatibles.</Text>}
+            }} />
         </>}
-      </FilterSheet>
+      </FilterSheet>}
     </View>
     <RadiusSelector options={radii} value={radius} onChange={value => { freshenFilters(); setRadius(value); setSelected(undefined); setReveal(undefined); }} />
     {!!summary.length && <View style={styles.wrap}>
       {category != null && <Chip icon="close-outline" label={categoryChoices.find(item => item.id === category)?.nombre ?? 'Categoría'}
         onPress={() => { freshenFilters(); setCategory(undefined); }} />}
       {service && <Chip icon="close-outline" label={services[service]} onPress={() => { freshenFilters(); setService(undefined); }} />}
-      {noticeType && <Chip icon="close-outline" label={noticeTypes[noticeType]} onPress={() => { freshenFilters(); setNoticeType(undefined); }} />}
-      {high && <Chip icon="close-outline" label="Importancia alta" onPress={() => { freshenFilters(); setHigh(false); }} />}
     </View>}
-    {!query && <View style={local.count}>
-      <Text style={[styles.meta, styles.fill]} accessibilityLiveRegion="polite">
-        {acquiring ? 'Esperando una medición GPS reciente.' : 'Puedes buscar desde un lugar del Campus I.'}
-      </Text>
-      <Chip label="Elegir lugar" icon="location-outline" onPress={() => setReferencePicker(true)} />
+    {showNotices && <FilterSheet title="Categoría de aviso" triggerLabel={noticeType ? noticeTypes[noticeType] : 'Todas las categorías'} value={noticeType} defaults={undefined}
+      summary={noticeType ? [noticeTypes[noticeType]] : []} showSummary={false} onApply={value => { freshenFilters(); setNoticeType(value); }}>
+      {(draft, set) => <FilterOptions options={[undefined, ...Object.keys(noticeTypes) as (keyof typeof noticeTypes)[]]}
+        value={draft} label={key => key ? noticeTypes[key] : 'Todas las categorías'}
+        appearance={() => ({ icon: 'notifications-outline' })} onChange={set} />}
+    </FilterSheet>}
+    {!query && <View style={styles.wrap}>
+      {!acquiring && <Chip label="Configurar ubicación en Mapa" icon="location-outline" onPress={configure} />}
+      {onShowAll && <Chip label="Ver todos los avisos" onPress={onShowAll} />}
     </View>}
     {!referenceId && !allowed && !!query && <Text style={styles.meta} accessibilityLiveRegion="polite">
       Resultados de la última ubicación consultada. Actualiza la ubicación para buscar desde tu posición actual.
@@ -192,7 +185,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
       <RequestFeedback resource={placesState} label="Consultando lugares próximos…" />}
     {state.status === 'success' && state.data.estado !== 'ok' &&
       <Empty title="Ubicación no disponible" detail={state.data.mensaje ?? 'Elige una referencia del campus.'}>
-        <Chip label="Elegir lugar" onPress={() => setReferencePicker(true)} />
+        <Chip label="Configurar ubicación en Mapa" onPress={configure} />
       </Empty>}
     {state.status === 'success' && state.data.estado === 'ok' && <>
       <View style={local.count}>
@@ -203,19 +196,21 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
           <Chip label="Mapa" selected={map} onPress={() => { setMap(true); setReveal(undefined); }} />
         </View>}
       </View>
-      {!state.data.resultados.length && <Empty title="Sin resultados en este radio" detail="Cambia los filtros o amplía el radio.">
+      {!state.data.resultados.length && <View style={local.empty}>
+        <Text style={styles.rowTitle}>{showNotices ? 'Sin avisos cercanos' : 'Sin lugares en este radio'}</Text>
         <View style={styles.wrap}>
           {radius < 300 && <Chip label="Ampliar radio" onPress={() => { freshenFilters(); setRadius(radii[radii.indexOf(radius) + 1]); }} />}
           {!!summary.length && <Chip label="Limpiar filtros" onPress={() => {
-            freshenFilters(); setCategory(undefined); setService(undefined); setNoticeType(undefined); setHigh(false);
+            freshenFilters(); setCategory(undefined); setService(undefined);
           }} />}
+          {onShowAll && <Chip label="Ver todos los avisos" onPress={onShowAll} />}
         </View>
-      </Empty>}
+      </View>}
     </>}
     {!showNotices && !onMapResults && placesState.status === 'success' && placesState.data.estado === 'ok' && center && map && <>
       <View style={local.map}><GeographicMap locations={items} notices={notices.locations}
         searchRadius={{ center: [center[0], center[1]], meters: radius }} selected={selected} reveal={reveal}
-        device={!referenceId && allowed ? gps.fix : undefined} origin={reference}
+        proximityGps={validGps ? center : undefined} origin={reference}
         onSelect={place => setSelected(place.fid)} onGroup={setGroup} /></View>
       <BottomSheet visible={group.length > 0} title="Resultados agrupados" onClose={() => setGroup([])}>
         {group.map(place => <Row key={place.fid} title={locationName(place)} icon="location-outline"
@@ -251,7 +246,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
         </View>
       </View>;
     })}
-    {showNotices && noticesState.status === 'success' && <>
+    {showNotices && noticesState.status === 'success' && noticesState.data.estado === 'ok' && <>
       {!!noticesState.data.resultados.length && noticesState.data.resultados.every(item => item.prueba) && <NoticeTestLabel plural />}
       {noticesState.data.resultados.map(item => <NoticeCard key={item.id} notice={item}
         distance={Math.round(item.distancia_m)} onPress={() => onNotice?.(item.id)} />)}
@@ -260,6 +255,7 @@ export function NearbyExplorer({ showNotices = false, active = true, initialRefe
 }
 
 const localFor = themed(({ colors }) => StyleSheet.create({
+  empty: { gap: 5 },
   actions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   count: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   map: { height: 280, borderRadius: 15, overflow: 'hidden' },
