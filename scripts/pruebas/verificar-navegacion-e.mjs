@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from '../../src/features/map/routeViewport.ts';
 import { replay } from './caracterizar_campo_h644.mjs';
-import { exitNavigation, prepareNavigation, finishNavigation, distanceSummary, arrivalNeedsWarning, record, stopped } from '../../src/features/navigation/navigationSessionModel.ts';
+import { exitNavigation, prepareNavigation, finishNavigation, distanceSummary, arrivalNeedsWarning, record, reusePreparedNavigation, stopped } from '../../src/features/navigation/navigationSessionModel.ts';
 import { campusApi } from '../../src/shared/services/campus.ts';
 import { activeNavigationFix, advance, buildTrack, canStartNavigation, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, meters, NAV, navigationMetrics,
   pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
@@ -78,7 +78,8 @@ const nearbySheet = readFileSync(new URL('../../src/features/notices/NavigationN
 assert.doesNotMatch(consultSource, /remember(?:Catalog|Gps)Route|saveNavigation/);
 assert.match(consultSource, /setPlaying\(false\); setStarted\(false\); setFrame\(0\)/);
 assert.match(sessionModel, /progress:emptyProgress\(\),\s*stage:'preparing'/);
-assert.match(sessionSource, /update\(prepareNavigation\(scope.current, target\)\)/);
+assert.match(sessionSource, /const initial = prepareNavigation\(scope.current, target\)/);
+assert.match(sessionSource, /update\(seeded \?\? \{ \.\.\.initial, previewRoute \}\)/);
 assert.match(sessionSource, /activeNavigationFix\(status, reading, value.minReading\)\) return 'unavailable';\s*void calculate\(value, reading, 'reroute'\)/);
 assert.match(consultSource, /const canNavigate = !sameOrigin && live/);
 assert.match(navigationScreen, /!session.end && showGpsStatus && <View/);
@@ -264,6 +265,14 @@ for (const location of locations) {
     const measurement = { longitud, latitud, precision_m: 3, medido: new Date().toISOString() };
     const reply = await campusApi.coordinateRoute(measurement, 10, signal);
     if (reply.estado !== 'ok') continue;
+    const measured = Date.parse(measurement.medido);
+    const preparing = prepareNavigation('test', { fid: 10, name: 'EPISI' }, measured);
+    const live = { ...fix, accuracy: 3, timestamp: measured };
+    assert.equal(reusePreparedNavigation(preparing, { route: reply, reading: measurement }, live, measured)?.stage, 'active');
+    assert.equal(reusePreparedNavigation(preparing, { route: reply, reading: measurement },
+      { ...live, timestamp: measured + 46_000 }, measured + 46_000), undefined);
+    assert.equal(reusePreparedNavigation(preparing, { route: reply, reading: measurement },
+      { ...live, position: [0, 0] }, measured), undefined);
     const rerouted = buildTrack(reply.geometria.coordinates);
     assert.equal(reply.destino, 10);
     assert.ok(meters(rerouted.points[0], reply.validacion.conexion.punto.coordinates) < 1);
