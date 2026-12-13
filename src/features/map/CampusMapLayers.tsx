@@ -37,9 +37,9 @@ export const campusPathPositions = campusPaths.flatMap(path => path.geometry.typ
 // Ejes ya levantados en la propuesta. El ancho de los trazos es simbología de pantalla.
 const visualWalks = new Map([
   ['camino:37', -3], ['camino:38', -2], ['camino:56', -2], ['camino:57', 0], ['camino:58', 0],
-  ['camino:94', 0], ['camino:95', 0], ['camino:96', 0],
-  ['camino:97', 0], ['camino:98', 0], ['camino:99', 0],
 ]);
+const plazaLines = new Set(['way/1199260837', 'way/1199260838']);
+const nursingFootprint = 'google-ob:8c181891fbabdfb5';
 const localDetails = proposedMap.features.flatMap(feature => {
   if (feature.id === 'ubicacion:7' && feature.geometry.type === 'Point') {
     return [{ ...feature, id: 'detalle:fuente-plaza-central', properties: { kind: 'fountain_symbol' } }];
@@ -48,7 +48,8 @@ const localDetails = proposedMap.features.flatMap(feature => {
   if (from === undefined || feature.geometry.type !== 'LineString') return [];
   return [{ ...feature, id: 'detalle:' + feature.id,
     geometry: { ...feature.geometry, coordinates: feature.geometry.coordinates.slice(from) },
-    properties: { kind: 'walk_surface', campusPaving: true } }];
+    properties: { kind: 'walk_surface', campusPaving: true,
+      nursingWalk: feature.id === 'camino:37' || feature.id === 'camino:38' } }];
 });
 
 // Detecciones retiradas de la visualización después de revisar el baño y la plaza.
@@ -62,11 +63,14 @@ const osmContext = { type: 'FeatureCollection', features: [
   ...(cartographyPreview ? proposedMap.features : [
     ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
   ]),
-  ...interior.features.map(feature => feature.id === 'way/607820007'
+  ...interior.features.filter(feature => !plazaLines.has(feature.id)).map(feature => feature.id === 'way/607820007'
     ? { ...feature, properties: { ...feature.properties, kind: 'pedestrian_area' } } : feature),
   ...localDetails,
   ...microsoftFootprints.features,
-  ...googleFootprints.features.filter(feature => !hiddenFootprints.has(feature.id)),
+  ...googleFootprints.features.filter(feature => !hiddenFootprints.has(feature.id)).map(feature =>
+    feature.id === nursingFootprint
+      ? { ...feature, properties: { ...feature.properties, nursingFootprint: true } }
+      : feature),
 ] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
 export const cartographySourceId = cartographyPreview ? 'campus-propuesta-' + cartographyRevision : 'entorno-osm';
 export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];
@@ -76,7 +80,9 @@ export const osmBuildingLabels = osmContext.features.flatMap(feature => {
     ? [{ id: feature.id, name, position: labelPosition as Position }] : [];
 });
 
-export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone; walking: boolean; showProposalPaths: boolean }) {
+export function OSMContext({ tone, walking, showProposalPaths, nursingSelected }: {
+  tone: MapTone; walking: boolean; showProposalPaths: boolean; nursingSelected: boolean;
+}) {
   const ink = palette[tone];
   const serviceRoad: FilterSpecification =
     ['any', ['==', ['get', 'kind'], 'service_road'], ['==', ['get', 'pathType'], 'vehicular/peatonal']];
@@ -117,7 +123,8 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
         'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.4, 19, 5, 21, 10] }} />
     <Layer key="superficie-senderos-osm" id="superficie-senderos-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'walk_surface']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ['case', ['==', ['get', 'campusPaving'], true], ink.paving,
+      paint={{ 'line-color': ['case', ['==', ['get', 'nursingWalk'], true], tone === 'dark' ? '#988464' : '#C9B090',
+          ['==', ['get', 'campusPaving'], true], ink.paving,
           ['match', ['get', 'surface'], ['paving_stones', 'sett', 'brick'], ink.paving, ink.pavement]],
         'line-opacity': .92, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .7, 19, 3.5, 21, 8] }} />
     <Layer key="explanada-simbolica-plaza-central" id="explanada-simbolica-plaza-central" type="circle" minzoom={17}
@@ -135,6 +142,10 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
         'fill-opacity': ['interpolate', ['linear'], ['zoom'], 16, .08, 19, .5] }} />
     <Layer key="edificios-osm" id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building], 'fill-outline-color': ink.buildingEdge }} />
+    <Layer key="contorno-enfermeria" id="contorno-enfermeria" type="line" minzoom={16}
+      filter={['==', ['get', 'nursingFootprint'], true]}
+      paint={{ 'line-color': nursingSelected ? (tone === 'dark' ? '#82B5F5' : '#1769D2') : ink.buildingEdge,
+        'line-width': nursingSelected ? 2 : 1.2 }} />
     <Layer key="alineaciones-arbolado-osm" id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
       paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-opacity': .42 }} />
     <Layer key="arbolado-osm" id="arbolado-osm" type="circle" minzoom={16} filter={['==', ['get', 'kind'], 'tree']}

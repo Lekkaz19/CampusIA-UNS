@@ -335,7 +335,8 @@ export const GeographicMap = memo(function GeographicMap({
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
-      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} />
+      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths}
+        nursingSelected={selectedPlace?.fid === 17} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
         <View style={styles.labeledPlace}>
@@ -354,7 +355,8 @@ export const GeographicMap = memo(function GeographicMap({
           description={!onGroup && badge ? 'Incluye ubicaciones con avisos vigentes' : undefined} />;
       })}
       {!coordinates && selectedPlace && renderPlace(selectedPlace, true)}
-      {!coordinates && selected !== undefined && (selectedPlace?.geometria || selected === origin?.fid && origin.geometria) &&
+      {!coordinates && selected !== undefined && selectedPlace?.fid !== 17 &&
+        (selectedPlace?.geometria || selected === origin?.fid && origin.geometria) &&
         <Circle center={mapCoordinates((selectedPlace?.geometria ?? origin!.geometria!).coordinates)} radius={10}
           fillColor="rgba(23,105,210,0.16)" strokeColor="#1769D2" strokeWidth={2} />}
       {coordinates && <Polyline coordinates={coordinates} strokeColor="#FFFFFF" strokeWidth={12} />}
