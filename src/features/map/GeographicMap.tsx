@@ -13,6 +13,7 @@ import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 
 
 import { IconAction } from '../../shared/components/OverlayControls';
+import { cartographyPreview, previewLocation } from './cartographyPreview';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
 import { clusterImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
@@ -40,7 +41,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
   longitudeDelta: LOCAL_REGION.longitudeDelta + 0.014, latitudeDelta: LOCAL_REGION.latitudeDelta + 0.014 });
 
 export const GeographicMap = memo(function GeographicMap({
-  locations, campusLocations = locations, notices = NO_NOTICES, origin, destination, selected, route, preview, onSelect, onGroup,
+  locations: suppliedLocations, campusLocations: suppliedCampus = suppliedLocations, notices = NO_NOTICES, origin: suppliedOrigin, destination, selected, route, preview, onSelect, onGroup,
   showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, proximityGps, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
@@ -81,6 +82,9 @@ export const GeographicMap = memo(function GeographicMap({
   cameraAction?: { kind: 'route' | 'campus' | 'layers' | 'follow' };
 }) {
   const theme = useAppearance();
+  const locations = useMemo(() => cartographyPreview ? suppliedLocations.map(previewLocation) : suppliedLocations, [suppliedLocations]);
+  const campusLocations = useMemo(() => cartographyPreview ? suppliedCampus.map(previewLocation) : suppliedCampus, [suppliedCampus]);
+  const origin = suppliedOrigin ? previewLocation(suppliedOrigin) : undefined;
   const styles = stylesFor(theme);
   const cameraRef = useRef<CameraRef>(null);
   const device = reading && quality(reading) !== 'stale' && reading.position.every(Number.isFinite) ? reading : undefined;
@@ -341,6 +345,7 @@ export const GeographicMap = memo(function GeographicMap({
       </Marker>}
       {preview && <Marker key="peaton" moving coordinate={mapCoordinates(preview)} zIndex={8} image={pedestrianImage} title="Persona caminando · Vista previa" />}
     </Map>
+    {cartographyPreview && <Text style={styles.reviewBadge}>Propuesta cartográfica · Rutas desactivadas</Text>}
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
     }}>UNS · © OpenStreetMap</Text>
@@ -378,6 +383,8 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   pinCenter: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' },
   liveDot: { width: GPS_DOT_SIZE, height: GPS_DOT_SIZE, borderRadius: GPS_DOT_SIZE / 2, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#1769D2' },
   networkDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: '#9A5C0A', backgroundColor: '#FFFFFF' },
+  reviewBadge: { position: 'absolute', left: 6, bottom: 19, borderRadius: 5, backgroundColor: colors.white,
+    color: colors.text, fontWeight: '700', fontSize: 11, paddingHorizontal: 5, paddingVertical: 3 },
   credit: { position: 'absolute', bottom: 4, right: 6, color: colors.navy, backgroundColor: colors.white, fontSize: 10, paddingHorizontal: 5 },
   uncertainty: { position: 'absolute', left: 10, bottom: 10, maxWidth: '70%', borderRadius: 10,
     backgroundColor: colors.white, paddingVertical: 5, paddingHorizontal: 9 },
