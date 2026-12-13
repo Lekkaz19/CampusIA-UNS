@@ -24,6 +24,11 @@ export type Projection = { at: number; separation: number; point: Position; dire
 const scale = (a: Position, b: Position, t: number): Position => [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t];
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const signedTurn = (a: number, b: number) => ((b-a+540)%360)-180;
+export function followBearing(previous: number, direction: number | undefined) {
+  if (direction === undefined || !Number.isFinite(direction)) return previous;
+  const turn = signedTurn(previous, direction);
+  return Math.abs(turn) < 12 ? previous : (previous + clamp(turn, -28, 28) + 360) % 360;
+}
 function bearing(a: Position, b: Position) {
   const [x, y] = metricDelta(a, b);
   return (Math.atan2(x,y) / RAD + 360) % 360;
@@ -71,6 +76,7 @@ export function buildTrack(points: Position[]): Track {
 export function project(track: Track, position: Position, lastAt: number, windowM: number) {
   let nearest: Projection | undefined;
   let nearby: Projection | undefined;
+  let distant: Projection | undefined;
   for (const s of track.segments) {
     const [x,y] = metricDelta(s.a,s.b);
     const [px,py] = metricDelta(s.a,position);
@@ -79,12 +85,13 @@ export function project(track: Track, position: Position, lastAt: number, window
     const item = { at:s.from+s.size*fraction, separation:meters(point,position), point, direction:s.direction };
     if (!nearest || item.separation < nearest.separation) nearest = item;
     if (Math.abs(item.at-lastAt)<=windowM && (!nearby || item.separation < nearby.separation)) nearby = item;
+    if (Math.abs(item.at-lastAt)>windowM && (!distant || item.separation < distant.separation)) distant = item;
   }
   if (!nearest && track.points[0]) {
     nearest = { at:0, separation:meters(track.points[0],position), point:track.points[0], direction:0 };
     nearby = nearest;
   }
-  return { nearest, nearby, ambiguous: !!nearest && (!nearby || nearby.separation - nearest.separation > 4)
+  return { nearest, nearby, distant, ambiguous: !!nearest && (!nearby || nearby.separation - nearest.separation > 4)
       && nearest.separation <= NAV.onRouteM };
 }
 
@@ -114,7 +121,8 @@ export function splitTrack(track: Track, at: number) {
 
 export type Progress = { at: number; travelled: number; sample?: GpsFix; anchor?: GpsFix; projection?: Projection;
   smoothed?: Position; deviation?: { since: number; count: number }; arrival?: { since: number; count: number }; reverse: number;
-  next?: Turn; joiningFrom?: Position; uncreditedSteps?: number; motion?: { direction: number; count: number } };
+  next?: Turn; joiningFrom?: Position; uncreditedSteps?: number; motion?: { direction: number; count: number };
+  recovering?: boolean };
 export const emptyProgress = (): Progress => ({ at:0, travelled:0, reverse:0 });
 export function usableFix(fix: GpsFix | undefined, now = Date.now()): fix is GpsFix & { accuracy: number } {
   return !!fix && fix.accuracy !== null && fix.accuracy > 0 && fix.accuracy <= NAV.maxAccuracyM &&
@@ -175,6 +183,7 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
     smoothed: moving || !previous.smoothed ? fix.position : previous.smoothed };
   if (!anchor || (motion?.count === 1 && previous.sample && !gap)) progress.anchor = previous.sample && !gap ? previous.sample : fix;
   if (gap) {
+    progress.recovering = true;
     progress.deviation=undefined;
     progress.arrival=undefined;
     progress.reverse=0;
@@ -185,6 +194,19 @@ export function advance(track: Track, previous: Progress, fix: GpsFix & { accura
   progress.arrival = closeToArrival ? countEvidence(progress.arrival, fix.timestamp) : undefined;
   const nearArrival = !!progress.arrival && progress.arrival.count >= NAV.arrivalSamples &&
     fix.timestamp - progress.arrival.since >= NAV.arrivalMs;
+  if (progress.recovering && !previous.joiningFrom && moving && nearest &&
+      nearest.separation <= Math.min(6, fix.accuracy) && fix.accuracy <= NAV.arrivalAccuracyM) {
+    const alternative = project(track, fix.position, nearest.at, 24).distant;
+    if (!alternative || alternative.separation > fix.accuracy + nearest.separation) {
+      progress.at = nearest.at;
+      progress.projection = nearest;
+      progress.recovering = undefined;
+      progress.anchor = fix;
+      progress.uncreditedSteps = 0;
+      progress.next = track.turns.find(item => item.at >= progress.at + 2);
+      return { progress, status: nearArrival ? 'near' as const : 'onRoute' as const };
+    }
+  }
   if (matched.ambiguous) {
     progress.deviation=undefined;
     return { progress, status:nearArrival ? 'near' as const : 'ambiguous' as const };

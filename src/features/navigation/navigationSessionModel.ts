@@ -12,7 +12,7 @@ export type NavigationSession = {
   id: string; owner: string; target: NavigationTarget; route?: Route; previewRoute?: Route; track?: Track; progress: Progress;
   stage: Stage; version: number; recalculations: number; committedDistance: number; startedAt?: number;
   activeFrom?: number; activeMs: number; minReading: number; lastRequest?: number; follow: boolean;
-  message?: string; suspended?: boolean; end?: NavigationEnd;
+  message?: string; suspended?: boolean; retryConnection?: boolean; end?: NavigationEnd;
 };
 
 export const stopped = (stage: Stage) => stage === 'paused' || stage === 'ended' || stage === 'arrived' || stage === 'blocked';

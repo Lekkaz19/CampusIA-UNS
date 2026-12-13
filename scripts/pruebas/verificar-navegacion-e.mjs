@@ -4,7 +4,7 @@ import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from
 import { replay } from './caracterizar_campo_h644.mjs';
 import { exitNavigation, prepareNavigation, finishNavigation, distanceSummary, arrivalNeedsWarning, record, reusePreparedNavigation, stopped } from '../../src/features/navigation/navigationSessionModel.ts';
 import { campusApi } from '../../src/shared/services/campus.ts';
-import { activeNavigationFix, advance, buildTrack, canStartNavigation, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, meters, NAV, navigationMetrics,
+import { activeNavigationFix, advance, buildTrack, canStartNavigation, currentNavigationReply, collectInitialFix, stableInitialFix, emptyProgress, followBearing, meters, NAV, navigationMetrics,
   pointAt, project, recalculationAvailable, splitTrack, usableFix } from '../../src/features/navigation/navigationModel.ts';
 
 const { signal } = new AbortController();
@@ -14,6 +14,18 @@ const sample = (position, index, accuracy = 3, speed = 1.4) =>
 const syntheticTrack = buildTrack([[0, 0], [.001, 0]]);
 const offPath = [0, .00019];
 const arrival = pointAt(syntheticTrack, syntheticTrack.total);
+assert.equal(followBearing(355, 3), 355);
+assert.equal(followBearing(350, 35), 18);
+assert.equal(followBearing(90, 270), 62);
+assert.equal(followBearing(62, undefined), 62);
+let reacquired = { ...emptyProgress(), at: 10, travelled: 10, sample: sample(pointAt(syntheticTrack, 10), 0) };
+for (const [index, distance] of [[5, 63], [6, 68], [7, 73]]) {
+  const result = advance(syntheticTrack, reacquired, sample(pointAt(syntheticTrack, distance), index), arrival);
+  reacquired = result.progress;
+  assert.equal(reacquired.travelled, 10, 'No se suma distancia durante la pérdida de señal');
+}
+assert.ok(Math.abs(reacquired.at - 73) < .01, 'Una referencia clara recupera los metros restantes');
+assert.equal(reacquired.recovering, undefined);
 assert.equal(activeNavigationFix('ready', sample(offPath, 0), timestamp, timestamp), false);
 assert.equal(activeNavigationFix('tracking', sample(offPath, 0), timestamp + 1, timestamp + 1), false);
 assert.equal(activeNavigationFix('tracking', sample(offPath, 1), timestamp, timestamp + 3500), true);
@@ -143,7 +155,7 @@ assert.equal(GPS_DOT_SIZE, 18);
 for (const invalid of [null, NaN, Infinity, -1, 0, 31]) assert.equal(visibleGpsAccuracy(invalid), undefined);
 for (const valid of [3, 12, 30]) assert.equal(visibleGpsAccuracy(valid), valid);
 const mapSource = readFileSync(new URL('../../src/features/map/GeographicMap.tsx', import.meta.url), 'utf8');
-assert.equal([...mapSource.matchAll(/<Marker key=\{device \? 'gps'/g)].length, 1);
+assert.equal([...mapSource.matchAll(/<Marker key="gps" moving\b/g)].length, 1);
 assert.doesNotMatch(mapSource, /showsUserLocation|radius=\{(?:2\.8|3\.5)\}/);
 assert.match(mapSource, /quality\(reading\) !== 'stale'/);
 assert.match(mapSource, /!previous \|\| previous\.route !== route/);

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
+import { CampusApiError } from '../../shared/services/http';
 import { navigationApi } from './navigationService';
 import { useGps } from './GpsProvider';
 import { toMeasurement, type GpsFix } from './gpsModel';
@@ -113,7 +114,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (!value || value.owner !== scope.current || value.end) return;
     cancelRequest();
     update({ ...value, minReading:Date.now(), stage:value.route ? 'resuming' : 'preparing', suspended:false, message:undefined });
-    actions.current.gps.refresh();
+    if (!value.suspended) actions.current.gps.refresh();
   }, [cancelRequest, update]);
 
   useEffect(() => {
@@ -124,14 +125,16 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     return () => subscription.remove();
   }, [pauseSession, resume]);
 
-  const calculate = useCallback(async (session: NavigationSession, fix: GpsFix, kind: 'start' | 'resume' | 'reroute') => {
+  const calculate = useCallback(async (session: NavigationSession, fix: GpsFix, kind: 'start' | 'resume' | 'reroute',
+    recoveringConnection = false) => {
     if (flight.current || session.owner !== scope.current || !usableFix(fix) || fix.timestamp < session.minReading) return;
     const measurement = toMeasurement(fix);
     if (!measurement) return;
     const controller = new AbortController();
     flight.current = controller;
     const fresh = () => flight.current === controller && currentNavigationReply(current.current,session,scope.current,controller.signal);
-    update({ ...session, stage:kind === 'reroute' ? 'recalculating' : session.stage, lastRequest:Date.now(), message:undefined });
+    update({ ...session, stage:kind === 'reroute' ? 'recalculating' : session.stage, lastRequest:Date.now(),
+      message:undefined, retryConnection:undefined });
     const previousTrack = session.track;
     const matched = previousTrack && kind === 'resume' ? project(previousTrack,fix.position,session.progress.at,18) : undefined;
 
@@ -187,9 +190,12 @@ export function NavigationProvider({ children }: PropsWithChildren) {
           anchor:joining ? undefined : fix, joiningFrom:joining ? fix.position : undefined }, minReading:fix.timestamp };
       update(next);
       if (!value.startedAt) actions.current.save(record(next));
-    } catch {
+    } catch (error) {
       if (!fresh()) return;
+      const temporary = error instanceof CampusApiError && (error.kind === 'network' || error.kind === 'timeout' ||
+        error.kind === 'database' || [502, 503, 504].includes(error.status ?? 0));
       update({ ...current.current!, stage:session.route ? 'retry' : 'blocked',
+        retryConnection: !!session.route && kind === 'reroute' && temporary && !recoveringConnection,
         message:session.route ? 'No pudimos actualizar la ruta. Puedes continuar con el trazado actual y reintentar al recuperar la conexión.' :
           'No se pudo calcular el recorrido. Comprueba la conexión y vuelve a intentarlo.' });
     } finally {
@@ -235,14 +241,18 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (next.status === 'unchanged') return;
     const nearRoute = next.progress.projection && next.progress.projection.separation <= NAV.onRouteM;
     if ((value.stage === 'retry' || value.stage === 'outside') && !nearRoute) {
-      update({ ...value, progress:next.progress });
+      const pending = { ...value, progress:next.progress };
+      if (value.stage === 'retry' && value.retryConnection && next.status === 'deviated' &&
+          recalculationAvailable(!!flight.current, value.lastRequest)) {
+        void calculate(pending, fix, 'reroute', true);
+      } else update(pending);
       return;
     }
     const stage = next.status === 'checking' || next.status === 'deviated' ? 'checking' :
       next.status === 'unstable' || next.status === 'ambiguous' ? 'signal' : next.status === 'near' ? 'near' : 'active';
     const updateValue: NavigationSession = { ...value, stage, activeFrom:value.activeFrom ?? Date.now(), message: next.status === 'ambiguous' ?
       'La posición es incierta entre tramos próximos.' : next.status === 'unstable' ? 'Se descartó un salto de posición.' : undefined,
-      progress:next.progress };
+      progress:next.progress, retryConnection:undefined };
     if (next.status === 'deviated' && recalculationAvailable(!!flight.current,value.lastRequest)) {
       void calculate(updateValue,fix,'reroute');
     } else update(updateValue);

@@ -43,7 +43,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
 
 export const GeographicMap = memo(function GeographicMap({
   locations: suppliedLocations, campusLocations: suppliedCampus = suppliedLocations, notices = NO_NOTICES, origin: suppliedOrigin, destination: suppliedDestination, selected, route, preview, onSelect, onGroup,
-  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, proximityGps, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
+  showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, trackingBearing, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, proximityGps, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
   campusLocations?: Location[];
@@ -67,6 +67,7 @@ export const GeographicMap = memo(function GeographicMap({
   locateLabel?: string;
   onCameraInteraction?: () => void;
   trackingCenter?: Position;
+  trackingBearing?: number;
   travelled?: Position[];
   pendingPath?: Position[];
   lastKnown?: Position;
@@ -147,12 +148,12 @@ export const GeographicMap = memo(function GeographicMap({
   const region = frame ?? (resultBounds ? bounds(resultBounds, 0.0007) : points.length ? bounds(points) : LOCAL_REGION);
   const initial = useRef<ReturnType<typeof regionBounds>>(undefined);
   if (!initial.current && region) initial.current = regionBounds(region);
-  function showRegion(frame: Region, duration: number) {
-    cameraRef.current?.fitBounds(regionBounds(frame), { duration });
+  function showRegion(frame: Region, duration: number, bearing = 0) {
+    cameraRef.current?.fitBounds(regionBounds(frame), { duration, bearing });
   }
   function fitPoints(items: LatLng[], padding: ViewPadding, duration: number) {
     const area = bounds(items, MIN_ZOOM_DELTA);
-    if (area) cameraRef.current?.fitBounds(regionBounds(area), { padding, duration });
+    if (area) cameraRef.current?.fitBounds(regionBounds(area), { padding, duration, bearing: 0 });
   }
   const [laidOut, setLaidOut] = useState(false);
   const initialized = useRef(false);
@@ -246,17 +247,17 @@ export const GeographicMap = memo(function GeographicMap({
       if ((!explored.current || command?.kind === 'route') && frame) {
         const follow = navigationMode && command?.kind !== 'route' ? trackingCenter : undefined;
         const next = follow ? walkingViewport(contextualPoints, follow, ahead, size) ?? frame : frame;
-        showRegion(next, previous ? 300 : 230);
+        showRegion(next, previous ? 300 : 230, follow ? trackingBearing : 0);
         lastFollow.current = follow;
         return;
       }
     }
     if (!explored.current && trackingCenter && lastFollow.current !== trackingCenter && navigationMode) {
       lastFollow.current = trackingCenter;
-      cameraRef.current?.easeTo({ center: trackingCenter, duration: 400 });
+      cameraRef.current?.easeTo({ center: trackingCenter, bearing: trackingBearing, duration: 650 });
     }
   }, [nativeReady, laidOut, cameraAction, points, frame, route, destination?.fid, arrival,
-    navigationMode, finalOverview, trackingCenter, contextualPoints, ahead, size]);
+    navigationMode, finalOverview, trackingCenter, trackingBearing, contextualPoints, ahead, size]);
   if (!region) return null;
 
   function chooseGroup(group: Location[]) {
@@ -387,7 +388,7 @@ export const GeographicMap = memo(function GeographicMap({
         accessibilityLabel="GPS usado para buscar" title="GPS usado para buscar">
         <View style={styles.liveDot} />
       </Marker>}
-      {(showDevice || lastKnown) && <Marker key={device ? 'gps' : 'gps-stale'} coordinate={mapCoordinates(device?.position ?? lastKnown!)} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
+      {(showDevice || (!device && lastKnown)) && <Marker key="gps" moving coordinate={mapCoordinates(device?.position ?? lastKnown!)} accessibilityLabel={device ? 'Mi ubicación GPS' : 'Última posición aceptada'}
         title={device ? 'Mi ubicación GPS' : 'Última posición aceptada'} zIndex={6}>
         <View style={[styles.liveDot, !device && styles.staleDot]} />
       </Marker>}

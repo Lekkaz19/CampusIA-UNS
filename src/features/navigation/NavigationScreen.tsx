@@ -23,7 +23,7 @@ import { useGps } from './GpsProvider';
 import { quality } from './gpsModel';
 import { activeDuration, type Stage, useNavigationSession } from './NavigationProvider';
 import { arrivalNeedsWarning, distanceSummary } from './navigationSessionModel';
-import { meters, navigationMetrics, pointAt, project, splitTrack, usableFix, type Turn } from './navigationModel';
+import { followBearing, meters, navigationMetrics, pointAt, project, splitTrack, usableFix, type Turn } from './navigationModel';
 import { useCampus } from '../auth/session';
 import { ProximityBanner } from '../notices/ProximityAlerts';
 
@@ -64,7 +64,7 @@ export default function NavigationScreen() {
   const catalog = useCampusResource(session ? 'campus' : undefined,load);
   const places = catalog.status === 'success' ? catalog.data : EMPTY;
   const destination = places.find(item=>item.fid===session?.target.fid);
-  const [center,setCenter] = useState<{ id: string; position: Position }>();
+  const [center,setCenter] = useState<{ id: string; position: Position; bearing: number }>();
   const [closedArrival,setClosedArrival] = useState<string>();
   const [dismissedSuggestion,setDismissedSuggestion] = useState<string>();
   const [options, setOptions] = useState(false);
@@ -94,13 +94,15 @@ export default function NavigationScreen() {
     if (ended) setCameraAction({ kind: 'route' });
   }, [ended]);
   const trackedLocation = session?.progress.smoothed ?? device?.position;
+  const motion = session?.progress.motion;
 
   useEffect(() => {
     if (!track || !session?.follow || !trackedLocation || !good || session.stage==='paused' || session.end) return;
     const id = session.id;
     setCenter(previous => previous?.id !== id || meters(previous.position,trackedLocation)>3.5
-      ? { id, position:trackedLocation } : previous);
-  },[session?.follow,session?.id,session?.stage,session?.end,trackedLocation,good,track]);
+      ? { id, position:trackedLocation, bearing:followBearing(previous?.id === id ? previous.bearing : 0,
+          motion && motion.count >= 2 ? motion.direction : undefined) } : previous);
+  },[session?.follow,session?.id,session?.stage,session?.end,trackedLocation,good,track,motion]);
 
   if (!session) return <SafeAreaView style={local.screen} edges={['left','right','bottom']}>
     <View style={local.panel}><Empty title="Sin navegación activa" detail="Abre un destino y selecciona Iniciar navegación." />
@@ -183,9 +185,13 @@ export default function NavigationScreen() {
         lastKnown={accepted} travelled={pieces?.walked} pendingPath={pieces?.remaining}
         trackingCenter={session.follow && !!device && !paused && track
           ? (center?.id === session.id ? center.position : device.position) : undefined}
+        trackingBearing={center?.id === session.id ? center.bearing : undefined}
         ahead={ahead}
         onCameraInteraction={setExplore} locateLabel={session.follow ? 'Centrar en mi ubicación' : 'Seguir mi ubicación'}
-        onLocate={device && !paused && track ? () => { setCenter({id:session.id,position:[...device.position]}); setFollow(true); setCameraAction({kind:'follow'}); } : undefined}
+        onLocate={device && !paused && track ? () => {
+          setCenter({id:session.id,position:[...device.position],bearing:center?.id === session.id ? center.bearing : 0});
+          setFollow(true); setCameraAction({kind:'follow'});
+        } : undefined}
         navigationMode finalOverview={!!session.end} cameraAction={cameraAction} preferredPathContrast={account?.preferencias.mapa_satelital} />}
     </View>
     <ScrollView style={local.panel} contentContainerStyle={local.panelContent} keyboardShouldPersistTaps="handled">
