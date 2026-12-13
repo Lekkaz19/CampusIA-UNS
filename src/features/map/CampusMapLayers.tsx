@@ -10,12 +10,12 @@ import { geodesicRing, type LatLng } from './mapGeometry';
 import type { Position } from '../../shared/services/campus';
 
 const palette = {
-  light: { background: '#E9E6DD', campus: '#F5F0E4', boundary: '#788C76', street: '#D7D2C6', streetEdge: '#B5ACA0',
-    building: '#DECAB3', buildingQuiet: '#D7C2A9', buildingEdge: '#8A6D54', green: '#A9C799', garden: '#BDCE9C',
+  light: { background: '#E9E6DD', campus: '#F5F0E4', boundary: '#788C76', street: '#D7D2C6', streetEdge: '#B5ACA0', pavement: '#FBF6E9', paving: '#EBDABE', courtEdge: '#658F7E',
+    building: '#E4D7C7', buildingNamed: '#DCC5AA', buildingEdge: '#A18B75', buildingDepth: '#8B7157', green: '#A9C799', garden: '#BDCE9C',
     sport: '#9BC6B0', square: '#E1CEAC', surface: '#DEDBD1', tree: '#58834D', access: '#745323',
     path: '#FFFFFF', pathEdge: '#C0B6A6', walking: '#F8DA9A', walkingEdge: '#A88B56' },
-  dark: { background: '#22282B', campus: '#2C3232', boundary: '#8BA28B', street: '#3E4549', streetEdge: '#687477',
-    building: '#796351', buildingQuiet: '#6D5D50', buildingEdge: '#C7A98E', green: '#385C48', garden: '#47634A',
+  dark: { background: '#22282B', campus: '#2C3232', boundary: '#8BA28B', street: '#3E4549', streetEdge: '#687477', pavement: '#585853', paving: '#665947', courtEdge: '#64897E',
+    building: '#50453E', buildingNamed: '#66564A', buildingEdge: '#98826E', buildingDepth: '#17191C', green: '#385C48', garden: '#47634A',
     sport: '#355D5A', square: '#635948', surface: '#4B514E', tree: '#85B87D', access: '#F6D48D',
     path: '#515D61', pathEdge: '#879092', walking: '#D7B275', walkingEdge: '#776345' },
 };
@@ -58,20 +58,30 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
     <Layer id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface']]]}
       paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square,
         ['match', ['get', 'surface'], ['grass', 'artificial_turf'], ink.sport, ['concrete', 'paving_stones', 'paved'], ink.square, ink.surface]],
-        'fill-opacity': walking ? .57 : .9 }} />
-    <Layer id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
-      paint={{ 'fill-color': ink.buildingEdge, 'fill-translate': [2, 3], 'fill-translate-anchor': 'viewport',
-        'fill-opacity': .44 }} />
-    <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
-      paint={{ 'fill-color': walking ? ink.buildingQuiet : ink.building, 'fill-outline-color': ink.buildingEdge }} />
-    <Layer id="superficie-senderos-osm" type="line" minzoom={18} filter={['==', ['get', 'kind'], 'walk_surface']}
+        'fill-opacity': walking ? .72 : .91 }} />
+    <Layer id="contorno-canchas-osm" type="line" minzoom={16}
+      filter={['==', ['get', 'kind'], 'sport']}
+      paint={{ 'line-color': ink.courtEdge, 'line-width': 1, 'line-opacity': .8 }} />
+    <Layer id="borde-superficie-senderos-osm" type="line" minzoom={16}
+      filter={['==', ['get', 'kind'], 'walk_surface']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ink.streetEdge, 'line-width': 1.6, 'line-opacity': .52 }} />
+      paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .64 : .48,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.4, 19, 5, 21, 10] }} />
+    <Layer id="superficie-senderos-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'walk_surface']}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{ 'line-color': ['match', ['get', 'surface'], ['paving_stones', 'sett', 'brick'], ink.paving, ink.pavement],
+        'line-opacity': .92, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .7, 19, 3.5, 21, 8] }} />
+    <Layer id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
+      paint={{ 'fill-color': ink.buildingDepth, 'fill-translate': [2, 3], 'fill-translate-anchor': 'viewport',
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 16, .08, 19, .5] }} />
+    <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
+      paint={{ 'fill-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building], 'fill-outline-color': ink.buildingEdge }} />
     <Layer id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
       paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-opacity': .42 }} />
     <Layer id="arbolado-osm" type="circle" minzoom={17} filter={['==', ['get', 'kind'], 'tree']}
       paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 17, 2, 21, 6],
-        'circle-color': ink.tree, 'circle-opacity': walking ? .62 : .88 }} />
+        'circle-color': ink.tree, 'circle-stroke-color': ink.campus, 'circle-stroke-width': .65,
+        'circle-opacity': walking ? .72 : .9 }} />
     <Layer id="accesos-osm" type="circle" minzoom={walking ? 16 : 18} filter={['==', ['get', 'kind'], 'access']}
       paint={{ 'circle-radius': walking ? 5 : 3, 'circle-color': ink.access, 'circle-stroke-color': ink.path,
         'circle-stroke-width': 1.5 }} />

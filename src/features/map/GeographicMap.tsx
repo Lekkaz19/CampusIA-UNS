@@ -89,7 +89,7 @@ export const GeographicMap = memo(function GeographicMap({
   const destination = suppliedDestination ? previewLocation(suppliedDestination) : undefined;
   const mapRef = useRef<MapRef>(null);
   const diagnosticsLogged = useRef(false);
-  const [showProposalPaths, setShowProposalPaths] = useState(!cartographySynchronized);
+  const [showProposalPaths, setShowProposalPaths] = useState(false);
   const [networkStatus, setNetworkStatus] = useState('Comprobando red');
   useEffect(() => {
     if (!__DEV__ || !cartographySynchronized) return;
@@ -187,17 +187,24 @@ export const GeographicMap = memo(function GeographicMap({
   const buildingLabels = useMemo(() => {
     const viewport = camera ?? region;
     if (!viewport || viewport.longitudeDelta > .0017 || viewport.latitudeDelta > .0017) return [];
-    const occupied = campusLocations.flatMap(place => labels?.has(place.fid) && place.geometria ? [place.geometria.coordinates] : []);
+    const represented = campusLocations.filter(place => labels?.has(place.fid) ||
+      place.fid === selected || place.fid === origin?.fid || place.fid === destination?.fid);
+    const labelKey = (name: string) => name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+    const names = new Set(represented.map(place => labelKey(locationName(place))));
+    const occupied = represented.flatMap(place => place.geometria ? [place.geometria.coordinates] : []);
     const visible = [];
     for (const label of osmBuildingLabels) {
+      const key = labelKey(label.name);
+      if (names.has(key)) continue;
       const [lon, lat] = label.position;
       if (occupied.some(([x, y]) => Math.abs(x-lon) * size.width / viewport.longitudeDelta < 112 &&
           Math.abs(y-lat) * size.height / viewport.latitudeDelta < 32)) continue;
+      names.add(key);
       occupied.push(label.position);
       visible.push(label);
     }
     return visible;
-  }, [camera, region, size, campusLocations, labels]);
+  }, [camera, region, size, campusLocations, labels, selected, origin?.fid, destination?.fid]);
   useEffect(() => {
     if (!nativeReady || !reveal) return;
     showRegion({ ...mapCoordinates(reveal.position), latitudeDelta: 0.001, longitudeDelta: 0.001 }, 260);
@@ -279,7 +286,7 @@ export const GeographicMap = memo(function GeographicMap({
       native={label} image={image} zIndex={active ? 5 : 1}
       onPress={onSelect ? () => onSelect(place) : undefined}>
       {label ? <View style={styles.labeledPlace}>
-        <Image source={image} style={styles.placeIcon} resizeMode="contain" />
+        <Image source={image} style={routeContext && !active ? styles.routePlaceIcon : styles.placeIcon} resizeMode="contain" />
         <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{name.replace(/^Escuela Profesional de /i, '')}</Text>
       </View> : undefined}
     </Marker>;
@@ -381,7 +388,7 @@ export const GeographicMap = memo(function GeographicMap({
     </Map>
     {__DEV__ && <Text style={styles.reviewBadge} accessibilityRole={cartographyPreview ? "button" : undefined}
       onPress={cartographyPreview ? () => setShowProposalPaths(current => !current) : undefined}>{cartographyPreview
-      ? 'Propuesta ? ' + (cartographySynchronized ? networkStatus : 'Rutas desactivadas') + ' ? ' + cartographyRevision + ' ? ' + cartographyCounts.paths + ' caminos ? ' + cartographyCounts.references + ' referencias ? ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
+      ? 'Propuesta \u00b7 ' + (cartographySynchronized ? networkStatus : 'Rutas desactivadas') + ' \u00b7 ' + cartographyRevision + ' \u00b7 ' + cartographyCounts.paths + ' caminos \u00b7 ' + cartographyCounts.references + ' referencias \u00b7 ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
       : 'Cartograf?a vigente'}{' ? ' + cartographyBuild + ' ? ' + sourceState}</Text>}
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
@@ -408,10 +415,11 @@ export const GeographicMap = memo(function GeographicMap({
 const stylesFor = themed(({ colors }) => StyleSheet.create({
   darkLabel: { backgroundColor: '#252E35', color: '#F7F1E4' },
   labeledPlace: { paddingTop: 19, width: 112, alignItems: 'center' },
-  buildingIcon: { width: 23, height: 23 },
+  buildingIcon: { width: 21, height: 21 },
+  routePlaceIcon: { width: 28, height: 28 },
   placeIcon: { width: 36, height: 36 },
-  placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: colors.navy,
-    backgroundColor: '#FFFFFFED', borderRadius: 5, paddingHorizontal: 4, textAlignVertical: 'center' },
+  placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: '#243649',
+    backgroundColor: '#FFFFFFF4', borderRadius: 6, paddingHorizontal: 6, textAlignVertical: 'center' },
   startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: '#FFFFFF', borderWidth: 3 },
   destinationMarker: { alignItems: 'center', gap: 4, paddingBottom: 4 },
   destinationLabel: { backgroundColor: colors.white, color: colors.darkRed, fontSize: 11, fontWeight: '800',
