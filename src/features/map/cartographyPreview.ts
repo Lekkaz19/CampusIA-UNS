@@ -3,7 +3,7 @@ import type { Location } from '../../shared/services/campus';
 
 type ProposalProperties = { kind: string; name?: string; labelPosition?: [number, number]; pathType?: string };
 export const cartographyRevision = 'a299dde54113';
-export const cartographySynchronized = __DEV__ && process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK === cartographyRevision;
+export const cartographySynchronized = process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK === cartographyRevision;
 export const cartographyPreview = cartographySynchronized || __DEV__ && process.env.EXPO_PUBLIC_CARTOGRAPHY_PREVIEW === '1';
 export const proposedMap: FeatureCollection<LineString | Point | Polygon, ProposalProperties> = cartographyPreview
   ? require('../../../assets/cartografia/revision-i423-213/propuesta.json')

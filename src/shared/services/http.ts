@@ -38,19 +38,20 @@ export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unkn
   signal.addEventListener('abort', cancel, { once: true });
   if (signal.aborted) cancel();
   const hosted = url.startsWith('https://');
+  const expected = process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK ?? '';
   const timeout = setTimeout(cancel, timeoutMs ?? (hosted ? 65000 : 12000));
   try {
     const response = await fetch(url, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(expected && url.includes('/api/v1/') ? { 'X-CampusIA-Cartography': expected } : {}),
         ...(token ? { Authorization: 'Bearer ' + token } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
-    const expected = process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK ?? '';
     const actual = response.headers.get('X-CampusIA-Cartography') ?? '';
     if (response.ok && url.includes('/api/v1/') && actual !== expected) {
-      throw new CampusApiError('La red del servidor no coincide con la cartograf?a de esta aplicaci?n.', 409, 'configuration');
+      throw new CampusApiError('La red del servidor no coincide con la cartografía de esta aplicación.', 409, 'configuration');
     }
     if (!response.ok) {
       const body = await response.json().catch(() => undefined);

@@ -21,6 +21,7 @@ from backend.core.config import app_environment, configuration
 from backend.core.application_errors import ApplicationError, Failure
 from backend.core.protection import HostedProtection
 from backend.core.public_compression import PublicCompression
+from backend.core.cartography import REVISION_HEADER, cartography_revision_header
 
 logger = logging.getLogger(__name__)
 
@@ -29,13 +30,17 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     async with database_lifespan(app):
         app.state.mimi = None
-        revision = configuration().get('UNS_CARTOGRAPHY_REVISION')
-        if revision:
+        settings = configuration()
+        revision = settings.get('UNS_CARTOGRAPHY_REVISION')
+        cutover = settings.get('UNS_CARTOGRAPHY_CUTOVER') == '1'
+        if revision or app.state.environment != 'development':
             with app.state.pool.connection() as conn:
-                row = conn.execute('SELECT revision FROM public.revision_cartografica_uns').fetchone()
-            if row is None or row['revision'] != revision:
+                exists = conn.execute("SELECT to_regclass('public.revision_cartografica_uns') IS NOT NULL AS existe").fetchone()['existe']
+                row = conn.execute('SELECT revision FROM public.revision_cartografica_uns').fetchone() if exists else None
+            if (revision and (row is None or row['revision'] != revision)) or (exists and not revision and not cutover):
                 raise RuntimeError('La revisión configurada no coincide con la red de PostgreSQL.')
         app.state.cartography_revision = revision
+        app.state.cartography_cutover = cutover
         if app.state.environment != 'development':
             configure_mimi(app, configuration())
         yield
@@ -66,13 +71,7 @@ app.add_middleware(HostedProtection, hosted=hosted)
 app.add_middleware(PublicCompression)
 
 
-@app.middleware('http')
-async def cartography_revision_header(request: Request, call_next):
-    response = await call_next(request)
-    revision = getattr(request.app.state, 'cartography_revision', None)
-    if revision:
-        response.headers['X-CampusIA-Cartography'] = revision
-    return response
+app.middleware('http')(cartography_revision_header)
 
 
 origins = [value.strip() for value in env.get('UNS_ALLOWED_ORIGINS', '').split(',') if value.strip()]
@@ -81,7 +80,8 @@ if origins:
         raise RuntimeError("Configura orígenes CORS explícitos y seguros.")
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
-                       allow_headers=['Authorization', 'Content-Type'])
+                       allow_headers=['Authorization', 'Content-Type', REVISION_HEADER],
+                       expose_headers=[REVISION_HEADER])
 
 
 @app.exception_handler(ApplicationError)

@@ -18,11 +18,28 @@ from psycopg.types.json import Jsonb
 import uvicorn
 
 from scripts.pruebas.qa_h635 import connection_env, unused_port
+from scripts.editor_cartografico.respaldo_i44a import TABLES, checksum
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'assets/cartografia/revision-i423-213'
 REVISION = 'a299dde54113'
 ROUTES = ((2, 10), (2, 30), (2, 8), (2, 1), (2, 15), (2, 16), (10, 14))
+
+
+def restore_test_snapshot(db, folder):
+    manifest = json.loads((folder / 'manifiesto.json').read_text(encoding='utf8'))
+    for table in ('ubicaciones_red_uns', 'red_aristas_uns', 'red_nodos_uns', 'caminos_uns'):
+        db.execute(sql.SQL('DELETE FROM public.{}').format(sql.Identifier(table)))
+    db.execute('CREATE TEMP TABLE referencias_respaldo AS SELECT fid,geom FROM public.ubicaciones_uns WITH NO DATA')
+    for table, columns in TABLES.items():
+        path = folder / (table + '.csv')
+        if checksum(path) != manifest[table]['sha256']:
+            raise RuntimeError(f'Respaldo alterado: {table}')
+        target = sql.Identifier('pg_temp', 'referencias_respaldo') if table == 'ubicaciones_uns' else sql.Identifier('public', table)
+        names = sql.SQL(',').join(map(sql.Identifier, columns))
+        with db.cursor().copy(sql.SQL('COPY {} ({}) FROM STDIN CSV').format(target, names)) as copy:
+            copy.write(path.read_bytes())
+    db.execute('UPDATE public.ubicaciones_uns u SET geom=r.geom FROM referencias_respaldo r WHERE u.fid=r.fid')
 
 
 def capture_routes(api, db):
@@ -46,7 +63,12 @@ def main():
     parser.add_argument('--pg-bin', type=Path, required=True)
     parser.add_argument('--catalogo', type=Path, required=True)
     parser.add_argument('--metro', type=Path)
+    parser.add_argument('--respaldo-alojado', type=Path, help='Ensaya los SQL generados exclusivamente en el clúster desechable.')
     args = parser.parse_args()
+    snapshot = args.respaldo_alojado
+    if snapshot and args.metro:
+        parser.error('El ensayo alojado requiere reversión y no incluye Metro.')
+    database = 'postgres' if snapshot else 'uns_campusia_dev'
     serve = args.metro is not None
     api_port, metro_port = 8002, 8082
     if serve:
@@ -69,7 +91,7 @@ def main():
     port = unused_port(0)
     admin, reader, writer = (secrets.token_urlsafe(32) for _ in range(3))
     env = connection_env(port, reader, writer, admin)
-    env.update(UNS_PUBLIC_REGISTRATION='0')
+    env.update(UNS_PUBLIC_REGISTRATION='0', UNS_DB_NAME=database)
     options = dict(host='127.0.0.1', port=port, user='postgres', password=admin)
     pgdata = work / 'pgdata'
     pwfile = work / 'init.txt'
@@ -87,7 +109,10 @@ def main():
                 with connect(**options, dbname='postgres', autocommit=True) as db:
                     for name, password in (('uns_campusia_api', reader), ('uns_campusia_writer', writer)):
                         db.execute(sql.SQL('CREATE ROLE {} LOGIN PASSWORD {}').format(sql.Identifier(name), sql.Literal(password)))
-                    db.execute('CREATE DATABASE uns_campusia_dev')
+                    if snapshot:
+                        db.execute('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role')
+                    else:
+                        db.execute('CREATE DATABASE uns_campusia_dev')
                 break
             except OperationalError:
                 if postgres.poll() is not None:
@@ -95,7 +120,7 @@ def main():
                 sleep(.2)
         else:
             raise RuntimeError('PostgreSQL aislado no inició.')
-        opts = {**options, 'dbname': 'uns_campusia_dev'}
+        opts = {**options, 'dbname': database}
         with connect(**opts) as db:
             db.execute('CREATE EXTENSION postgis; CREATE EXTENSION pgrouting')
         dump = args.catalogo.read_text(encoding='utf-8-sig')
@@ -103,11 +128,17 @@ def main():
         dump = '\n'.join(line for line in dump.splitlines() if not line.lstrip().startswith('\\!'))
         local_catalog = work / 'catalogo.sql'
         local_catalog.write_text(dump, encoding='utf8')
-        subprocess.run([pg / 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
-                        '-p', str(port), '-U', 'postgres', '-d', opts['dbname'], '-f', local_catalog],
-                       env={**env, 'PGPASSWORD': admin}, check=True, stdout=subprocess.DEVNULL)
+        def execute_file(file):
+            subprocess.run([pg / 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
+                            '-p', str(port), '-U', 'postgres', '-d', database, '-f', file],
+                           env={**env, 'PGPASSWORD': admin, 'PGCLIENTENCODING': 'UTF8'},
+                           check=True, stdout=subprocess.DEVNULL)
+
+        execute_file(local_catalog)
         with connect(**opts) as db:
             db.execute('GRANT SELECT ON ALL TABLES IN SCHEMA public TO uns_campusia_api')
+            if snapshot:
+                restore_test_snapshot(db, snapshot)
         os.environ.update({k: v for k, v in env.items() if k.startswith('UNS_')})
         os.environ.pop('UNS_CARTOGRAPHY_REVISION', None)
         from backend.main import app
@@ -115,6 +146,9 @@ def main():
 
         def probe(db, revision=None):
             with TestClient(app) as client:
+                if revision:
+                    assert client.get('/api/v1/rutas?origen=2&destino=10').status_code == 409
+                    client.headers['X-CampusIA-Cartography'] = revision
                 def api(route):
                     response = client.get('/api/v1' + route)
                     response.raise_for_status()
@@ -142,6 +176,18 @@ def main():
 
         with connect(**opts) as db:
             before = probe(db)
+            if snapshot:
+                db.commit()
+                execute_file(snapshot / 'migracion/01_aplicar_a299dde54113.sql')
+                os.environ['UNS_CARTOGRAPHY_REVISION'] = REVISION
+                after = probe(db, REVISION)
+                db.commit()
+                execute_file(snapshot / 'migracion/02_revertir_a299dde54113.sql')
+                os.environ.pop('UNS_CARTOGRAPHY_REVISION')
+                if probe(db) != before or after['2-10']['distancia_m'] != 285.11:
+                    raise RuntimeError('Las rutas de aplicación o reversión no coinciden.')
+                print('SQL alojado aplicado y revertido en clúster aislado: 14 rutas comparadas.', flush=True)
+                return
             db.execute('''
                 CREATE TEMP TABLE propuesta ON COMMIT DROP AS
                 SELECT f->>'id' AS id, f->'properties'->>'kind' AS kind,
