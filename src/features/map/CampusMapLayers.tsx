@@ -42,7 +42,7 @@ export const osmBuildingLabels = osmContext.features.flatMap(feature => {
     ? [{ id: feature.id, name, position: labelPosition as Position }] : [];
 });
 
-export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone; walking: boolean; showProposalPaths: boolean }) {
+export function OSMContext({ tone, walking, showProposalPaths, relief }: { tone: MapTone; walking: boolean; showProposalPaths: boolean; relief: boolean }) {
   const ink = palette[tone];
   return <GeoJSONSource id={cartographySourceId} data={osmContext} tolerance={cartographyPreview ? 0 : undefined}>
     <Layer id="area-referencial-campus" type="fill" filter={['==', ['get', 'kind'], 'campus']}
@@ -76,9 +76,14 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
         'fill-opacity': ['interpolate', ['linear'], ['zoom'], 16, .08, 19, .5] }} />
     <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building], 'fill-outline-color': ink.buildingEdge }} />
+    {relief && <Layer id="volumen-edificios-osm" type="fill-extrusion" minzoom={16}
+      filter={['==', ['get', 'kind'], 'building']}
+      paint={{ 'fill-extrusion-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building],
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 16, 0, 18, 5],
+        'fill-extrusion-opacity': .92, 'fill-extrusion-vertical-gradient': true }} />}
     <Layer id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
       paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-opacity': .42 }} />
-    <Layer id="arbolado-osm" type="circle" minzoom={17} filter={['==', ['get', 'kind'], 'tree']}
+    <Layer id="arbolado-osm" type="circle" minzoom={16} filter={['==', ['get', 'kind'], 'tree']}
       paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 17, 2, 21, 6],
         'circle-color': ink.tree, 'circle-stroke-color': ink.campus, 'circle-stroke-width': .65,
         'circle-opacity': walking ? .72 : .9 }} />

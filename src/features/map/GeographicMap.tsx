@@ -114,9 +114,14 @@ export const GeographicMap = memo(function GeographicMap({
   const scheme = theme.dark;
   const tone = scheme ? 'dark' : 'light';
   const walking = pathContrast;
+  const [relief, setRelief] = useState(showControls && !navigationMode);
+  const pitch = relief ? (routeMode || navigationMode ? 27 : 39) : 0;
   useEffect(() => { setPathContrast(preferredPathContrast || routeMode || navigationMode); },
     [preferredPathContrast, routeMode, navigationMode]);
   const [nativeReady, setNativeReady] = useState(false);
+  useEffect(() => {
+    if (nativeReady) cameraRef.current?.setStop({ pitch, duration: 320, easing: 'ease' });
+  }, [nativeReady, pitch]);
   useScreenTiming('Mapa · inicialización nativa', nativeReady);
   const [size, setSize] = useState({ width: 360, height: 320 });
   const [camera, setCamera] = useState<Region>();
@@ -330,7 +335,7 @@ export const GeographicMap = memo(function GeographicMap({
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
-      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} />
+      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} relief={relief} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
         <View style={styles.labeledPlace}>
@@ -389,7 +394,7 @@ export const GeographicMap = memo(function GeographicMap({
     {__DEV__ && <Text style={styles.reviewBadge} accessibilityRole={cartographyPreview ? "button" : undefined}
       onPress={cartographyPreview ? () => setShowProposalPaths(current => !current) : undefined}>{cartographyPreview
       ? 'Propuesta \u00b7 ' + (cartographySynchronized ? networkStatus : 'Rutas desactivadas') + ' \u00b7 ' + cartographyRevision + ' \u00b7 ' + cartographyCounts.paths + ' caminos \u00b7 ' + cartographyCounts.references + ' referencias \u00b7 ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
-      : 'Cartograf?a vigente'}{' ? ' + cartographyBuild + ' ? ' + sourceState}</Text>}
+      : 'Cartograf\u00eda vigente'}{' \u00b7 ' + cartographyBuild + ' \u00b7 ' + sourceState}</Text>}
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
     }}>UNS · © OpenStreetMap</Text>
@@ -397,6 +402,8 @@ export const GeographicMap = memo(function GeographicMap({
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
     {showControls && <View style={[styles.controls, controlTop !== undefined && { top: controlTop }]}>
+      <IconAction label={relief ? 'Cambiar a vista plana' : 'Ver edificios en 3D'} icon="cube-outline"
+        selected={relief} onPress={() => setRelief(value => !value)} />
       {showPathContrast && <IconAction label={walking ? 'Cambiar a mapa general' : 'Cambiar a mapa peatonal'} icon="layers-outline"
         selected={walking} onPress={() => setPathContrast(value => !value)} />}
       {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"
