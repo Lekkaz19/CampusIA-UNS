@@ -34,13 +34,32 @@ const campusPaths = cartographyPreview ? proposedMap.features.filter(feature => 
   feature.properties.kind === 'path') : (paths as FeatureCollection<LineString>).features;
 export const campusPathPositions = campusPaths.flatMap(path => path.geometry.type === 'LineString' ? path.geometry.coordinates : []);
 
+// Ejes ya levantados en la propuesta. El ancho de los trazos es simbología de pantalla.
+const visualWalks = new Map([
+  ['camino:37', -3], ['camino:56', -2], ['camino:57', 0], ['camino:58', 0],
+  ['camino:94', 0], ['camino:95', 0], ['camino:96', 0],
+  ['camino:97', 0], ['camino:98', 0], ['camino:99', 0],
+]);
+const localDetails = proposedMap.features.flatMap(feature => {
+  if (feature.id === 'ubicacion:7' && feature.geometry.type === 'Point') {
+    return [{ ...feature, id: 'detalle:fuente-plaza-central', properties: { kind: 'fountain_symbol' } }];
+  }
+  const from = visualWalks.get(String(feature.id));
+  if (from === undefined || feature.geometry.type !== 'LineString') return [];
+  return [{ ...feature, id: 'detalle:' + feature.id,
+    geometry: { ...feature.geometry, coordinates: feature.geometry.coordinates.slice(from) },
+    properties: { kind: 'walk_surface' } }];
+});
+
 const osmContext = { type: 'FeatureCollection', features: [
   ...(cartographyPreview ? proposedMap.features : [
     ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
   ]),
-  ...interior.features,
+  ...interior.features.map(feature => feature.id === 'way/607820007'
+    ? { ...feature, properties: { ...feature.properties, kind: 'pedestrian_area' } } : feature),
+  ...localDetails,
   ...microsoftFootprints.features,
-  ...googleFootprints.features,
+  ...googleFootprints.features.filter(feature => feature.id !== 'google-ob:9372e1f498e1e5ed'),
 ] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
 export const cartographySourceId = cartographyPreview ? 'campus-propuesta-' + cartographyRevision : 'entorno-osm';
 export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];
@@ -65,10 +84,14 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
     <Layer key="calles-entorno" id="calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.street, 'line-opacity': walking ? .40 : .68, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 21, 14] }} />
-    <Layer key="areas-uso-osm" id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface', 'parking']]]}
+    <Layer key="areas-uso-osm" id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface', 'parking', 'pedestrian_area']]]}
       paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square, 'parking', ink.street,
+        'pedestrian_area', ink.paving,
         ['match', ['get', 'surface'], ['grass', 'artificial_turf'], ink.sport, ['concrete', 'paving_stones', 'paved'], ink.square, ink.surface]],
         'fill-opacity': walking ? .72 : .91 }} />
+    <Layer key="contorno-explanada-campus" id="contorno-explanada-campus" type="line" minzoom={16}
+      filter={['==', ['get', 'kind'], 'pedestrian_area']}
+      paint={{ 'line-color': ink.streetEdge, 'line-width': 1, 'line-opacity': .75 }} />
     <Layer key="borde-corredores-campus" id="borde-corredores-campus" type="line" minzoom={16} filter={serviceRoad}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.streetEdge, 'line-opacity': .75,
@@ -89,6 +112,10 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ['match', ['get', 'surface'], ['paving_stones', 'sett', 'brick'], ink.paving, ink.pavement],
         'line-opacity': .92, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .7, 19, 3.5, 21, 8] }} />
+    <Layer key="fuente-plaza-central" id="fuente-plaza-central" type="circle" minzoom={17}
+      filter={['==', ['get', 'kind'], 'fountain_symbol']}
+      paint={{ 'circle-color': tone === 'dark' ? '#679DAC' : '#8BBFCC', 'circle-radius': 6,
+        'circle-stroke-color': ink.pavement, 'circle-stroke-width': 2 }} />
     <Layer key="relieve-edificios-osm" id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': ink.buildingDepth, 'fill-translate': [2, 3], 'fill-translate-anchor': 'viewport',
         'fill-opacity': ['interpolate', ['linear'], ['zoom'], 16, .08, 19, .5] }} />

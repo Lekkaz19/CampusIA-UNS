@@ -35,4 +35,12 @@ Google Open Buildings v3, celda `91b`. SHA-256 `9d7bf42d51c6e550f0464a2725e07f2e
 
 El importador `scripts/pruebas/importar_huellas_campus.py` consulta PostGIS en modo lectura. Ejecuta primero la selección Microsoft y después la de Google con `--google --existing assets/cartografia/huellas-campus-ms.json`. Las huellas se incorporan exclusivamente al contexto de MapLibre.
 
+## Detalles de plazas, baño y veredas
+
+- **Plaza Central.** Se muestran como veredas los seis ejes peatonales que convergen junto a la referencia del catálogo (94 a 99). La foto institucional confirma una fuente en el centro de la explanada. Se representa con un símbolo en el punto de referencia, sin asignarle diámetro real ni delimitar la plaza con un polígono supuesto. [Fotografía institucional de 2024](https://www.uns.edu.pe/transparencia/recursos/d2626bf36260496e543492d00cca753b.pdf#page=1)
+- **Primer Baño Público.** Se deja de mostrar la detección `google-ob:9372e1f498e1e5ed`, cuya forma fue cuestionada en la prueba de campo. Se conserva la referencia sanitaria del catálogo. Falta una fuente compatible que identifique el contorno.
+- **Enfermería a Ciencias.** Se dibuja el tramo final del camino 37 con sus vértices originales. Las franjas de césped fueron identificadas por el usuario. Las fuentes disponibles no aportan sus perímetros georreferenciados reutilizables. [Plano institucional](https://www.uns.edu.pe/transparencia/recursos/RCU-2018-589-APROBARPLANOUBICACIONP.pdf#page=2)
+- **Planta Piloto y Agroindustria.** Se muestran el acceso del camino 56 y las conexiones 57 y 58 con sus vértices existentes. El plano confirma la distribución de los edificios y las circulaciones. Queda pendiente delimitar la plazoleta con una geometría de uso autorizado. [Plano del acceso 2 y laboratorios](https://www.uns.edu.pe/transparencia/recursos/RCU-2018-727-APROBARPLANODELTERRENO.pdf#page=3)
+- **Frente a Educación.** Se distingue con relleno y contorno el área peatonal OSM existente, a unos 19 m de la referencia de Educación. Conserva su clasificación de área peatonal. [Geometría OSM](https://www.openstreetmap.org/way/607820007)
+
 El error de MapLibre apareció porque el clonador de hijos de GeoJSONSource quita los hijos condicionales vacíos antes de asignar claves posicionales. Al cambiar de perspectiva se desplazaban las capas siguientes y React reutilizaba instancias con otro ID. Cada capa ahora tiene clave explícita. Los indicadores de la red técnica mantienen su posición y solo cambia su visibilidad. La vista es plana en ambas paletas y en las tres pantallas.
