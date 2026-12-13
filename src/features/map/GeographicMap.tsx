@@ -114,14 +114,9 @@ export const GeographicMap = memo(function GeographicMap({
   const scheme = theme.dark;
   const tone = scheme ? 'dark' : 'light';
   const walking = pathContrast;
-  const [relief, setRelief] = useState(showControls && !navigationMode);
-  const pitch = relief ? (routeMode || navigationMode ? 27 : 39) : 0;
   useEffect(() => { setPathContrast(preferredPathContrast || routeMode || navigationMode); },
     [preferredPathContrast, routeMode, navigationMode]);
   const [nativeReady, setNativeReady] = useState(false);
-  useEffect(() => {
-    if (nativeReady) cameraRef.current?.setStop({ pitch, duration: 320, easing: 'ease' });
-  }, [nativeReady, pitch]);
   useScreenTiming('Mapa · inicialización nativa', nativeReady);
   const [size, setSize] = useState({ width: 360, height: 320 });
   const [camera, setCamera] = useState<Region>();
@@ -314,7 +309,7 @@ export const GeographicMap = memo(function GeographicMap({
       if (width > 0 && height > 0) { setLaidOut(true); setSize(current =>
         current.width === width && current.height === height ? current : { width, height }); }
     }}>
-    <Map ref={mapRef} style={StyleSheet.absoluteFill} mapStyle={campusStyles[tone]} androidView="texture" logo={false} attribution={false}
+    <Map key="campus-plano" ref={mapRef} style={StyleSheet.absoluteFill} mapStyle={campusStyles[tone]} androidView="texture" logo={false} attribution={false}
       accessibilityLabel={route ? 'Mapa del recorrido' : destination ? 'Mapa del destino' : 'Mapa del Campus I'}
       touchRotate={false} touchPitch={false} compass={false}
       onDidFinishLoadingStyle={() => { setNativeReady(true); if (__DEV__) setSourceState('Estilo listo'); }}
@@ -335,7 +330,7 @@ export const GeographicMap = memo(function GeographicMap({
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
-      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} relief={relief} />
+      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
         <View style={styles.labeledPlace}>
@@ -402,8 +397,6 @@ export const GeographicMap = memo(function GeographicMap({
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
     {showControls && <View style={[styles.controls, controlTop !== undefined && { top: controlTop }]}>
-      <IconAction label={relief ? 'Cambiar a vista plana' : 'Ver edificios en 3D'} icon="cube-outline"
-        selected={relief} onPress={() => setRelief(value => !value)} />
       {showPathContrast && <IconAction label={walking ? 'Cambiar a mapa general' : 'Cambiar a mapa peatonal'} icon="layers-outline"
         selected={walking} onPress={() => setPathContrast(value => !value)} />}
       {route && !routeContext && <IconAction label="Centrar recorrido" icon="scan-outline"

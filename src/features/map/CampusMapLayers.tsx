@@ -1,9 +1,10 @@
 import { cloneElement, useId, type ReactElement } from 'react';
 import { Image, View, type ImageSourcePropType } from 'react-native';
-import { GeoJSONSource, Layer, Marker as NativeMarker, ViewAnnotation, Callout, type StyleSpecification } from '@maplibre/maplibre-react-native';
+import { GeoJSONSource, Layer, Marker as NativeMarker, ViewAnnotation, Callout, type FilterSpecification, type StyleSpecification } from '@maplibre/maplibre-react-native';
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
 import context from '../../../assets/cartografia/entorno-osm.json';
+import interior from '../../../assets/cartografia/contexto-interior-osm.json';
 import clippedStreets from '../../../assets/cartografia/calles-entorno-recortadas.json';
 import { cartographyPreview, cartographyRevision, proposedMap } from './cartographyPreview';
 import { geodesicRing, type LatLng } from './mapGeometry';
@@ -31,8 +32,11 @@ const campusPaths = cartographyPreview ? proposedMap.features.filter(feature => 
   feature.properties.kind === 'path') : (paths as FeatureCollection<LineString>).features;
 export const campusPathPositions = campusPaths.flatMap(path => path.geometry.type === 'LineString' ? path.geometry.coordinates : []);
 
-const osmContext = cartographyPreview ? proposedMap : { ...context, features: [
-  ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
+const osmContext = { type: 'FeatureCollection', features: [
+  ...(cartographyPreview ? proposedMap.features : [
+    ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
+  ]),
+  ...interior.features,
 ] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
 export const cartographySourceId = cartographyPreview ? 'campus-propuesta-' + cartographyRevision : 'entorno-osm';
 export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];
@@ -42,60 +46,66 @@ export const osmBuildingLabels = osmContext.features.flatMap(feature => {
     ? [{ id: feature.id, name, position: labelPosition as Position }] : [];
 });
 
-export function OSMContext({ tone, walking, showProposalPaths, relief }: { tone: MapTone; walking: boolean; showProposalPaths: boolean; relief: boolean }) {
+export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone; walking: boolean; showProposalPaths: boolean }) {
   const ink = palette[tone];
-  return <GeoJSONSource id={cartographySourceId} data={osmContext} tolerance={cartographyPreview ? 0 : undefined}>
-    <Layer id="area-referencial-campus" type="fill" filter={['==', ['get', 'kind'], 'campus']}
+  const serviceRoad: FilterSpecification =
+    ['any', ['==', ['get', 'kind'], 'service_road'], ['==', ['get', 'pathType'], 'vehicular/peatonal']];
+  return <GeoJSONSource key={cartographySourceId} id={cartographySourceId} data={osmContext} tolerance={cartographyPreview ? 0 : undefined}>
+    <Layer key="area-referencial-campus" id="area-referencial-campus" type="fill" filter={['==', ['get', 'kind'], 'campus']}
       paint={{ 'fill-color': ink.campus }} />
-    <Layer id="limite-referencial-campus" type="line" filter={['==', ['get', 'kind'], 'campus']}
+    <Layer key="limite-referencial-campus" id="limite-referencial-campus" type="line" filter={['==', ['get', 'kind'], 'campus']}
       paint={{ 'line-color': ink.boundary, 'line-width': .8, 'line-opacity': .36 }} />
-    <Layer id="borde-calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
+    <Layer key="borde-calles-entorno" id="borde-calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .22 : .52, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 2, 21, 22] }} />
-    <Layer id="calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
+    <Layer key="calles-entorno" id="calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.street, 'line-opacity': walking ? .40 : .68, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 21, 14] }} />
-    <Layer id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface']]]}
-      paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square,
+    <Layer key="areas-uso-osm" id="areas-uso-osm" type="fill" filter={['in', ['get', 'kind'], ['literal', ['sport', 'green', 'garden', 'square', 'surface', 'parking']]]}
+      paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square, 'parking', ink.street,
         ['match', ['get', 'surface'], ['grass', 'artificial_turf'], ink.sport, ['concrete', 'paving_stones', 'paved'], ink.square, ink.surface]],
         'fill-opacity': walking ? .72 : .91 }} />
-    <Layer id="contorno-canchas-osm" type="line" minzoom={16}
+    <Layer key="borde-corredores-campus" id="borde-corredores-campus" type="line" minzoom={16} filter={serviceRoad}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{ 'line-color': ink.streetEdge, 'line-opacity': .75,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.5, 19, 6.5, 21, 12] }} />
+    <Layer key="corredores-campus" id="corredores-campus" type="line" minzoom={16} filter={serviceRoad}
+      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+      paint={{ 'line-color': ['case', ['has', 'pathType'], ink.paving, ink.street],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 19, 5, 21, 10] }} />
+    <Layer key="contorno-canchas-osm" id="contorno-canchas-osm" type="line" minzoom={16}
       filter={['==', ['get', 'kind'], 'sport']}
       paint={{ 'line-color': ink.courtEdge, 'line-width': 1, 'line-opacity': .8 }} />
-    <Layer id="borde-superficie-senderos-osm" type="line" minzoom={16}
+    <Layer key="borde-superficie-senderos-osm" id="borde-superficie-senderos-osm" type="line" minzoom={16}
       filter={['==', ['get', 'kind'], 'walk_surface']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .64 : .48,
         'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.4, 19, 5, 21, 10] }} />
-    <Layer id="superficie-senderos-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'walk_surface']}
+    <Layer key="superficie-senderos-osm" id="superficie-senderos-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'walk_surface']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ['match', ['get', 'surface'], ['paving_stones', 'sett', 'brick'], ink.paving, ink.pavement],
         'line-opacity': .92, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .7, 19, 3.5, 21, 8] }} />
-    <Layer id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
+    <Layer key="relieve-edificios-osm" id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': ink.buildingDepth, 'fill-translate': [2, 3], 'fill-translate-anchor': 'viewport',
         'fill-opacity': ['interpolate', ['linear'], ['zoom'], 16, .08, 19, .5] }} />
-    <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
+    <Layer key="edificios-osm" id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building], 'fill-outline-color': ink.buildingEdge }} />
-    {relief && <Layer id="volumen-edificios-osm" type="fill-extrusion" minzoom={16}
-      filter={['==', ['get', 'kind'], 'building']}
-      paint={{ 'fill-extrusion-color': ['case', ['has', 'name'], ink.buildingNamed, ink.building],
-        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 16, 0, 18, 5],
-        'fill-extrusion-opacity': .92, 'fill-extrusion-vertical-gradient': true }} />}
-    <Layer id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
+    <Layer key="alineaciones-arbolado-osm" id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
       paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-opacity': .42 }} />
-    <Layer id="arbolado-osm" type="circle" minzoom={16} filter={['==', ['get', 'kind'], 'tree']}
+    <Layer key="arbolado-osm" id="arbolado-osm" type="circle" minzoom={16} filter={['==', ['get', 'kind'], 'tree']}
       paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 17, 2, 21, 6],
         'circle-color': ink.tree, 'circle-stroke-color': ink.campus, 'circle-stroke-width': .65,
         'circle-opacity': walking ? .72 : .9 }} />
-    <Layer id="accesos-osm" type="circle" minzoom={walking ? 16 : 18} filter={['==', ['get', 'kind'], 'access']}
+    <Layer key="accesos-osm" id="accesos-osm" type="circle" minzoom={walking ? 16 : 18} filter={['==', ['get', 'kind'], 'access']}
       paint={{ 'circle-radius': walking ? 5 : 3, 'circle-color': ink.access, 'circle-stroke-color': ink.path,
         'circle-stroke-width': 1.5 }} />
-    {cartographyPreview && <Layer id="referencias-propuesta" type="circle" filter={['==', ['get', 'kind'], 'reference']}
-      paint={{ 'circle-radius': 2, 'circle-color': ink.access }} />}
-    {cartographyPreview && showProposalPaths && <Layer id="caminos-propuesta" type="line" filter={['==', ['get', 'kind'], 'path']}
-      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+    <Layer key="referencias-propuesta" id="referencias-propuesta" type="circle" filter={['==', ['get', 'kind'], 'reference']}
+      layout={{ visibility: cartographyPreview && showProposalPaths ? 'visible' : 'none' }}
+      paint={{ 'circle-radius': 2, 'circle-color': ink.access }} />
+    <Layer key="caminos-propuesta" id="caminos-propuesta" type="line" filter={['==', ['get', 'kind'], 'path']}
+      layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: cartographyPreview && showProposalPaths ? 'visible' : 'none' }}
       paint={{ 'line-color': tone === 'dark' ? '#9DDFD7' : '#12695B', 'line-opacity': .93,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 20, 4] }} />}
+        'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 20, 4] }} />
   </GeoJSONSource>;
 }
 
