@@ -390,9 +390,19 @@ export const GeographicMap = memo(function GeographicMap({
       onPress={cartographyPreview ? () => setShowProposalPaths(current => !current) : undefined}>{cartographyPreview
       ? 'Propuesta \u00b7 ' + (cartographySynchronized ? networkStatus : 'Rutas desactivadas') + ' \u00b7 ' + cartographyRevision + ' \u00b7 ' + cartographyCounts.paths + ' caminos \u00b7 ' + cartographyCounts.references + ' referencias \u00b7 ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
       : 'Cartograf\u00eda vigente'}{' \u00b7 ' + cartographyBuild + ' \u00b7 ' + sourceState}</Text>}
-    <Text accessibilityRole="link" style={styles.credit} onPress={() => {
-      void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
-    }}>UNS · © OpenStreetMap</Text>
+    <Text style={styles.credit}>
+      <Text accessibilityRole="link" onPress={() => {
+        void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
+      }}>UNS · © OpenStreetMap</Text>
+      {' · '}
+      <Text accessibilityRole="link" onPress={() => {
+        void Linking.openURL('https://research.google/open-buildings/').catch(() => undefined);
+      }}>Google Open Buildings</Text>
+      {' · '}
+      <Text accessibilityRole="link" onPress={() => {
+        void Linking.openURL('https://github.com/microsoft/GlobalMLBuildingFootprints').catch(() => undefined);
+      }}>Microsoft</Text>
+    </Text>
     {device && accuracy === undefined && <View pointerEvents="none" style={styles.uncertainty}>
       <Text style={styles.uncertaintyText}>Ubicación imprecisa</Text>
     </View>}
@@ -431,7 +441,7 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   networkDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: '#9A5C0A', backgroundColor: '#FFFFFF' },
   reviewBadge: { position: 'absolute', left: 6, bottom: 19, borderRadius: 5, backgroundColor: colors.white,
     color: colors.text, fontWeight: '700', fontSize: 11, paddingHorizontal: 5, paddingVertical: 3 },
-  credit: { position: 'absolute', bottom: 4, right: 6, color: colors.navy, backgroundColor: colors.white, fontSize: 10, paddingHorizontal: 5 },
+  credit: { position: 'absolute', bottom: 4, right: 6, maxWidth: '96%', color: colors.navy, backgroundColor: colors.white, fontSize: 10, paddingHorizontal: 5 },
   uncertainty: { position: 'absolute', left: 10, bottom: 10, maxWidth: '70%', borderRadius: 10,
     backgroundColor: colors.white, paddingVertical: 5, paddingHorizontal: 9 },
   uncertaintyText: { color: colors.navy, fontSize: 12, fontWeight: '600' },

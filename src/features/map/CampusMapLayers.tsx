@@ -5,6 +5,8 @@ import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
 import context from '../../../assets/cartografia/entorno-osm.json';
 import interior from '../../../assets/cartografia/contexto-interior-osm.json';
+import microsoftFootprints from '../../../assets/cartografia/huellas-campus-ms.json';
+import googleFootprints from '../../../assets/cartografia/huellas-campus-google.json';
 import clippedStreets from '../../../assets/cartografia/calles-entorno-recortadas.json';
 import { cartographyPreview, cartographyRevision, proposedMap } from './cartographyPreview';
 import { geodesicRing, type LatLng } from './mapGeometry';
@@ -37,6 +39,8 @@ const osmContext = { type: 'FeatureCollection', features: [
     ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
   ]),
   ...interior.features,
+  ...microsoftFootprints.features,
+  ...googleFootprints.features,
 ] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
 export const cartographySourceId = cartographyPreview ? 'campus-propuesta-' + cartographyRevision : 'entorno-osm';
 export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];

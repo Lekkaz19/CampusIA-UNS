@@ -21,4 +21,18 @@ Fuentes. [Extracción OSM](https://api.openstreetmap.org/api/0.6/map?bbox=-78.51
 
 La cercanía geométrica sirve para auditar cobertura y no atribuye edificios a una referencia. Se conserva el punto del catálogo en las zonas sin huellas verificadas.
 
+## Huellas complementarias
+
+Se cruzaron las geometrías de OSM con las huellas abiertas de Microsoft y Google. Se descartaron polígonos pequeños, inválidos y los que se superponían con edificios incorporados previamente. Para Google se exigió confianza de al menos 0,70. El filtro conserva el recinto y añade contexto urbano únicamente a 45 m de las puertas. Se excluyó una detección sobre la Plaza Central cuya forma y posición no respaldan tratarla como techo. Las geometrías nuevas se muestran sin rótulos propios. Los nombres y posiciones de los marcadores siguen procediendo del catálogo UNS.
+
+La tesis del edificio administrativo permite identificar el sector donde se encuentran Iglesia, Vicerrectorado, Admisión y CEIDUNS. Vicerrectorado y Admisión caen en una misma detección, de modo que la capa no separa sus inmuebles. El plano institucional permite contrastar los sectores de Comedor, Enfermería e Ingeniería Civil. En ambos baños la huella más cercana es una candidata útil para orientar al usuario, con identidad aún pendiente. Puerta 1 y Puerta 2 son accesos y la Plaza Central es un espacio abierto. Sus referencias visibles siguen diferenciadas de las huellas de construcciones. [Tesis de la UNS, figura 6](https://repositorio.uns.edu.pe/bitstream/handle/20.500.14278/5162/Tesis%20Toribio%20Arroyo.pdf?isAllowed=y&sequence=1#page=40) · [Plano de la UNS](https://www.uns.edu.pe/transparencia/recursos/RCU-2018-589-APROBARPLANOUBICACIONP.pdf#page=2)
+
+### Reproducción y licencias
+
+Microsoft Global ML Building Footprints, tile de Perú `210012202`, índice del 12 de noviembre de 2026. SHA-256 `133d298d1e5ca218ffd4c753352033c423da9430d5074a61495fbeab8f56e829`. La licencia CDLA Permissive 2.0 acompaña al recurso. [Índice del proveedor](https://bfppub.blob.core.windows.net/%24web/2026-11-12/dataset-links.csv) · [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints)
+
+Google Open Buildings v3, celda `91b`. SHA-256 `9d7bf42d51c6e550f0464a2725e07f2e20d29e70de6b6a2ee514158e4be9d87a`. Se utiliza la licencia CC BY 4.0. Se recortó el conjunto por selección de polígonos completos y se convirtieron a GeoJSON. [Google Open Buildings](https://sites.research.google/open-buildings/?authuser=00) · [Archivo de origen](https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_4_gzip/91b_buildings.csv.gz) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+El importador `scripts/pruebas/importar_huellas_campus.py` consulta PostGIS en modo lectura. Ejecuta primero la selección Microsoft y después la de Google con `--google --existing assets/cartografia/huellas-campus-ms.json`. Las huellas se incorporan exclusivamente al contexto de MapLibre.
+
 El error de MapLibre apareció porque el clonador de hijos de GeoJSONSource quita los hijos condicionales vacíos antes de asignar claves posicionales. Al cambiar de perspectiva se desplazaban las capas siguientes y React reutilizaba instancias con otro ID. Cada capa ahora tiene clave explícita. Los indicadores de la red técnica mantienen su posición y solo cambia su visibilidad. La vista es plana en ambas paletas y en las tres pantallas.
