@@ -5,7 +5,7 @@ import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
 import context from '../../../assets/cartografia/entorno-osm.json';
 import clippedStreets from '../../../assets/cartografia/calles-entorno-recortadas.json';
-import { cartographyPreview, proposedContext, proposedPaths } from './cartographyPreview';
+import { cartographyPreview, proposedMap } from './cartographyPreview';
 import { geodesicRing, type LatLng } from './mapGeometry';
 import type { Position } from '../../shared/services/campus';
 
@@ -27,28 +27,24 @@ const styleFor = (tone: MapTone): StyleSpecification => ({
 });
 export const campusStyles = { light: styleFor('light'), dark: styleFor('dark') };
 
-const campusPaths: FeatureCollection<LineString> = {
-  type: 'FeatureCollection',
-  // El inventario local caminos_uns identifica el tramo 103 como vehicular/peatonal.
-  features: (cartographyPreview ? proposedPaths as FeatureCollection<LineString>['features'] :
-    (paths as FeatureCollection<LineString>).features).map(path => ({
-    ...path, properties: { mixed: path.id === 'camino:103' },
-  })),
-};
-export const campusPathPositions = campusPaths.features.flatMap(path => path.geometry.coordinates);
+const campusPaths = cartographyPreview ? proposedMap.features.filter(feature => feature.geometry.type === 'LineString' &&
+  feature.properties.kind === 'path') : (paths as FeatureCollection<LineString>).features;
+export const campusPathPositions = campusPaths.flatMap(path => path.geometry.type === 'LineString' ? path.geometry.coordinates : []);
 
-const osmContext = { ...context, features: cartographyPreview ? proposedContext : [
+const osmContext = cartographyPreview ? proposedMap : { ...context, features: [
   ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
-] } as FeatureCollection<LineString | Polygon | Point, { kind: string }>;
-export const osmBuildingLabels = context.features.flatMap(feature => {
+] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
+export const cartographySourceId = cartographyPreview ? 'campus-propuesta-d30ca5d3' : 'entorno-osm';
+export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];
+export const osmBuildingLabels = osmContext.features.flatMap(feature => {
   const { kind, name, labelPosition } = feature.properties;
   return kind === 'building' && name && labelPosition?.length === 2
     ? [{ id: feature.id, name, position: labelPosition as Position }] : [];
 });
 
-export function OSMContext({ tone, walking }: { tone: MapTone; walking: boolean }) {
+export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone; walking: boolean; showProposalPaths: boolean }) {
   const ink = palette[tone];
-  return <GeoJSONSource id="entorno-osm" data={osmContext}>
+  return <GeoJSONSource id={cartographySourceId} data={osmContext} tolerance={cartographyPreview ? 0 : undefined}>
     <Layer id="area-referencial-campus" type="fill" filter={['==', ['get', 'kind'], 'campus']}
       paint={{ 'fill-color': ink.campus }} />
     <Layer id="limite-referencial-campus" type="line" filter={['==', ['get', 'kind'], 'campus']}
@@ -78,25 +74,12 @@ export function OSMContext({ tone, walking }: { tone: MapTone; walking: boolean 
     <Layer id="accesos-osm" type="circle" minzoom={walking ? 16 : 18} filter={['==', ['get', 'kind'], 'access']}
       paint={{ 'circle-radius': walking ? 5 : 3, 'circle-color': ink.access, 'circle-stroke-color': ink.path,
         'circle-stroke-width': 1.5 }} />
-  </GeoJSONSource>;
-}
-
-// Referencia discreta mientras falten superficies verificadas de veredas interiores.
-export function CampusPaths({ tone, walking, contextOnly = false }: { tone: MapTone; walking: boolean; contextOnly?: boolean }) {
-  const ink = palette[tone];
-  return <GeoJSONSource id="caminos-campus" data={campusPaths}>
-    {cartographyPreview && <Layer id="caminos-propuesta" type="line"
+    {cartographyPreview && <Layer id="referencias-propuesta" type="circle" filter={['==', ['get', 'kind'], 'reference']}
+      paint={{ 'circle-radius': 2, 'circle-color': ink.access }} />}
+    {cartographyPreview && showProposalPaths && <Layer id="caminos-propuesta" type="line" filter={['==', ['get', 'kind'], 'path']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': tone === 'dark' ? '#9DDFD7' : '#12695B', 'line-opacity': .93,
         'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 20, 4] }} />}
-    {!cartographyPreview && <Layer id="pista-mixta-referencial" type="line" minzoom={15} filter={['==', ['get', 'mixed'], true]}
-      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ink.streetEdge, 'line-opacity': .62,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1.5, 21, 8] }} />}
-    {!cartographyPreview && !contextOnly && <Layer id="senderos-referenciales" type="line" minzoom={walking ? 16 : 17.5} filter={['==', ['get', 'mixed'], false]}
-      layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': walking ? ink.walkingEdge : ink.pathEdge, 'line-opacity': walking ? .62 : .5,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, walking ? 3.5 : 2.3] }} />}
   </GeoJSONSource>;
 }
 

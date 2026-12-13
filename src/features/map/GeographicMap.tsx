@@ -1,8 +1,8 @@
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
-import { Camera, Map, type CameraRef, type ViewPadding } from '@maplibre/maplibre-react-native';
-import { CampusPaths, campusPathPositions, campusStyles, Circle, Marker, osmBuildingLabels, OSMContext, Polyline } from './CampusMapLayers';
+import { Camera, Map, type CameraRef, type MapRef, type ViewPadding } from '@maplibre/maplibre-react-native';
+import { cartographyLayerIds, cartographySourceId, campusPathPositions, campusStyles, Circle, Marker, osmBuildingLabels, OSMContext, Polyline } from './CampusMapLayers';
 import { boundsRegion, mapCoordinates, regionBounds, type LatLng, type Region } from './mapGeometry';
 import { quality, separation, type GpsFix } from '../navigation/gpsModel';
 import type { LineString, Location, Position } from '../../shared/services/campus';
@@ -13,7 +13,7 @@ import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 
 
 import { IconAction } from '../../shared/components/OverlayControls';
-import { cartographyPreview, previewLocation } from './cartographyPreview';
+import { cartographyBuild, cartographyCounts, cartographyPreview, cartographyRevision, previewLocation } from './cartographyPreview';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
 import { clusterImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
@@ -41,7 +41,7 @@ const campusExplorationBounds = LOCAL_REGION && regionBounds({ ...LOCAL_REGION,
   longitudeDelta: LOCAL_REGION.longitudeDelta + 0.014, latitudeDelta: LOCAL_REGION.latitudeDelta + 0.014 });
 
 export const GeographicMap = memo(function GeographicMap({
-  locations: suppliedLocations, campusLocations: suppliedCampus = suppliedLocations, notices = NO_NOTICES, origin: suppliedOrigin, destination, selected, route, preview, onSelect, onGroup,
+  locations: suppliedLocations, campusLocations: suppliedCampus = suppliedLocations, notices = NO_NOTICES, origin: suppliedOrigin, destination: suppliedDestination, selected, route, preview, onSelect, onGroup,
   showPathContrast = false, showControls = true, controlTop, selectGroupsDirectly = false, device: reading, networkPoint, gpsStart, arrival, onLocate, locateLabel = "Mi ubicación", onCameraInteraction, reveal, trackingCenter, travelled, pendingPath, lastKnown, showCampusControl = false, preferredPathContrast = false, contextual = false, proximityGps, searchRadius, navigationMode = false, routeMode = false, finalOverview = false, ahead, cameraAction,
 }: {
   locations: Location[];
@@ -85,6 +85,11 @@ export const GeographicMap = memo(function GeographicMap({
   const locations = useMemo(() => cartographyPreview ? suppliedLocations.map(previewLocation) : suppliedLocations, [suppliedLocations]);
   const campusLocations = useMemo(() => cartographyPreview ? suppliedCampus.map(previewLocation) : suppliedCampus, [suppliedCampus]);
   const origin = suppliedOrigin ? previewLocation(suppliedOrigin) : undefined;
+  const destination = suppliedDestination ? previewLocation(suppliedDestination) : undefined;
+  const mapRef = useRef<MapRef>(null);
+  const diagnosticsLogged = useRef(false);
+  const [showProposalPaths, setShowProposalPaths] = useState(true);
+  const [sourceState, setSourceState] = useState('Cargando');
   const styles = stylesFor(theme);
   const cameraRef = useRef<CameraRef>(null);
   const device = reading && quality(reading) !== 'stale' && reading.position.every(Number.isFinite) ? reading : undefined;
@@ -100,11 +105,13 @@ export const GeographicMap = memo(function GeographicMap({
   const [camera, setCamera] = useState<Region>();
   const travelledCoordinates = useMemo(() => travelled?.map(mapCoordinates),[travelled]);
   const pendingCoordinates = useMemo(() => pendingPath?.map(mapCoordinates),[pendingPath]);
-  const coordinates = useMemo(() => route?.coordinates.map(mapCoordinates), [route]);
+  const coordinates = useMemo(() => cartographyPreview ? undefined : route?.coordinates.map(mapCoordinates), [route]);
   const points = useMemo(() => campusLocations.flatMap(place => place.geometria ?
     [mapCoordinates(place.geometria.coordinates)] : []), [campusLocations]);
   const radius = searchRadius?.meters;
-  const [centerLongitude, centerLatitude] = searchRadius?.center ?? [];
+  const circleCenter = cartographyPreview && origin && !proximityGps
+    ? origin.geometria?.coordinates ?? searchRadius?.center : searchRadius?.center;
+  const [centerLongitude, centerLatitude] = circleCenter ?? [];
   const resultBounds = useMemo(() => {
     if (!radius || centerLongitude === undefined || centerLatitude === undefined) return undefined;
     const lat = radius / 111_320;
@@ -278,18 +285,28 @@ export const GeographicMap = memo(function GeographicMap({
       if (width > 0 && height > 0) { setLaidOut(true); setSize(current =>
         current.width === width && current.height === height ? current : { width, height }); }
     }}>
-    <Map style={StyleSheet.absoluteFill} mapStyle={campusStyles[tone]} androidView="texture" logo={false} attribution={false}
+    <Map ref={mapRef} style={StyleSheet.absoluteFill} mapStyle={campusStyles[tone]} androidView="texture" logo={false} attribution={false}
       accessibilityLabel={route ? 'Mapa del recorrido' : destination ? 'Mapa del destino' : 'Mapa del Campus I'}
       touchRotate={false} touchPitch={false} compass={false}
-      onDidFinishLoadingStyle={() => setNativeReady(true)}
+      onDidFinishLoadingStyle={() => { setNativeReady(true); if (__DEV__) setSourceState('Estilo listo'); }}
+      onDidFailLoadingMap={() => { if (__DEV__) setSourceState('Error de mapa'); }}
+      onDidFinishRenderingMapFully={() => {
+        if (!__DEV__ || diagnosticsLogged.current) return;
+        diagnosticsLogged.current = true;
+        setSourceState('Mapa dibujado');
+        console.info('[CampusIA cartografia]', cartographySourceId, cartographyBuild, cartographyRevision, cartographyCounts);
+        if (cartographyPreview) void mapRef.current?.queryRenderedFeatures({ layers: cartographyLayerIds })
+          .then(features => console.info('[CampusIA MapLibre]', JSON.stringify(features.map(feature =>
+            [feature.id, feature.properties?.kind, feature.geometry.type]))))
+          .catch(() => console.info('[CampusIA MapLibre] Consulta de superficies visible no disponible'));
+      }}
       onRegionWillChange={({ nativeEvent }) => { if (nativeEvent.userInteraction) userGesture(); }}
       onRegionDidChange={({ nativeEvent }) => {
         if (!coordinates) setCamera(boundsRegion(nativeEvent.bounds));
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
-      <OSMContext tone={tone} walking={walking} />
-      <CampusPaths tone={tone} walking={walking} contextOnly={routeContext} />
+      <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
         <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{label.name}</Text>
@@ -331,7 +348,7 @@ export const GeographicMap = memo(function GeographicMap({
       {gpsStart && networkPoint && <Marker coordinate={mapCoordinates(networkPoint)} title="Conexión aproximada a la red" zIndex={4}>
         <View style={styles.networkDot} />
       </Marker>}
-      {searchRadius && <Circle center={mapCoordinates(searchRadius.center)} radius={searchRadius.meters}
+      {searchRadius && circleCenter && <Circle center={mapCoordinates(circleCenter)} radius={searchRadius.meters}
         fillColor="rgba(33,133,106,0.08)" strokeColor="#21856A" strokeWidth={1} />}
       {showDevice && accuracy !== undefined && <Circle center={mapCoordinates(device.position)}
         radius={accuracy} fillColor="rgba(23,105,210,0.07)" strokeColor="rgba(23,105,210,0.23)" strokeWidth={1} />}
@@ -345,7 +362,10 @@ export const GeographicMap = memo(function GeographicMap({
       </Marker>}
       {preview && <Marker key="peaton" moving coordinate={mapCoordinates(preview)} zIndex={8} image={pedestrianImage} title="Persona caminando · Vista previa" />}
     </Map>
-    {cartographyPreview && <Text style={styles.reviewBadge}>Propuesta cartográfica · Rutas desactivadas</Text>}
+    {__DEV__ && <Text style={styles.reviewBadge} accessibilityRole={cartographyPreview ? "button" : undefined}
+      onPress={cartographyPreview ? () => setShowProposalPaths(current => !current) : undefined}>{cartographyPreview
+      ? 'Propuesta ? Rutas desactivadas ? ' + cartographyRevision + ' ? ' + cartographyCounts.paths + ' caminos ? ' + cartographyCounts.references + ' referencias ? ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
+      : 'Cartograf?a vigente'}{' ? ' + cartographyBuild + ' ? ' + sourceState}</Text>}
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);
     }}>UNS · © OpenStreetMap</Text>

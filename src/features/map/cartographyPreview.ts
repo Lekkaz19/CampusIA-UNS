@@ -3,15 +3,16 @@ import type { Location } from '../../shared/services/campus';
 
 type ProposalProperties = { kind: string; name?: string; labelPosition?: [number, number]; pathType?: string };
 export const cartographyPreview = __DEV__ && process.env.EXPO_PUBLIC_CARTOGRAPHY_PREVIEW === '1';
-const features = cartographyPreview
-  ? (require('../../../assets/cartografia/revision-i423/propuesta.json') as FeatureCollection<LineString | Point | Polygon, ProposalProperties>).features
-  : [];
-export const proposedPaths = features.filter(feature => feature.properties.kind === 'path');
-export const proposedContext = features.filter(feature =>
-  feature.properties.kind !== 'path' && feature.properties.kind !== 'reference');
-
+export const proposedMap: FeatureCollection<LineString | Point | Polygon, ProposalProperties> = cartographyPreview
+  ? require('../../../assets/cartografia/revision-i423/propuesta.json')
+  : { type: 'FeatureCollection', features: [] };
+const { features } = proposedMap;
+export const cartographyBuild = __DEV__ ? process.env.EXPO_PUBLIC_CARTOGRAPHY_BUILD ?? 'commit sin declarar' : '';
+export const cartographyRevision = 'd30ca5d36d56';
 const references = new Map(features.flatMap(feature => feature.properties.kind === 'reference' && feature.geometry.type === 'Point'
   ? [[feature.id, feature.geometry] as const] : []));
+
+export const cartographyCounts = { paths: features.filter(feature => feature.properties.kind === 'path').length, references: references.size };
 
 export function previewLocation(place: Location): Location {
   const geometry = references.get('ubicacion:' + place.fid);

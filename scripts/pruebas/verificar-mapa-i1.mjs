@@ -35,7 +35,7 @@ for (const key of Object.keys(frame)) assert.ok(Math.abs(frame[key] - roundTrip[
 const source = read('src/features/map/GeographicMap.tsx');
 assert.match(source, /mapStyle=\{campusStyles\[tone\]\}/);
 assert.match(source, /clusterLocations\(campusLocations, screen\)/);
-assert.match(source, /OSMContext tone=\{tone\} walking=\{walking\}/);
+assert.match(source, /OSMContext tone=\{tone\} walking=\{walking\} showProposalPaths=\{showProposalPaths\}/);
 assert.match(source, /Cambiar a mapa general/);
 assert.match(source, /onRegionWillChange=.*userInteraction/);
 assert.match(source, /openstreetmap\.org\/copyright/);
