@@ -17,9 +17,11 @@ Las referencias desconectadas en la exportación exacta eran 12, 15, 16, 31, 32 
 
 Puerta 1 → Puerta 2 mide 737,70 m en el ensayo frente a 751,05 m en la red vigente. Puerta 1 → EPISI mide 309,62 m frente a 325,31 m. El camino 104 enlaza con el extremo editado de 103 y con 67 mediante un empalme inferior a 1 mm. El otro empalme de la exportación posterior sobre 103 conserva su coordenada exacta. El [mapa de incidencias](incidencias_i423.svg) señala dónde comprobar la franja peatonal continua y el acceso físico por ambas puertas antes de sustituir la red persistente y habilitar rutas.
 
-## Probar en Android después de I.4.2.3.D
+## Probar en Android con la sesión de 213 operaciones
 
-El bundle anterior inspeccionado en el puerto 8081 carecía de un valor para `EXPO_PUBLIC_CARTOGRAPHY_PREVIEW`. En ese estado se cargaba la cartografía vigente. El candidato corregido entrega directamente a MapLibre una sola colección con los 276 elementos de la propuesta, con tolerancia de simplificación en cero. El tema cambia la presentación de esa fuente. El indicador de desarrollo permite ocultar y mostrar la red de revisión e informa el estado de renderizado. En el mapa vigente, la red técnica queda oculta.
+La sesión de 213 operaciones conserva el historial de 201. El GeoJSON coincide con la sesión y el registro nuevos. Incorpora cinco caminos y retira uno respecto de la propuesta anterior. La colección que recibe MapLibre contiene 280 elementos, 127 caminos y 34 referencias. El SHA-256 del GeoJSON recibido es `a299dde541133748a83638e4ede0f9532270cf900e95213b4c9fd57a468e33d7`. La tabla anterior corresponde al ensayo previo de 201 operaciones.
+
+Ruta peatonal y Navegación muestran iconos junto a las referencias visibles. Los edificios tienen un relieve gráfico bajo en ambos temas, generado a partir de sus contornos. Los trazos discontinuos del contexto y el enlace GPS se presentan con líneas continuas.
 
 Conecta el teléfono por USB y utiliza el cliente de desarrollo de CampusIA que ya está instalado. Usa el puerto 8082 para distinguir este bundle de la instancia anterior.
 
@@ -33,6 +35,6 @@ $env:EXPO_PUBLIC_CARTOGRAPHY_BUILD = git -c safe.directory=C:/cia rev-parse --sh
 node node_modules/expo/bin/cli start --dev-client --localhost --port 8082 --clear
 ```
 
-Abre CampusIA y selecciona el servidor de desarrollo `http://localhost:8082`. El indicador debe mostrar Propuesta, `d30ca5d36d56`, 123 caminos, 34 referencias y Mapa dibujado. Revisa Mapa, Cerca de mí y los minimapas en ambos temas. Los mensajes `[CampusIA cartografia]` y `[CampusIA MapLibre]` identifican la fuente configurada y las entidades consultadas en la vista visible. Para volver al trazado vigente y a las rutas habituales, detén Metro, ejecuta `Remove-Item Env:EXPO_PUBLIC_CARTOGRAPHY_PREVIEW` y vuelve a iniciarlo.
+Abre CampusIA y selecciona el servidor de desarrollo `http://localhost:8082`. El indicador debe mostrar Propuesta, `a299dde54113`, 127 caminos, 34 referencias y Mapa dibujado. Revisa Mapa, Cerca de mí y los minimapas en ambos temas. Los mensajes `[CampusIA cartografia]` y `[CampusIA MapLibre]` identifican la fuente configurada y las entidades consultadas en la vista visible. Para probar los cambios visuales en Ruta peatonal y Navegación sobre la red vigente, detén Metro, ejecuta `Remove-Item Env:EXPO_PUBLIC_CARTOGRAPHY_PREVIEW` y vuelve a iniciarlo.
 
-La [comparación de fuentes](comparacion_i423d.svg) representa EPISI, Primer Baño Público y el corredor entre puertas con la misma escala y orientación en cada par. Está generada a partir de los recursos cartográficos. Queda pendiente contrastarla con el candidato ejecutado en Android.
+La [comparación de fuentes de la sesión anterior](comparacion_i423d.svg) representa EPISI, Primer Baño Público y el corredor entre puertas con la misma escala y orientación en cada par. Queda pendiente validar la versión actual en Android.

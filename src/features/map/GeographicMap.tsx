@@ -302,19 +302,19 @@ export const GeographicMap = memo(function GeographicMap({
       }}
       onRegionWillChange={({ nativeEvent }) => { if (nativeEvent.userInteraction) userGesture(); }}
       onRegionDidChange={({ nativeEvent }) => {
-        if (!coordinates) setCamera(boundsRegion(nativeEvent.bounds));
+        setCamera(boundsRegion(nativeEvent.bounds));
       }}>
       <Camera ref={cameraRef} initialViewState={initial.current ? { bounds: initial.current } : undefined} minZoom={routeContext || resultBounds ? 13 : 15} maxZoom={21}
         maxBounds={!routeContext && !resultBounds && !reading ? campusExplorationBounds : undefined} />
       <OSMContext tone={tone} walking={walking} showProposalPaths={showProposalPaths} />
       {buildingLabels.map(label => <Marker key={'edificio:' + label.id} native
         coordinate={mapCoordinates(label.position)} accessibilityLabel={label.name}>
-        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{label.name}</Text>
+        <View style={styles.labeledPlace}>
+          <Image source={locationImage(label.name, '', true)} style={styles.buildingIcon} resizeMode="contain" />
+          <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{label.name}</Text>
+        </View>
       </Marker>)}
-      {contextLabels.map(place => place.geometria && <Marker key={'referencia:' + place.fid} native
-        coordinate={mapCoordinates(place.geometria.coordinates)} accessibilityLabel={locationName(place)}>
-        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{locationName(place)}</Text>
-      </Marker>)}
+      {contextLabels.map(place => renderPlace(place))}
       {clusters.map(cluster => {
         if (cluster.locations.length === 1) return renderPlace(cluster.locations[0]);
         const badge = groupNoticeBadge(cluster.locations, notices);
@@ -344,7 +344,7 @@ export const GeographicMap = memo(function GeographicMap({
         </View>
       </Marker>}
       {gpsStart && networkPoint && <Polyline coordinates={[mapCoordinates(gpsStart), mapCoordinates(networkPoint)]}
-        strokeColor="#9A5C0A" strokeWidth={3} lineDashPattern={[7, 6]} />}
+        strokeColor="#9A5C0A" strokeWidth={3} />}
       {gpsStart && networkPoint && <Marker coordinate={mapCoordinates(networkPoint)} title="Conexión aproximada a la red" zIndex={4}>
         <View style={styles.networkDot} />
       </Marker>}
@@ -391,6 +391,7 @@ export const GeographicMap = memo(function GeographicMap({
 const stylesFor = themed(({ colors }) => StyleSheet.create({
   darkLabel: { backgroundColor: '#252E35', color: '#F7F1E4' },
   labeledPlace: { paddingTop: 19, width: 112, alignItems: 'center' },
+  buildingIcon: { width: 23, height: 23 },
   placeIcon: { width: 36, height: 36 },
   placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: colors.navy,
     backgroundColor: '#FFFFFFED', borderRadius: 5, paddingHorizontal: 4, textAlignVertical: 'center' },

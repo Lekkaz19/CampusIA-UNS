@@ -4,11 +4,11 @@ import type { Location } from '../../shared/services/campus';
 type ProposalProperties = { kind: string; name?: string; labelPosition?: [number, number]; pathType?: string };
 export const cartographyPreview = __DEV__ && process.env.EXPO_PUBLIC_CARTOGRAPHY_PREVIEW === '1';
 export const proposedMap: FeatureCollection<LineString | Point | Polygon, ProposalProperties> = cartographyPreview
-  ? require('../../../assets/cartografia/revision-i423/propuesta.json')
+  ? require('../../../assets/cartografia/revision-i423-213/propuesta.json')
   : { type: 'FeatureCollection', features: [] };
 const { features } = proposedMap;
 export const cartographyBuild = __DEV__ ? process.env.EXPO_PUBLIC_CARTOGRAPHY_BUILD ?? 'commit sin declarar' : '';
-export const cartographyRevision = 'd30ca5d36d56';
+export const cartographyRevision = 'a299dde54113';
 const references = new Map(features.flatMap(feature => feature.properties.kind === 'reference' && feature.geometry.type === 'Point'
   ? [[feature.id, feature.geometry] as const] : []));
 

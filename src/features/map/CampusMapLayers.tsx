@@ -5,17 +5,17 @@ import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import paths from '../../../assets/cartografia/caminos-campus.json';
 import context from '../../../assets/cartografia/entorno-osm.json';
 import clippedStreets from '../../../assets/cartografia/calles-entorno-recortadas.json';
-import { cartographyPreview, proposedMap } from './cartographyPreview';
+import { cartographyPreview, cartographyRevision, proposedMap } from './cartographyPreview';
 import { geodesicRing, type LatLng } from './mapGeometry';
 import type { Position } from '../../shared/services/campus';
 
 const palette = {
   light: { background: '#E9E6DD', campus: '#F5F0E4', boundary: '#788C76', street: '#D7D2C6', streetEdge: '#B5ACA0',
-    building: '#C5A98B', buildingQuiet: '#D7C9B5', buildingEdge: '#8E745D', green: '#A9C799', garden: '#BDCE9C',
+    building: '#DECAB3', buildingQuiet: '#D7C2A9', buildingEdge: '#8A6D54', green: '#A9C799', garden: '#BDCE9C',
     sport: '#9BC6B0', square: '#E1CEAC', surface: '#DEDBD1', tree: '#58834D', access: '#745323',
     path: '#FFFFFF', pathEdge: '#C0B6A6', walking: '#F8DA9A', walkingEdge: '#A88B56' },
   dark: { background: '#22282B', campus: '#2C3232', boundary: '#8BA28B', street: '#3E4549', streetEdge: '#687477',
-    building: '#866B55', buildingQuiet: '#64584B', buildingEdge: '#C3A78D', green: '#385C48', garden: '#47634A',
+    building: '#796351', buildingQuiet: '#6D5D50', buildingEdge: '#C7A98E', green: '#385C48', garden: '#47634A',
     sport: '#355D5A', square: '#635948', surface: '#4B514E', tree: '#85B87D', access: '#F6D48D',
     path: '#515D61', pathEdge: '#879092', walking: '#D7B275', walkingEdge: '#776345' },
 };
@@ -34,7 +34,7 @@ export const campusPathPositions = campusPaths.flatMap(path => path.geometry.typ
 const osmContext = cartographyPreview ? proposedMap : { ...context, features: [
   ...context.features.filter(feature => feature.properties.kind !== 'street'), ...clippedStreets.features,
 ] } as FeatureCollection<LineString | Polygon | Point, { kind: string; name?: string; labelPosition?: Position }>;
-export const cartographySourceId = cartographyPreview ? 'campus-propuesta-d30ca5d3' : 'entorno-osm';
+export const cartographySourceId = cartographyPreview ? 'campus-propuesta-' + cartographyRevision : 'entorno-osm';
 export const cartographyLayerIds = ['caminos-propuesta', 'referencias-propuesta', 'calles-entorno', 'superficie-senderos-osm'];
 export const osmBuildingLabels = osmContext.features.flatMap(feature => {
   const { kind, name, labelPosition } = feature.properties;
@@ -48,7 +48,7 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
     <Layer id="area-referencial-campus" type="fill" filter={['==', ['get', 'kind'], 'campus']}
       paint={{ 'fill-color': ink.campus }} />
     <Layer id="limite-referencial-campus" type="line" filter={['==', ['get', 'kind'], 'campus']}
-      paint={{ 'line-color': ink.boundary, 'line-width': 1.2, 'line-dasharray': [4, 3] }} />
+      paint={{ 'line-color': ink.boundary, 'line-width': .8, 'line-opacity': .36 }} />
     <Layer id="borde-calles-entorno" type="line" filter={['==', ['get', 'kind'], 'street']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
       paint={{ 'line-color': ink.streetEdge, 'line-opacity': walking ? .22 : .52, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 2, 21, 22] }} />
@@ -59,15 +59,16 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
       paint={{ 'fill-color': ['match', ['get', 'kind'], 'sport', ink.sport, 'green', ink.green, 'garden', ink.garden, 'square', ink.square,
         ['match', ['get', 'surface'], ['grass', 'artificial_turf'], ink.sport, ['concrete', 'paving_stones', 'paved'], ink.square, ink.surface]],
         'fill-opacity': walking ? .57 : .9 }} />
-    <Layer id="borde-edificios-osm" type="line" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
-      paint={{ 'line-color': ink.buildingEdge, 'line-opacity': .24, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1, 21, 4] }} />
+    <Layer id="relieve-edificios-osm" type="fill" minzoom={16} filter={['==', ['get', 'kind'], 'building']}
+      paint={{ 'fill-color': ink.buildingEdge, 'fill-translate': [2, 3], 'fill-translate-anchor': 'viewport',
+        'fill-opacity': .44 }} />
     <Layer id="edificios-osm" type="fill" filter={['==', ['get', 'kind'], 'building']}
       paint={{ 'fill-color': walking ? ink.buildingQuiet : ink.building, 'fill-outline-color': ink.buildingEdge }} />
     <Layer id="superficie-senderos-osm" type="line" minzoom={18} filter={['==', ['get', 'kind'], 'walk_surface']}
       layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': ink.streetEdge, 'line-width': 2, 'line-dasharray': [1, 2] }} />
+      paint={{ 'line-color': ink.streetEdge, 'line-width': 1.6, 'line-opacity': .52 }} />
     <Layer id="alineaciones-arbolado-osm" type="line" minzoom={17} filter={['==', ['get', 'kind'], 'tree_row']}
-      paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-dasharray': [1, 2] }} />
+      paint={{ 'line-color': ink.tree, 'line-width': 2, 'line-opacity': .42 }} />
     <Layer id="arbolado-osm" type="circle" minzoom={17} filter={['==', ['get', 'kind'], 'tree']}
       paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 17, 2, 21, 6],
         'circle-color': ink.tree, 'circle-opacity': walking ? .62 : .88 }} />
@@ -83,15 +84,14 @@ export function OSMContext({ tone, walking, showProposalPaths }: { tone: MapTone
   </GeoJSONSource>;
 }
 
-export function Polyline({ coordinates, strokeColor, strokeWidth, lineDashPattern }: {
-  coordinates: LatLng[]; strokeColor: string; strokeWidth: number; lineDashPattern?: number[];
+export function Polyline({ coordinates, strokeColor, strokeWidth }: {
+  coordinates: LatLng[]; strokeColor: string; strokeWidth: number;
 }) {
   const id = useId();
   if (coordinates.length < 2) return null;
   return <GeoJSONSource id={id} data={{ type: 'LineString', coordinates: coordinates.map(p => [p.longitude, p.latitude]) }}>
     <Layer id={id + '-line'} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-      paint={{ 'line-color': strokeColor, 'line-width': strokeWidth,
-        ...(lineDashPattern ? { 'line-dasharray': lineDashPattern.map(length => length / strokeWidth) } : {}) }} />
+      paint={{ 'line-color': strokeColor, 'line-width': strokeWidth }} />
   </GeoJSONSource>;
 }
 
