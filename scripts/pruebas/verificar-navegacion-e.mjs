@@ -169,7 +169,7 @@ let reference;
 for (const [origin, destination, label] of testRoutes) {
   const route = await campusApi.route(origin, destination, signal);
   assert.equal(route.estado, 'ok', label);
-  if (origin === 2 && destination === 10) {
+  if (origin === 2 && destination === 10 && !process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK) {
     assert.equal(route.distancia_m, 325.31);
     assert.equal(route.tramos, 20);
   }

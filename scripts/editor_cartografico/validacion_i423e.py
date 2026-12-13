@@ -172,6 +172,13 @@ def main():
             print(f'{key}: {before[key]["distancia_m"]:.2f} -> {case["distancia_m"]:.2f} m; {case["tramos"]} tramos')
         if serve:
             serve_android(app, args.metro.resolve(), api_port, metro_port)
+        else:
+            with connect(**opts, autocommit=True) as db:
+                db.execute((Path(__file__).parent / 'revertir_i423e.sql').read_text(encoding='utf8'))
+                os.environ.pop('UNS_CARTOGRAPHY_REVISION', None)
+                if probe(db) != before:
+                    raise RuntimeError('La reversión no reprodujo las rutas y aristas iniciales.')
+                print('Reversión validada contra las 14 rutas originales.', flush=True)
     finally:
         subprocess.run([pg / 'pg_ctl', '-D', pgdata, '-m', 'fast', '-w', 'stop'],
                        check=False, stdout=subprocess.DEVNULL)
