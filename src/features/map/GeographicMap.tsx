@@ -278,17 +278,22 @@ export const GeographicMap = memo(function GeographicMap({
     const badge = notice ? notice.alta ? 'high' : 'normal' : undefined;
     const status = notice ? notice.total + (notice.total === 1 ? ' aviso vigente' : ' avisos vigentes') : undefined;
     const name = locationName(place);
+    const plazaFountain = cartographyPreview && place.fid === 7 && !notice;
     const image = locationImage(name, place.categoria ?? '', place.edificios_ids.length > 0, badge);
     const label = labels?.has(place.fid);
+    const icon = plazaFountain ? <View style={styles.fountainMarker}><View style={styles.fountainWater} /></View>
+      : <Image source={image} style={routeContext && !active ? styles.routePlaceIcon : styles.placeIcon} resizeMode="contain" />;
     return <Marker key={place.fid} coordinate={mapCoordinates(place.geometria.coordinates)}
       accessibilityLabel={status ? name + '. ' + status : name}
       title={onSelect ? undefined : name} description={onSelect ? undefined : status}
-      native={label} image={image} zIndex={active ? 5 : 1}
+      native={label || plazaFountain} image={image} zIndex={active ? 5 : 1}
       onPress={onSelect ? () => onSelect(place) : undefined}>
       {label ? <View style={styles.labeledPlace}>
-        <Image source={image} style={routeContext && !active ? styles.routePlaceIcon : styles.placeIcon} resizeMode="contain" />
-        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>{name.replace(/^Escuela Profesional de /i, '')}</Text>
-      </View> : undefined}
+        {icon}
+        <Text numberOfLines={1} style={[styles.placeLabel, tone === 'dark' && styles.darkLabel]}>
+          {plazaFountain ? 'Plaza Central' : name.replace(/^Escuela Profesional de /i, '')}
+        </Text>
+      </View> : plazaFountain ? icon : undefined}
     </Marker>;
   }
 
@@ -428,6 +433,10 @@ const stylesFor = themed(({ colors }) => StyleSheet.create({
   buildingIcon: { width: 21, height: 21 },
   routePlaceIcon: { width: 28, height: 28 },
   placeIcon: { width: 36, height: 36 },
+  fountainMarker: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: '#EAF4F7',
+    backgroundColor: '#397789', alignItems: 'center', justifyContent: 'center' },
+  fountainWater: { width: 14, height: 14, borderRadius: 7, borderWidth: 2,
+    borderColor: '#D3EDF2', backgroundColor: '#8BBFCC' },
   placeLabel: { maxWidth: 112, height: 19, fontSize: 11, fontWeight: '700', color: '#243649',
     backgroundColor: '#FFFFFFF4', borderRadius: 6, paddingHorizontal: 6, textAlignVertical: 'center' },
   startDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#228457', borderColor: '#FFFFFF', borderWidth: 3 },
