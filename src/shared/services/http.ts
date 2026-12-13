@@ -26,7 +26,8 @@ export async function request<T>(pathname: string, signal: AbortSignal, ttl = 0,
     throw new CampusApiError('Esta versión de CampusIA requiere una dirección HTTPS.', undefined, 'configuration');
   }
 
-  return cachedRequest(base + pathname, signal, token ? 0 : ttl,
+  const revision = process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK ?? '';
+  return cachedRequest(base + revision + pathname, signal, token ? 0 : ttl,
     requestSignal => fetchJson<T>(base + '/api/v1' + pathname, requestSignal, body, method, token, timeoutMs));
 }
 
@@ -46,6 +47,11 @@ export async function fetchJson<T>(url: string, signal: AbortSignal, body?: unkn
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
+    const expected = process.env.EXPO_PUBLIC_CARTOGRAPHY_NETWORK ?? '';
+    const actual = response.headers.get('X-CampusIA-Cartography') ?? '';
+    if (response.ok && url.includes('/api/v1/') && actual !== expected) {
+      throw new CampusApiError('La red del servidor no coincide con la cartograf?a de esta aplicaci?n.', 409, 'configuration');
+    }
     if (!response.ok) {
       const body = await response.json().catch(() => undefined);
       if (response.status === 503 && body?.detail === 'Base de datos no disponible') {

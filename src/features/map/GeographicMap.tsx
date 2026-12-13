@@ -1,3 +1,4 @@
+import { apiBase } from '../../shared/services/http';
 import { themed, useAppearance } from '../../shared/theme/AppearanceProvider';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Linking, StyleSheet, Text, View } from 'react-native';
@@ -13,7 +14,7 @@ import { groupNoticeBadge, type NoticeMap } from '../notices/mapNotices';
 
 
 import { IconAction } from '../../shared/components/OverlayControls';
-import { cartographyBuild, cartographyCounts, cartographyPreview, cartographyRevision, previewLocation } from './cartographyPreview';
+import { cartographyBuild, cartographyCounts, cartographyPreview, cartographyRevision, cartographySynchronized, previewLocation } from './cartographyPreview';
 import { GPS_DOT_SIZE, routeViewport, visibleGpsAccuracy, walkingViewport } from './routeViewport';
 import { clusterImage, locationImage, originMarkerImage, pedestrianImage } from './markerImages';
 
@@ -88,7 +89,23 @@ export const GeographicMap = memo(function GeographicMap({
   const destination = suppliedDestination ? previewLocation(suppliedDestination) : undefined;
   const mapRef = useRef<MapRef>(null);
   const diagnosticsLogged = useRef(false);
-  const [showProposalPaths, setShowProposalPaths] = useState(true);
+  const [showProposalPaths, setShowProposalPaths] = useState(!cartographySynchronized);
+  const [networkStatus, setNetworkStatus] = useState('Comprobando red');
+  useEffect(() => {
+    if (!__DEV__ || !cartographySynchronized) return;
+    const endpoint = apiBase();
+    if (!endpoint) { setNetworkStatus('API sin configurar'); return; }
+    const controller = new AbortController();
+    void fetch(endpoint + '/api/v1/health', { signal: controller.signal }).then(response => {
+      const revision = response.headers.get('X-CampusIA-Cartography');
+      const matches = response.ok && revision === cartographyRevision;
+      setNetworkStatus(matches ? 'Red ' + revision + ' coincide' : 'Red incompatible (' + (revision ?? 'sin revisi?n') + ')');
+      console.info('[CampusIA red]', endpoint, revision, matches);
+    }).catch(() => {
+      if (!controller.signal.aborted) setNetworkStatus('Red sin conexi?n');
+    });
+    return () => controller.abort();
+  }, []);
   const [sourceState, setSourceState] = useState('Cargando');
   const styles = stylesFor(theme);
   const cameraRef = useRef<CameraRef>(null);
@@ -105,7 +122,7 @@ export const GeographicMap = memo(function GeographicMap({
   const [camera, setCamera] = useState<Region>();
   const travelledCoordinates = useMemo(() => travelled?.map(mapCoordinates),[travelled]);
   const pendingCoordinates = useMemo(() => pendingPath?.map(mapCoordinates),[pendingPath]);
-  const coordinates = useMemo(() => cartographyPreview ? undefined : route?.coordinates.map(mapCoordinates), [route]);
+  const coordinates = useMemo(() => cartographyPreview && !cartographySynchronized ? undefined : route?.coordinates.map(mapCoordinates), [route]);
   const points = useMemo(() => campusLocations.flatMap(place => place.geometria ?
     [mapCoordinates(place.geometria.coordinates)] : []), [campusLocations]);
   const radius = searchRadius?.meters;
@@ -364,7 +381,7 @@ export const GeographicMap = memo(function GeographicMap({
     </Map>
     {__DEV__ && <Text style={styles.reviewBadge} accessibilityRole={cartographyPreview ? "button" : undefined}
       onPress={cartographyPreview ? () => setShowProposalPaths(current => !current) : undefined}>{cartographyPreview
-      ? 'Propuesta ? Rutas desactivadas ? ' + cartographyRevision + ' ? ' + cartographyCounts.paths + ' caminos ? ' + cartographyCounts.references + ' referencias ? ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
+      ? 'Propuesta ? ' + (cartographySynchronized ? networkStatus : 'Rutas desactivadas') + ' ? ' + cartographyRevision + ' ? ' + cartographyCounts.paths + ' caminos ? ' + cartographyCounts.references + ' referencias ? ' + (showProposalPaths ? 'Ocultar red' : 'Mostrar red')
       : 'Cartograf?a vigente'}{' ? ' + cartographyBuild + ' ? ' + sourceState}</Text>}
     <Text accessibilityRole="link" style={styles.credit} onPress={() => {
       void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => undefined);

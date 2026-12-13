@@ -1,0 +1,12 @@
+BEGIN;
+DELETE FROM public.ubicaciones_red_uns;
+DELETE FROM public.red_aristas_uns;
+DELETE FROM public.red_nodos_uns;
+DELETE FROM public.caminos_uns;
+INSERT INTO public.caminos_uns OVERRIDING SYSTEM VALUE SELECT * FROM respaldo_i423e.caminos;
+INSERT INTO public.red_nodos_uns OVERRIDING SYSTEM VALUE SELECT * FROM respaldo_i423e.nodos;
+INSERT INTO public.red_aristas_uns OVERRIDING SYSTEM VALUE SELECT * FROM respaldo_i423e.aristas;
+UPDATE public.ubicaciones_uns u SET geom=r.geom FROM respaldo_i423e.referencias r WHERE r.fid=u.fid;
+INSERT INTO public.ubicaciones_red_uns OVERRIDING SYSTEM VALUE SELECT * FROM respaldo_i423e.enlaces;
+DROP TABLE public.revision_cartografica_uns;
+COMMIT;
