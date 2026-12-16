@@ -52,3 +52,11 @@ Volver primero al modo de mantenimiento con la revisión de Render ausente y ver
 ```powershell
 & $pg -X -v ON_ERROR_STOP=1 -d 'service=campusia_h_owner' -f (Join-Path $respaldo 'migracion\02_revertir_a299dde54113.sql')
 ```
+
+## I.4.4.B · Verificación del 15 de diciembre de 2026
+
+Render completó los dos despliegues del commit `6217dad`. El mantenimiento devolvió 503 en rutas, mapa, proximidad y Mimi. Salud y capacidades de cuenta siguieron disponibles. Se aplicó una vez el SQL del respaldo protegido `credentials/i44a-20261215-212822/`. Tras la activación, HTTPS confirmó la revisión `a299dde54113`, 127 caminos, 34 referencias y 409 para solicitudes de rutas antiguas. Supabase confirmó 420 aristas, 352 nodos, una componente y ambas distancias de referencia.
+
+Por HTTPS se comprobó la validación GPS, la proximidad de lugares y avisos, el listado de avisos, y el inicio y cierre de sesión con los tres roles de prueba. Perfil, favoritos y preferencias respondieron para cada rol. El resumen administrativo estuvo disponible para el administrador y se rechazó para el miembro. El registro rechazó un correo existente y creó una cuenta sintética de miembro cuya sesión se cerró. La cuenta sintética queda registrada en validación.
+
+Mimi respondió mediante el híbrido. Una consulta elegible con la cuenta administrativa quedó sin reserva externa. Se corrigió un defecto que enviaba el proveedor del identificador de cuenta como parámetro SQL en vez del identificador resuelto. El catálogo confirmó la ruta gratuita ZDR. Una única inferencia directa con la corrección y la cuota compartida devolvió una interpretación válida, con 520 tokens y costo cero. Queda pendiente comprobar el mismo flujo desde Render tras desplegar la corrección y confirmar en Logs `mimi modo=A`. Las pruebas focalizadas dieron 22 aprobadas y una omitida por requerir credenciales del clúster local de QA.

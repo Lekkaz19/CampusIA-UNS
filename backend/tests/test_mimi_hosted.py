@@ -18,6 +18,28 @@ from backend.modules.mimi.quota import PostgresBudget
 from psycopg.rows import dict_row
 
 
+def test_quota_reserves_the_resolved_account():
+    reservations = []
+    account = 'a' * 64
+
+    class Connection:
+        def execute(self, statement, params=None):
+            if 'SELECT count(*)' in statement:
+                assert params == (account, account)
+                return SimpleNamespace(fetchone=lambda: (0, 0, 0, 0, 0))
+            if 'INSERT INTO campusia.mimi_intentos' in statement:
+                reservations.append(params[1])
+
+    @contextmanager
+    def writer():
+        yield Connection()
+
+    budget = PostgresBudget(writer, account=lambda: account)
+    assert budget.reserve()
+    assert reservations == [account]
+    budget.finish()
+
+
 def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
     calls = []
     authorization_checks = []

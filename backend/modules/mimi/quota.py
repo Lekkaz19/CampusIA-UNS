@@ -50,7 +50,7 @@ class PostgresBudget:
                 conn.execute("""
                     INSERT INTO campusia.mimi_intentos (id, instante, cuenta, vence_reserva)
                     VALUES (%s, now(), %s, now() + interval '60 seconds')
-                    """, (key, self.account))
+                    """, (key, account))
         except (Error, PoolTimeout) as error:
             raise QuotaUnavailable('Cuota compartida no disponible.') from error
         self.lease.key = key
