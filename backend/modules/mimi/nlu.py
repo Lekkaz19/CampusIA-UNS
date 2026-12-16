@@ -29,6 +29,8 @@ OPENER = build_opener(ProxyHandler({}), NoRedirect())
 PROMPT = (
     'Extrae la intención del usuario en español y devuelve JSON. '
     'target: nombre literal del lugar o ambiente; origin: origen; via: parada; floor: piso. '
+    'Para «en qué zona queda», usa ubicacion y conserva solo el nombre del lugar. '
+    'No incluyas artículos iniciales ni «de la UNS» como parte del nombre común. '
     'Omite campos ausentes. Nunca inventes un nombre. '
     'Ejemplos: «buen día gente» → {"intent":"saludo"}; '
     '«me dices en qué zona queda el estadio» → {"intent":"ubicacion","target":"estadio"}; '

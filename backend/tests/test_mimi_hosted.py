@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
+from fastapi import Response
 from psycopg import connect, sql
 from psycopg.conninfo import conninfo_to_dict
 import pytest
@@ -53,7 +54,7 @@ def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
     def provider(text):
         assert hosted.account.get() == 'a' * 64
         calls.append(text)
-        return Interpretation(intent='ubicacion', target='comedor')
+        return Interpretation(intent='ubicacion', target='el comedor de la UNS')
 
     hosted.authorized = permit
     hosted.provider = provider
@@ -63,8 +64,13 @@ def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
     assert hosted.answer(app, Consulta(mensaje=synthetic), 'guest').contexto.destino is None
     assert hosted.answer(app, Consulta(mensaje=synthetic + ' usuario@example.test'), 'approved').contexto.destino is None
     assert hosted.answer(app, Consulta(mensaje='Nos estamos viendo.'), 'approved').intencion == 'despedida'
-    answer = hosted.answer(app, Consulta(mensaje=synthetic), 'approved')
+    response = Response()
+    answer = hosted.answer(app, Consulta(mensaje=synthetic), 'approved', response)
     assert answer.contexto.destino == 1
+    assert response.headers['X-CampusIA-Mimi'] == 'openrouter'
+    followup = hosted.answer(app, Consulta(mensaje='¿Y cómo llego desde Puerta 1?', contexto=answer.contexto), 'approved')
+    assert followup.contexto.destino == 1
+    assert followup.contexto.origen == 2 and followup.distancia_m is not None
     assert calls == [synthetic]
     assert authorization_checks == ['guest', 'approved']
     assert hosted.account.get() is None
@@ -74,6 +80,7 @@ def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):
     uid = uuid4()
     hosted = HostedMimi.__new__(HostedMimi)
     hosted.admins = {uid}
+    hosted.audience = 'admins'
     app = SimpleNamespace(state=SimpleNamespace(writer=True))
 
     @contextmanager
@@ -89,6 +96,12 @@ def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):
     assert hosted.authorized(app, 'session')
     current['id'] = uuid4()
     assert hosted.authorized(app, 'session') is None
+    hosted.audience = 'registered'
+    for role in ('miembro', 'empleado', 'administrador'):
+        current['rol'] = role
+        assert hosted.authorized(app, 'session')
+        assert hosted.authorized(app, 'session', private_review=True) is None
+    assert hosted.authorized(app, None) is None
 
 
 def test_invalid_hosted_setup_keeps_hybrid():

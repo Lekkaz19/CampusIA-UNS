@@ -6,7 +6,7 @@ from backend.modules.mimi.contracts import Accion, CampusTools, Consulta, Respue
 from backend.modules.mimi.dialogo import compound_origin, legs_from_text, location_subject, measured_trip, normalize_dialogue, social_intent
 from backend.modules.mimi.recuperacion import features
 from backend.modules.proximidad.service import NearbyNotices
-from backend.modules.mimi.entities import choices, ficha, readable_name, resolve, source_for, usable_reference
+from backend.modules.mimi.entities import candidates, choices, ficha, readable_name, resolve, source_for, usable_reference
 from backend.modules.mimi.route_cases import described_route, route_action, suggest_stops
 
 

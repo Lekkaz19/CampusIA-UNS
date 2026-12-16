@@ -198,7 +198,7 @@ def itinerary_reply(tools: CampusTools, request, context, plain, intent):
         return Respuesta(texto='¿A qué lugar quieres llegar?', contexto=context.model_copy(update={'pendiente': 'destino_ruta'}))
     if route := (legs_from_text(plain) or ((combo.groups()) if (combo := compound_origin(plain)) else ())):
         return itinerary(tools, context, route)
-    if start := re.fullmatch(r'(?:como (?:llego|llegar)|ruta) desde (?!aqui\b)(?!.+ (?:hasta|hacia|a) )(.+)', plain):
+    if start := re.fullmatch(r'(?:y )?(?:como (?:llego|llegar)|ruta) desde (?!aqui\b)(?!.+ (?:hasta|hacia|a) )(.+)', plain):
         row, options = resolve(tools, start[1], 'ubicacion')
         if not row:
             return Respuesta(texto='¿Cuál es tu punto de partida?', contexto=context,

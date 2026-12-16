@@ -81,7 +81,7 @@ if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
                        allow_headers=['Authorization', 'Content-Type', REVISION_HEADER],
-                       expose_headers=[REVISION_HEADER])
+                       expose_headers=[REVISION_HEADER, 'X-CampusIA-Mimi'])
 
 
 @app.exception_handler(ApplicationError)

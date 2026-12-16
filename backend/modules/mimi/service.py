@@ -71,10 +71,17 @@ def apply_interpretation(tools: CampusTools, request: Consulta, context: Context
         message = social[proposal.intent]
     elif proposal.intent in ('ubicacion', 'ambiente', 'descripcion') and proposal.target:
         kind = 'ambiente' if proposal.intent == 'ambiente' else None
-        row, options = resolve(tools, proposal.target, kind)
+        target = proposal.target
+        row, options = resolve(tools, target, kind)
+        if not row and not options:
+            short = re.sub(r'\s+de la (?:uns|universidad nacional del santa)$', '', normalize(target))
+            short = re.sub(r'^(?:el|la|los|las)\s+', '', short)
+            if short and short != normalize(target):
+                row, options = resolve(tools, short, kind)
+                target = short
         if not row and not options:
             return None
-        message = ('Información de ' if proposal.intent == 'descripcion' else 'Dónde está ') + proposal.target
+        message = ('Información de ' if proposal.intent == 'descripcion' else 'Dónde está ') + target
     elif proposal.intent == 'ruta' and proposal.target and proposal.via:
         if proposal.origin:
             return itinerary(tools, context, (proposal.origin, proposal.via, proposal.target))

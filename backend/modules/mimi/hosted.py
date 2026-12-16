@@ -1,11 +1,11 @@
-"""Validación privada. Solo los textos canónicos pueden salir del backend."""
+"""Interpretación externa de preguntas canónicas y revisión privada."""
 from collections import deque
 from contextvars import ContextVar
 import logging
 from time import perf_counter
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from psycopg import Error
 from psycopg_pool import PoolTimeout
 
@@ -40,7 +40,10 @@ SYNTHETIC = {
 class HostedMimi:
     def __init__(self, app, env):
         self.admins = frozenset(UUID(value.strip()) for value in env.get('UNS_MIMI_ADMIN_IDS', '').split(',') if value.strip())
-        if not self.admins or env.get('UNS_MIMI_MODE') != 'A' or env.get('UNS_MIMI_MODEL') != MODEL:
+        self.audience = env.get('UNS_MIMI_AUDIENCE', 'admins')
+        if (self.audience not in ('admins', 'registered') or
+                (self.audience == 'admins' and not self.admins) or
+                env.get('UNS_MIMI_MODE') != 'A' or env.get('UNS_MIMI_MODEL') != MODEL):
             raise ValueError('Configuración de validación privada incompleta.')
         self.account = ContextVar('mimi_account', default=None)
         self.reviews = Reviews() if env.get('UNS_MIMI_REVIEW') == '1' else None
@@ -58,19 +61,21 @@ class HostedMimi:
     def writer(app):
         return app.state.writer.connection(timeout=1)
 
-    def authorized(self, app, authorization):
+    def authorized(self, app, authorization, *, private_review=False):
         if not authorization or app.state.writer is None:
             return None
         try:
             with self.writer(app) as conn:
                 current = session(conn, authorization)
+            if not private_review and self.audience == 'registered' and allows(current, 'miembro', 'empleado', 'administrador'):
+                return digest('mimi-quota:' + str(current['id']))
             if allows(current, 'administrador') and current['id'] in self.admins:
                 return digest('mimi-quota:' + str(current['id']))
         except (ApplicationError, HTTPException, Error, PoolTimeout):
             return None
         return None
 
-    def answer(self, app, query, authorization):
+    def answer(self, app, query, authorization, response: Response | None = None):
         canonical = SYNTHETIC.get(normalize(query.mensaje))
         with app.state.pool.connection() as conn:
             baseline, eligible = hybrid_response(conn, query)
@@ -78,6 +83,8 @@ class HostedMimi:
             return baseline
 
         external = self.interpret(app, query, canonical, account)
+        if external and response is not None:
+            response.headers['X-CampusIA-Mimi'] = 'openrouter'
         return external or baseline
 
     def interpret(self, app, query, canonical, account, *, reviewed=False):
@@ -133,9 +140,12 @@ def configure(app, env):
         LOGGER.warning('Configuración privada de Mimi inválida. Se conserva el híbrido.')
 
 
-def answer(app, query, authorization):
+def answer(app, query, authorization, response: Response | None = None):
+    if response is not None:
+        response.headers['X-CampusIA-Mimi'] = 'hibrido'
+        response.headers['Cache-Control'] = 'no-store'
     mimi = getattr(app.state, 'mimi', None)
     if mimi:
-        return mimi.answer(app, query, authorization)
+        return mimi.answer(app, query, authorization, response)
     with app.state.pool.connection() as conn:
         return respond(conn, query)

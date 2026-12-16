@@ -27,7 +27,11 @@ def test_review_requires_explicit_consent_and_same_account(monkeypatch):
     hosted = HostedMimi.__new__(HostedMimi)
     hosted.account = ContextVar('review_account', default=None)
     hosted.reviews = Reviews()
-    hosted.authorized = lambda _, authorization: {'Bearer alpha': 'alpha', 'Bearer beta': 'beta'}.get(authorization)
+    def authorized(_, authorization, *, private_review=False):
+        assert private_review
+        return {'Bearer alpha': 'alpha', 'Bearer beta': 'beta'}.get(authorization)
+
+    hosted.authorized = authorized
 
     def infer(text):
         sent.append(text)

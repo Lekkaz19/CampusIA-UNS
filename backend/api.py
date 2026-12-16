@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
 from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -73,8 +73,8 @@ def search(
 
 
 @router.post("/asistente", tags=["Asistente"], response_model=Respuesta)
-def assistant(data: Consulta, request: Request, authorization: Annotated[str | None, Header()] = None):
-    return assistant_answer(request.app, data, authorization)
+def assistant(data: Consulta, request: Request, response: Response, authorization: Annotated[str | None, Header()] = None):
+    return assistant_answer(request.app, data, authorization, response)
 
 
 class ReviewText(BaseModel):
@@ -91,7 +91,7 @@ def private_review(request, authorization):
     mimi = getattr(request.app.state, 'mimi', None)
     if mimi is None or mimi.reviews is None:
         raise HTTPException(404, 'Revisión privada deshabilitada.')
-    account = mimi.authorized(request.app, authorization)
+    account = mimi.authorized(request.app, authorization, private_review=True)
     if not account:
         raise HTTPException(403, 'Revisión reservada a administradores autorizados.')
     return mimi, account
