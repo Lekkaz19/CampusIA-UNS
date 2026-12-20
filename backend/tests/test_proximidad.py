@@ -78,7 +78,7 @@ def test_visibility_priority_and_notice_revision():
             db.execute("""INSERT INTO campusia.avisos
                 (id,titulo,descripcion,categoria,fid,autor,publicado,inicio,vence,estado,prueba,importancia)
                 VALUES (%s,%s,'Prueba transaccional','mantenimiento',%s,%s,%s,%s,%s,%s,%s,2)""",
-                (ids[key], f'QA {key}', fid, owner, now, now + timedelta(hours=starts),
+                (ids[key], f'QA {key}', fid, owner, now, now + timedelta(minutes=starts),
                  now + timedelta(hours=ends), status, test))
         app.dependency_overrides[connection] = lambda: db
         try:
@@ -99,6 +99,12 @@ def test_visibility_priority_and_notice_revision():
                 assert set(own(incluir_pruebas=True)) == {active_id}
                 db.execute("UPDATE campusia.avisos SET titulo='QA cambio' WHERE id=%s", (ids['vigente'],))
                 assert own()[active_id]['revision'] != active[active_id]['revision']
+                future_id = str(ids['futuro'])
+                assert future_id not in own()
+                db.execute("UPDATE campusia.avisos SET inicio=now() WHERE id=%s", (ids['futuro'],))
+                assert future_id in own()
+                assert future_id not in own(referencia=2)
+                assert own()[future_id]['distancia_m'] == 0
         finally:
             app.dependency_overrides.pop(connection, None)
             db.rollback()

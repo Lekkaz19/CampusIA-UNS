@@ -372,7 +372,7 @@ def test_scheduled_and_expired_notice(client, roles):
     staff = headers(roles["empleado"]["token"])
     path = "/api/v1/gestion/avisos"
     now = datetime.now(timezone.utc)
-    start, end = now + timedelta(hours=1), now + timedelta(hours=2)
+    start, end = now + timedelta(minutes=2), now + timedelta(hours=2)
     notice = {"titulo": "QA futuro", "descripcion": "Con fecha de Lima", "categoria": "evento", "fid": 10,
               "inicio": start.isoformat(), "vence": end.isoformat()}
     assert client.post(path, headers=auth, json={**notice, "vence": start.isoformat()}).status_code == 422
@@ -381,9 +381,21 @@ def test_scheduled_and_expired_notice(client, roles):
     record = response.json()["id"]
     assert client.get(path + "/" + record, headers=staff).status_code == 403
     assert client.get(path + "/" + record, headers=auth).json()["id"] == record
-    assert client.put(path + "/" + record + "/estado", headers=auth, json={"estado": "publicado"}).status_code == 200
+    confirm = lambda: client.put(path + "/" + record + "/estado", headers=auth, json={"estado": "publicado"})
+    publication = confirm()
+    assert publication.status_code == 200
+    assert datetime.fromisoformat(publication.json()["publicado"]) == start
+    assert confirm().status_code == 409
     assert client.get(path, headers=auth, params={"q": "Fecha de Lima", "estado": "programado"}).json()[0]["id"] == record
     assert not any(row["id"] == record for row in client.get("/api/v1/avisos").json())
+
+    # Simulate crossing the boundary without sleeping for two minutes.
+    client.database.execute(
+        "UPDATE campusia.avisos SET inicio=now(), publicado=now() WHERE id=%s", (record,))
+    assert client.get('/api/v1/avisos/' + record).json()['id'] == record
+    assert client.get(path, headers=auth, params={'q': 'Fecha de Lima', 'estado': 'publicado'}).json()[0]['id'] == record
+    for role in ('administrador', 'miembro'):
+        assert client.get('/api/v1/avisos/' + record, headers=headers(roles[role]['token'])).json()['id'] == record
 
     client.database.execute("UPDATE campusia.avisos SET inicio=now()-interval '2 hours',vence=now()-interval '1 hour' WHERE id=%s",
                             (record,))

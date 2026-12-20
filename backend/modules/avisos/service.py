@@ -9,7 +9,8 @@ from .contracts import Notice, StatusChange
 from .policies import ACTIVE, NOT_EXPIRED, PUBLIC_STATE, STARTED, require_owner, validate_publication
 
 FIELDS = "id,titulo,descripcion,categoria,fid,autor,creado,publicado,inicio,vence,estado,prueba,importancia,inicio_al_publicar,duracion"
-PUBLIC_FIELDS = FIELDS + ", (SELECT nombre FROM public.ubicaciones_uns l WHERE l.fid=a.fid) AS lugar_nombre"
+READ_FIELDS = FIELDS.replace("publicado,", "CASE WHEN publicado IS NOT NULL THEN greatest(publicado,inicio) END AS publicado,")
+PUBLIC_FIELDS = READ_FIELDS + ", (SELECT nombre FROM public.ubicaciones_uns l WHERE l.fid=a.fid) AS lugar_nombre"
 
 
 def fields(data: Notice, conn):
@@ -78,7 +79,9 @@ def manage_notices(current, conn, q, categoria, estado, limite, offset, pruebas)
     require(current, "empleado", "administrador")
     return conn.execute("""
         WITH lista AS (
-          SELECT a.*, u.nombre AS autor_nombre, l.nombre AS lugar_nombre,
+          SELECT a.id,a.autor,a.fid,a.titulo,a.descripcion,a.creado,a.inicio,a.vence,a.estado,a.prueba,
+            a.categoria,a.importancia,a.inicio_al_publicar,a.duracion,
+            CASE WHEN a.publicado IS NOT NULL THEN greatest(a.publicado,a.inicio) END AS publicado, u.nombre AS autor_nombre, l.nombre AS lugar_nombre,
             CASE WHEN a.estado='publicado' AND a.inicio>now() THEN 'programado'
                  WHEN a.estado='publicado' AND a.vence<=now() THEN 'vencido'
                  ELSE a.estado END AS estado_visible
@@ -95,7 +98,7 @@ def manage_notices(current, conn, q, categoria, estado, limite, offset, pruebas)
 
 def manage_detail(notice, current, conn):
     owned(conn, notice, current, lock=False)
-    return conn.execute('SELECT ' + FIELDS + ' FROM campusia.avisos WHERE id=%s', (notice,)).fetchone()
+    return conn.execute('SELECT ' + READ_FIELDS + ' FROM campusia.avisos WHERE id=%s', (notice,)).fetchone()
 
 
 def create(data: Notice, current, conn, *, sample: bool):
@@ -145,8 +148,8 @@ def status(notice, data: StatusChange, current, conn):
             end = start + timedelta(hours={'hour': 1, 'day': 24, 'week': 168}[duration])
         validate_publication(start, end, schedule['actual'])
     row = conn.execute("""
-        UPDATE campusia.avisos SET estado=%s,publicado=CASE WHEN %s='publicado' THEN now() ELSE publicado END,
+        UPDATE campusia.avisos SET estado=%s,publicado=CASE WHEN %s='publicado' THEN greatest(%s,statement_timestamp()) ELSE publicado END,
             inicio=%s,vence=%s
-        WHERE id=%s RETURNING """ + FIELDS, (data.estado, data.estado, start, end, notice)).fetchone()
+        WHERE id=%s RETURNING """ + FIELDS, (data.estado, data.estado, start, start, end, notice)).fetchone()
     audit(conn, current["id"], "aviso." + data.estado, notice)
     return row

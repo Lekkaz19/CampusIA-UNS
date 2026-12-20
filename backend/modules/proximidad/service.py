@@ -59,7 +59,7 @@ def nearby(conn, data, *, notices=False, include_tests=False):
             notice_source += ' UNION ALL SELECT *,true AS prueba FROM campusia.avisos_proximidad_prueba'
         statement = f"""
           SELECT a.id,a.fid,a.titulo,a.descripcion,a.categoria,a.importancia,a.inicio,a.vence,a.prueba,
-                 a.publicado,u.nombre AS lugar_nombre,
+                 CASE WHEN a.publicado IS NOT NULL THEN greatest(a.publicado,a.inicio) END AS publicado,u.nombre AS lugar_nombre,
                  md5(jsonb_build_array(a.titulo,a.descripcion,a.categoria,a.importancia,a.fid,a.inicio,a.vence)::text) AS revision,
                  round(ST_Distance(u.geom, o.geom)::numeric,2)::float AS distancia_m
           FROM ({notice_source}) a JOIN public.ubicaciones_uns u ON u.fid=a.fid CROSS JOIN origen o
