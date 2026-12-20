@@ -87,7 +87,12 @@ def test_route_interpretation_uses_campus_distance_and_actions():
     tools.route.assert_called_once_with(2, 10)
 
 
-def test_colloquial_distance_resolves_each_endpoint_and_uses_graph():
+@pytest.mark.parametrize('question', [
+    '¿Qué distancia hay desde EPISI hasta Agroindustria?',
+    '¿Podrías decirme cuál es la distancia entre EPISI y Agroindustria a pie?',
+    '¿Qué tan lejos queda Agroindustria desde EPISI?',
+])
+def test_colloquial_distance_resolves_each_endpoint_and_uses_graph(question):
     tools = Mock(spec=CampusTools)
     origin = {'id': 10, 'nombre': 'EPISI', 'tipo': 'ubicacion', 'ubicaciones_fid': [10], 'ruta_disponible': True}
     target = {'id': 12, 'nombre': 'Ingeniería Agroindustrial', 'tipo': 'ubicacion',
@@ -96,7 +101,7 @@ def test_colloquial_distance_resolves_each_endpoint_and_uses_graph():
     tools.location.side_effect = {10: origin, 12: target}.__getitem__
     tools.route_nodes.return_value = {10: 7, 12: 15}
     tools.route.return_value = {'distancia_m': 120.5}
-    reply, eligible = service.hybrid_response(tools, Consulta(mensaje='¿Qué distancia hay desde EPISI hasta Agroindustria?'))
+    reply, eligible = service.hybrid_response(tools, Consulta(mensaje=question))
     assert reply.intencion == 'distancia' and reply.distancia_m == 120.5 and not eligible
     tools.route.assert_called_once_with(10, 12)
 

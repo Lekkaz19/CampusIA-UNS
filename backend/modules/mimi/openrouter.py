@@ -1,7 +1,8 @@
-"""Proveedor para ensayos sintéticos con rutas gratuitas y ZDR explícitos."""
+"""Proveedor de interpretación con rutas gratuitas y ZDR explícitos."""
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 import json
+import logging
 from pathlib import Path
 import sqlite3
 from threading import BoundedSemaphore
@@ -12,6 +13,7 @@ from urllib.request import Request
 from backend.modules.mimi.nlu import OPENER, Interpretation, PROMPT, validated_interpretation
 from backend.modules.mimi.quota import QuotaUnavailable
 
+LOGGER = logging.getLogger(__name__)
 BASE = 'https://openrouter.ai/api/v1'
 CATALOG_LIMIT = 2_800_000
 COMPLETION_LIMIT = 64 * 1024
@@ -106,6 +108,7 @@ class OpenRouter:
                 self.check()
             if not self.budget.reserve():
                 self.exhausted = True
+                LOGGER.info('mimi proveedor=%s estado=presupuesto_no_disponible', self.model)
                 return None
             reserved = True
             payload = {'model': self.model, 'messages': [
@@ -135,6 +138,7 @@ class OpenRouter:
                 zero_cost = False
             if response.get('model') != self.model or not zero_cost:
                 self.blocked = True
+                LOGGER.warning('mimi proveedor=%s estado=modelo_o_coste_no_verificado', self.model)
                 return None
             tokens = usage.get('total_tokens')
             metric.update(proveedor=self.route, tokens=tokens if type(tokens) is int and tokens >= 0 else None, coste=0)
@@ -158,12 +162,14 @@ class OpenRouter:
             return result
         except HTTPError as error:
             metric['estado'] = f'HTTP {error.code}'
+            LOGGER.warning('mimi proveedor=%s estado=HTTP_%s', self.model, error.code)
             self.blocked = error.code in (401, 402, 403, 404, 429)
         except EligibilityError:
+            LOGGER.warning('mimi proveedor=%s estado=ruta_gratuita_zdr_no_verificada', self.model)
             self.blocked = True
         except (URLError, OSError, KeyError, IndexError, TypeError, ValueError, InvalidOperation,
-                sqlite3.Error, QuotaUnavailable):
-            pass
+                sqlite3.Error, QuotaUnavailable) as error:
+            LOGGER.info('mimi proveedor=%s estado=%s', self.model, type(error).__name__)
         finally:
             if reserved:
                 metric['ms'] = round((monotonic() - started) * 1000, 1)

@@ -34,16 +34,19 @@ def social_intent(plain):
 
 
 def measured_trip(plain):
-    plain = re.sub(r'^(?:dime|indicame|calcula|mide|quisiera saber|quiero saber) (?:la |el )?', '', plain)
-    plain = re.sub(r'^que (?=(?:distancia|tiempo)\b)', '', plain)
+    plain = re.sub(r'^(?:y )?(?:(?:podrias?|puedes) (?:decirme|indicarme|calcular)|'
+                   r'dime|indicame|calcula|mide|quisiera saber|quiero saber|me dices|me indicas) ', '', plain)
+    plain = re.sub(r'^(?:y )?(?:(?:que|cual es la|cual es el|la|el) )(?=(?:distancia|tiempo)\b)', '', plain)
+    plain = re.sub(r'^(?:a )?que tan (?:lejos|cerca)(?: (?:queda|esta|quedan|estan))?', 'distancia', plain)
     # La flexión/interrogativo defectuoso solo se corrige delante de un verbo de medida.
     plain = re.sub(r'^(y )?cuan[a-z]{1,4}(?= (?:demoro|tardo|tarde|camino|hay|se demora)\b)',
                    lambda m: (m[1] or '') + 'cuanto', plain)
-    prefix = re.match(r'(?:(?:y )?cuanto(?:s metros)?(?: (?:demoro|tardo|tarde|camino|hay|me falta|se demora))?(?: (?:caminando|a pie))?|distancia|tiempo)\b', plain)
+    prefix = re.match(r'(?:(?:y )?cuanto(?:s (?:metros|pasos)| tiempo)?(?: (?:demoro|tardo|tarde|camino|hay|me falta|se demora|se tarda|se camina))?(?: (?:caminando|a pie))?|distancia|tiempo)\b', plain)
     if not prefix:
         return None
     intent = 'tiempo' if re.search(r'\b(?:demoro|demora|tardo|tarde|tiempo)\b', prefix[0]) else 'distancia'
-    suffix = re.sub(r'^hay (?=(?:desde|de|entre|hasta)\b)', '', plain[prefix.end():].strip())
+    suffix = re.sub(r'^(?:hay|queda|existe|separa) (?=(?:desde|de|entre|hasta)\b)', '', plain[prefix.end():].strip())
+    suffix = re.sub(r' (?:a pie|caminando)$', '', suffix)
     if not suffix or re.fullmatch(r'(?:para|en) llegar|caminando|a pie', suffix):
         return intent, ()
     suffix = re.sub(r'^de (?:ir|llegar) (?:al|a) ', 'de ', suffix)
@@ -55,6 +58,8 @@ def measured_trip(plain):
         return intent, ('', destination[1])
     if origin := re.fullmatch(r'desde (?!aqui\b)(.+)', suffix):
         return intent, (origin[1], '')
+    if reversed_pair := re.fullmatch(r'(.+?) (?:desde|respecto a) (?!aqui\b)(.+)', suffix):
+        return intent, (reversed_pair[2], reversed_pair[1])
     return None
 
 
@@ -87,9 +92,12 @@ def legs_from_text(plain):
     if inverse:
         end, start = inverse.groups()
         return start, end
-    direct = re.fullmatch(r'(?:(?:la )?ruta |como (?:llego|llegar) )?(?:desde|de) (?!aqui\b)(.+?) (?:hasta|hacia|a|al) (.+)', plain)
+    direct = re.fullmatch(r'(?:(?:la )?ruta |como (?:llego|llegar|voy|ir) (?:caminando |a pie )?)?'
+                          r'(?:desde|de) (?!aqui\b)(.+?) (?:hasta|hacia|a|al) (.+)', plain)
     if direct:
         return direct.groups()
+    if inverse := re.fullmatch(r'(?:como (?:llego|llegar|voy|ir)|quiero ir|que camino tomo) (?:a|al|hasta) (.+?) desde (?!aqui\b)(.+)', plain):
+        return inverse[2], inverse[1]
     return ()
 
 

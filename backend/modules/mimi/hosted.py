@@ -15,9 +15,10 @@ from backend.modules.auth.policies import allows
 from backend.modules.auth.service import resolve_session as session
 from backend.modules.mimi.conversacion import Consulta, apply_interpretation, hybrid_response, respond
 from backend.modules.catalogo.lenguaje import normalize
+from backend.modules.catalogo.catalogo import locations
 from backend.modules.mimi.openrouter import OpenRouter
 from backend.modules.mimi.quota import PostgresBudget
-from backend.modules.mimi.review import Reviews, reviewable
+from backend.modules.mimi.review import Reviews, public_question, reviewable
 
 LOGGER = logging.getLogger(__name__)
 MODEL = 'scaledown/toolcall:free'
@@ -80,10 +81,19 @@ class HostedMimi:
         with app.state.pool.connection() as conn:
             baseline, eligible = hybrid_response(conn, query)
         natural = not canonical and self.audience == 'registered'
+        if not eligible or not (canonical or natural) or not (account := self.authorized(app, authorization)):
+            return baseline
         if natural:
             canonical = reviewable(query.mensaje, natural=True)
-        if not eligible or not canonical or not (account := self.authorized(app, authorization)):
-            return baseline
+            if not canonical and public_question(query.mensaje):
+                try:
+                    with app.state.pool.connection() as conn:
+                        names = [name for row in locations(conn) for name in (row['nombre'], *row['aliases'])]
+                    canonical = reviewable(query.mensaje, natural=True, public_names=names)
+                except (Error, PoolTimeout):
+                    return baseline
+            if not canonical:
+                return baseline
 
         external = self.interpret(app, query, canonical, account, reviewed=natural)
         if external and response is not None:

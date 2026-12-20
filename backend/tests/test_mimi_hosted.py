@@ -89,6 +89,9 @@ def test_natural_turns_require_registered_audience_and_preserve_private_data(mon
     hosted.interpret = Mock(return_value=None)
     app = SimpleNamespace(state=SimpleNamespace(pool=SimpleNamespace(connection=nullcontext)))
     monkeypatch.setattr('backend.modules.mimi.hosted.hybrid_response', lambda *_: (answer, True))
+    monkeypatch.setattr('backend.modules.mimi.hosted.locations', lambda _: [
+        {'nombre': 'Centro Cultural UNS', 'aliases': ['Centro Cultural']},
+    ])
     question = '¿Podrías orientarme para llegar al comedor desde EPISI?'
     for message, auth in ((question, None), (question + ' Ana Pérez', 'member'),
                           (question + ' ana@example.com', 'member'), (question + ' 987654321', 'member')):
@@ -97,6 +100,14 @@ def test_natural_turns_require_registered_audience_and_preserve_private_data(mon
     query = Consulta(mensaje=question)
     assert hosted.answer(app, query, 'member') == answer
     hosted.interpret.assert_called_once_with(app, query, question, 'quota-account', reviewed=True)
+    hosted.interpret.reset_mock()
+    query = Consulta(mensaje='¿Qué camino recomiendas entre el Centro Cultural y la biblioteca?')
+    grounded = Respuesta(texto='Recorrido del catálogo', contexto=Contexto())
+    hosted.interpret.return_value = grounded
+    response = Response()
+    assert hosted.answer(app, query, 'member', response) == grounded
+    assert response.headers['X-CampusIA-Mimi'] == 'openrouter'
+    hosted.interpret.assert_called_once_with(app, query, query.mensaje, 'quota-account', reviewed=True)
 
 
 def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):

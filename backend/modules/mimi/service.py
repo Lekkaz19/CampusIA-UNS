@@ -49,7 +49,9 @@ def dispatch(tools: CampusTools, request: Consulta, *, local_interpreter: Interp
         fid = context.referencia or context.destino
         reference = tools.location(fid) if fid else None
         if reference:
-            return itinerary(tools, context, (reference['nombre'], relative[1]))
+            answer = itinerary(tools, context, (reference['nombre'], relative[1]))
+            answer.intencion = 'ruta'
+            return answer
         return Respuesta(texto='¿A qué lugar te refieres con «ahí»? Indica desde dónde quieres salir.',
                          contexto=context, intencion='ruta')
     if reply := itinerary_reply(tools, request, context, plain, intent):

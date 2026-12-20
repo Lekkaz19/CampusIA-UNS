@@ -35,15 +35,26 @@ NATURAL_PLACES = (*PUBLIC_PLACES, 'agroindustria', 'agroindustrial', 'ingenieria
 NATURAL_WORDS = GRAMMAR | frozenset(
     "campus uns podrias podria favor explicame orientame encuentra encontrar llevo llegarme "
     "ahi alli alla despues siguiente antes alrededor cerca necesito quiero ubicame ubicar "
-    "ingenieria profesional escuela facultad publico".split()
+    "ingenieria profesional escuela facultad publico camino sendero tomar tomo conviene evitar "
+    "recomiendas recomiendame comunicar conecta cruzar cruzo atravesar quisiera podria".split()
 )
 
 
-def reviewable(text, *, natural=False):
+def public_question(text):
     if not 8 <= len(text) <= 180 or not re.fullmatch(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ¿?¡!.,\-12]+', text):
         return None
     normalized = normalize(text)
+    if sensitive_request(normalized) or re.search(r'\d', re.sub(r'\bpuerta [12]\b', '', normalized)):
+        return None
+    return normalized
+
+
+def reviewable(text, *, natural=False, public_names=()):
+    if not (normalized := public_question(text)):
+        return None
     entities = NATURAL_PLACES if natural else PUBLIC_PLACES
+    if natural and public_names:
+        entities = (*entities, *(name for name in map(normalize, public_names) if len(name) >= 4))
     # Acepta expresiones del catálogo completas, no palabras sueltas de nombres.
     if natural:
         vocabulary = NATURAL_WORDS
@@ -51,11 +62,7 @@ def reviewable(text, *, natural=False):
                            '', normalized)
     else:
         vocabulary, remainder = VOCABULARY, normalized
-    if sensitive_request(normalized) or any(word not in vocabulary for word in remainder.split()):
-        return None
-    # Un número aislado no puede atravesar el filtro, aun cuando aparezca en una consulta válida.
-    without_gates = re.sub(r'\bpuerta [12]\b', '', normalized)
-    if re.search(r'\d', without_gates):
+    if any(word not in vocabulary for word in remainder.split()):
         return None
     if not any(re.search(r'\b' + entity + r'\b', normalized) for entity in entities):
         return None
