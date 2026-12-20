@@ -72,7 +72,7 @@ def numbered_room(tools: CampusTools, context, plain):
                               Accion(tipo='ruta', etiqueta='Mostrar ruta', destino=place['id'], origen=context.origen, ficha=key)])
 
 
-def nearby(tools: CampusTools, context, *, gps=None, plain=''):
+def nearby(tools: CampusTools, context, *, gps=None, plain='', gps_outside=False):
     reference = context.origen
     term = re.search(r'\bcerca (?:de|del) (.+)$', plain)
     if term and term[1] in ('ahi', 'alli', 'ese lugar', 'esa ubicacion'):
@@ -88,7 +88,8 @@ def nearby(tools: CampusTools, context, *, gps=None, plain=''):
     if not gps and (not reference or not tools.location(reference)):
         context.pendiente = "origen_cercania"
         context.consulta_pendiente = plain[:200] or None
-        return Respuesta(texto="¿Desde qué lugar del campus quieres buscar cerca?", contexto=context)
+        return Respuesta(texto=("Tu GPS está fuera del Campus I. " if gps_outside else "") +
+                         "¿Desde qué lugar del campus quieres buscar cerca?", contexto=context)
     context.pendiente = None
     service = next((value for pattern, value in [(r'baños?|banos?|higienic|sanitario','sanitarios'),
         ('biblioteca','bibliotecas'), ('laboratorio','laboratorios'), ('comedor','comedor')]
@@ -104,7 +105,7 @@ def nearby(tools: CampusTools, context, *, gps=None, plain=''):
         context.pendiente = 'origen_cercania'
         return Respuesta(texto='No tengo una posición válida para buscar cerca. Elige una referencia del campus.',
                          contexto=context, acciones=[screen])
-    rows = response['resultados']
+    rows = response['resultados'] if reports else sorted(response['resultados'], key=lambda row: row['distancia_m'])
     context.herramienta = 'avisos' if reports else 'proximidad'
     context.referencia = None if gps else reference
     context.categoria = payload.categoria
@@ -119,8 +120,13 @@ def nearby(tools: CampusTools, context, *, gps=None, plain=''):
         return Respuesta(texto='Avisos vigentes cerca: ' + '; '.join(
             f"{row['titulo']} ({round(row['distancia_m'])} m en línea recta)" for row in rows),
             contexto=context, acciones=[Accion(tipo='aviso', etiqueta=row['titulo'], aviso=str(row['id']), origen=reference) for row in rows])
-    actions = [Accion(tipo='ruta' if row['ruta_disponible'] else 'ficha', etiqueta=row['nombre'] or 'Ver lugar',
+    actions = [Accion(tipo='ruta' if row['ruta_disponible'] and (gps or row['fid'] != reference) else 'ficha', etiqueta=row['nombre'] or 'Ver lugar',
         origen=None if gps else reference, origen_gps=bool(gps), destino=row['fid'], ficha=f"u-{row['fid']}") for row in rows]
+    if re.search(r'\b(?:llevame|como llego|quiero ir)\b', plain) and re.search(r'\bmas cercan[oa]\b', plain):
+        if candidate := next((row for row in rows if row['ruta_disponible'] and (gps or row['fid'] != reference)), None):
+            context.destino = candidate['fid']
+            context.origen = None if gps else reference
+            return described_route(tools, context, gps)
     place = tools.location(reference) if reference and not gps else None
     label = place['nombre'] if place else 'tu ubicación actual'
     return Respuesta(texto=f'Desde {label}, en línea recta: ' + '; '.join(
@@ -294,7 +300,9 @@ def knowledge_reply(tools: CampusTools, context, plain):
 
 def nearby_or_notice_reply(tools: CampusTools, request, context, plain, parsed):
     if re.search(r'\b(?:cerca|cercan[oa]s?|proxim[oa]s?)\b|\b(?:50|100|200|300) metros\b', plain):
-        return nearby(tools, context, gps=request.gps, plain=plain)
+        return nearby(tools, context.model_copy(update={'origen': context.origen or request.origen_preferido}),
+                      gps=None if context.origen or request.origen_preferido else request.gps,
+                      plain=plain, gps_outside=request.gps_fuera)
     if re.search(r'\b(?:banos?|servicios higienicos|avisos)\b.*\bpor (?:ahi|aca|aqui)\b', plain):
         relative = bool(context.referencia or context.destino) and not request.gps
         query = re.sub(r'\bpor (?:ahi|aca|aqui)\b', 'cerca de ahi' if relative else 'cerca de mi', plain)
@@ -312,6 +320,8 @@ def nearby_or_notice_reply(tools: CampusTools, request, context, plain, parsed):
 def lookup_reply(tools: CampusTools, request, context, plain, parsed, on_unresolved):
     origin_match = re.fullmatch(r"(?:(?:estoy|toy) (?:en|por)|(?:y )?desde(?! aqui\b)|(?:parto|salgo) de) (.+)", plain)
     target = location_subject(plain)
+    if context.pendiente == "destino_ruta":
+        target = re.sub(r"^(?:a (?:la |el )?|al |hacia (?:la |el )?|hasta (?:la |el )?)", "", target)
     origin_term = parsed.origin
     explicit_route = re.fullmatch(r'(?:(?:como (?:llego|llegar)|(?:muestrame )?(?:la )?ruta) )desde (?!aqui\b)(.+?) (?:hasta|hacia|a) (.+)', plain)
     if explicit_route:
@@ -343,7 +353,7 @@ def lookup_reply(tools: CampusTools, request, context, plain, parsed, on_unresol
             if context.destino:
                 if context.consulta_pendiente == 'paradas':
                     return suggest_stops(tools, context)
-                return described_route(tools, context, request.gps, request.origen_preferido)
+                return described_route(tools, context, request.gps, request.origen_preferido, gps_outside=request.gps_fuera)
             context.pendiente = previous
             return Respuesta(texto=f"Tomaré {origin['nombre']} como origen. ¿A dónde quieres ir?", contexto=context)
 
@@ -356,11 +366,16 @@ def lookup_reply(tools: CampusTools, request, context, plain, parsed, on_unresol
         target = re.sub(r"\b(?:cuanto|demoro|tardo|tiempo|caminando|caminar|pie|distancia|metros|falta)\b", "", target).strip()
     if not interpret(target).terms:
         if needs_route:
-            return described_route(tools, context, request.gps, request.origen_preferido)
+            return described_route(tools, context, request.gps, request.origen_preferido, gps_outside=request.gps_fuera)
         return Respuesta(texto="¿Qué lugar o ambiente del campus quieres encontrar?", contexto=context)
 
     interior = room_lookup(tools, context, target)
-    row, options = interior if interior is not None else resolve(tools, target)
+    if interior is not None:
+        row, options = interior
+    else:
+        row, options = resolve(tools, target, 'ubicacion') if needs_route else (None, [])
+        if not row and not options:
+            row, options = resolve(tools, target)
     if options:
         if needs_route:
             context.pendiente = "destino_ruta"
@@ -401,7 +416,7 @@ def present_place(tools: CampusTools, request, context, row, needs_route):
                              for place in options if place and place["nombre"]
                          ]])
     if needs_route and context.destino:
-        reply = described_route(tools, context, request.gps, request.origen_preferido)
+        reply = described_route(tools, context, request.gps, request.origen_preferido, gps_outside=request.gps_fuera)
         if row['tipo'] == 'ambiente':
             for action in reply.acciones:
                 if action.tipo == 'ruta':

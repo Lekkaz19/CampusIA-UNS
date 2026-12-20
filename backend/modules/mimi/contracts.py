@@ -15,7 +15,16 @@ if TYPE_CHECKING:
 Fid = Annotated[int, Field(gt=0, le=2**63 - 1)]
 
 
+class RutaRecordada(BaseModel):
+    origen: Fid | None = None
+    destino: Fid
+    distancia_m: Annotated[float, Field(ge=0)]
+    minutos: Annotated[int, Field(ge=0)]
+    desde_gps: bool = False
+
+
 class Contexto(BaseModel):
+    ultima_ruta: RutaRecordada | None = None
     origen: Fid | None = None
     destino: Fid | None = None
     edificio: Fid | None = None
@@ -35,6 +44,7 @@ class Consulta(BaseModel):
     contexto: Contexto = Field(default_factory=Contexto)
     gps: Measurement | None = None
     origen_preferido: Fid | None = None
+    gps_fuera: bool = False
 
 
 class Accion(BaseModel):

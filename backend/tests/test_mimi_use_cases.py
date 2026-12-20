@@ -135,6 +135,46 @@ def test_relative_location_uses_last_destination_in_route_action():
     tools.route.assert_called_once_with(26, 8)
 
 
+def test_natural_conversation_preserves_route_roles_and_last_measurement():
+    from backend.modules.mimi.contracts import Contexto
+
+    tools = Mock(spec=CampusTools)
+    places = {
+        10: {'id': 10, 'nombre': 'EPISI', 'ruta_disponible': True},
+        25: {'id': 25, 'nombre': 'Agroindustria', 'ruta_disponible': True},
+        8: {'id': 8, 'nombre': 'Biblioteca Central', 'ruta_disponible': True},
+    }
+    terms = {'episi': 10, 'agroindustria': 25, 'biblioteca': 8}
+    def search(term, _):
+        fid = terms.get(term.casefold().removeprefix('la '))
+        return [(100, {**places[fid], 'tipo': 'ubicacion', 'ubicaciones_fid': [fid],
+                       'edificio_id': None})] if fid else []
+
+    tools.location.side_effect = places.get
+    tools.ranked_search.side_effect = search
+    tools.retrieve.return_value = []
+    tools.route_nodes.side_effect = lambda a, b: {a: a, b: b}
+    tools.route.return_value = {'distancia_m': 150}
+    context = Contexto()
+    for question, expected in [
+        ('Pon mi origen como EPISI', (10, None)),
+        ('A Agroindustria', (10, 25)),
+        ('Y desde ahí hasta la biblioteca', (25, 8)),
+        ('Cuánto demoro en llegar', (25, 8)),
+    ]:
+        answer, eligible = service.hybrid_response(tools, Consulta(mensaje=question, contexto=context))
+        context = answer.contexto
+        assert (context.origen, context.destino) == expected
+        assert not eligible
+        if expected[1]:
+            action = next(a for a in answer.acciones if a.tipo == 'ruta')
+            assert (action.origen, action.destino) == expected
+    assert context.ultima_ruta.minutos == 2
+    assert tools.route.call_count == 2
+    answer, _ = service.hybrid_response(tools, Consulta(mensaje='Empecemos de nuevo', contexto=context))
+    assert answer.contexto == Contexto()
+
+
 def test_missing_external_entity_keeps_hybrid_answer(monkeypatch):
     tools = Mock(spec=CampusTools)
     tools.ranked_search.return_value = []

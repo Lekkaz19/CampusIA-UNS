@@ -1,7 +1,7 @@
 """Itinerarios, mediciones y continuaciones de navegaci?n de Mimi."""
 import re
 
-from backend.modules.mimi.contracts import Accion, CampusTools, Contexto, Respuesta
+from backend.modules.mimi.contracts import Accion, CampusTools, Contexto, Respuesta, RutaRecordada
 from backend.modules.mimi.dialogo import compound_origin, legs_from_text, measured_trip
 from backend.modules.mimi.entities import choices, resolve
 from backend.modules.navegacion.gps import CoordinateRouteRequest
@@ -76,7 +76,7 @@ def route_action(context):
     return Accion(tipo="ruta", etiqueta="Mostrar ruta", origen=context.origen, destino=context.destino)
 
 
-def described_route(tools: CampusTools, context, gps=None, preferred=None):
+def described_route(tools: CampusTools, context, gps=None, preferred=None, *, gps_outside=False):
     destination = tools.location(context.destino) if context.destino else None
     if not destination or not destination["ruta_disponible"]:
         context.destino = None
@@ -90,6 +90,7 @@ def described_route(tools: CampusTools, context, gps=None, preferred=None):
             meters = route['distancia_red_m']
             distance = f"{meters:.2f}".rstrip('0').rstrip('.').replace('.', ',')
             minutes = max(1, round(route['tiempo_estimado_min'])) if meters else 0
+            context.ultima_ruta = RutaRecordada(destino=context.destino, distancia_m=meters, minutos=minutes, desde_gps=True)
             text = (f"Desde tu ubicación hasta {destination['nombre']} hay {distance} m sobre la red peatonal "
                     f"(aprox. {minutes} min). La conexión inicial y la llegada son aproximadas.")
             return Respuesta(texto=text, contexto=context, distancia_m=meters,
@@ -100,12 +101,18 @@ def described_route(tools: CampusTools, context, gps=None, preferred=None):
     origin_id = context.origen or preferred
     if not origin_id:
         context.pendiente = "origen_ruta"
-        return Respuesta(texto=f"¿Desde dónde partes para ir a {destination['nombre']}?",
+        where = 'Tu GPS está fuera del Campus I. ' if gps_outside else ''
+        return Respuesta(texto=where + f"¿Desde dónde partes para ir a {destination['nombre']}?",
                          contexto=context, acciones=[route_action(context)])
     origin = tools.location(origin_id)
     if not origin or not origin['ruta_disponible']:
         context.origen = None
         return described_route(tools, context, gps)
+    if origin_id == context.destino:
+        context.pendiente = 'destino_ruta'
+        return Respuesta(texto="Ya estás en el lugar elegido como origen. ¿A qué otro lugar quieres ir?",
+                         contexto=context, intencion='ruta')
+    context.origen = origin_id
     nodes = tools.route_nodes(origin_id, context.destino)
     context.herramienta = 'ruta'
     action = route_action(context.model_copy(update={'origen': origin_id}))
@@ -118,6 +125,7 @@ def described_route(tools: CampusTools, context, gps=None, preferred=None):
         return Respuesta(texto="No hay un recorrido peatonal disponible entre esos lugares.", contexto=context)
     meters = route["distancia_m"]
     duration = max(1, round(meters / 78))
+    context.ultima_ruta = RutaRecordada(origen=origin_id, destino=context.destino, distancia_m=meters, minutos=duration)
     distance = f"{meters:.2f}".rstrip("0").rstrip(".").replace(".", ",")
     return Respuesta(
         texto=f"Desde {origin['nombre']} hasta {destination['nombre']} son {distance} m, "
@@ -162,7 +170,17 @@ def plan_via(tools: CampusTools, context, request, target, via):
 def itinerary_reply(tools: CampusTools, request, context, plain, intent):
     if via := re.fullmatch(r'(?:quiero ir|voy|como llego|necesito llegar) (?:al|a) (.+?) pasando por (.+)', plain):
         return plan_via(tools, context, request, *via.groups())
-    if context.pendiente == 'origen_itinerario' and context.parada and context.destino and intent in ('buscar', 'ubicacion', 'origen'):
+    if current := re.fullmatch(r'(?:.*? )?(?:desde|de) (?:mi (?:ubicacion|posicion)(?: actual)?|donde estoy|aqui) '
+                               r'(?:hasta|hacia|a|al) (.+)', plain):
+        destination, options = resolve(tools, re.sub(r'^(?:el|la|los|las) ', '', current[1]), 'ubicacion')
+        if not destination:
+            return Respuesta(texto='¿A qué lugar del campus quieres llegar?', contexto=context,
+                             acciones=choices(options, 'Desde mi ubicación hasta '), intencion='ruta')
+        selected = context.model_copy(update={'origen': None, 'destino': destination['id'], 'referencia': destination['id']})
+        answer = described_route(tools, selected, request.gps, request.origen_preferido, gps_outside=request.gps_fuera)
+        answer.intencion = 'ruta'
+        return answer
+    if context.pendiente == 'origen_itinerario'  and context.parada and context.destino and intent in ('buscar', 'ubicacion', 'origen'):
         first = re.sub(r'^(?:estoy en|desde|salgo de|parto de) ', '', plain)
         middle = tools.location(context.parada)
         last = tools.location(context.destino)
@@ -171,6 +189,14 @@ def itinerary_reply(tools: CampusTools, request, context, plain, intent):
     trip = measured_trip(plain)
     if trip:
         measure, places = trip
+        if not places and context.ultima_ruta and not context.pendiente:
+            previous = context.ultima_ruta
+            action = Accion(tipo='ruta', etiqueta='Mostrar ruta', origen=previous.origen,
+                            destino=previous.destino, origen_gps=previous.desde_gps)
+            distance = f"{previous.distancia_m:.2f}".rstrip('0').rstrip('.').replace('.', ',')
+            duration = f"{previous.minutos} min"
+            return Respuesta(texto=f'El último recorrido es de {distance} m, aproximadamente {duration} a pie.',
+                             contexto=context, acciones=[action], distancia_m=previous.distancia_m, intencion=measure)
         if places and all(places):
             answer = itinerary(tools, context, places)
             answer.intencion = measure
@@ -197,7 +223,13 @@ def itinerary_reply(tools: CampusTools, request, context, plain, intent):
             return answer
         return Respuesta(texto='¿A qué lugar quieres llegar?', contexto=context.model_copy(update={'pendiente': 'destino_ruta'}))
     if route := (legs_from_text(plain) or ((combo.groups()) if (combo := compound_origin(plain)) else ())):
-        return itinerary(tools, context, route)
+        answer = itinerary(tools, context, route)
+        answer.intencion = 'ruta'
+        return answer
+    if bare := re.fullmatch(r'(.+?) hasta (.+)', plain):
+        answer = itinerary(tools, context, bare.groups())
+        answer.intencion = 'ruta'
+        return answer
     if start := re.fullmatch(r'(?:y )?(?:como (?:llego|llegar)|ruta) desde (?!aqui\b)(?!.+ (?:hasta|hacia|a) )(.+)', plain):
         row, options = resolve(tools, start[1], 'ubicacion')
         if not row:

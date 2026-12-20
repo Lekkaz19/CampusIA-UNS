@@ -27,7 +27,7 @@ def hybrid_response(tools: CampusTools, request: Consulta, *,
     needs_origin = (answer.contexto.pendiente == 'origen_itinerario'
                     and answer.contexto.parada and answer.contexto.destino)
     eligible = not needs_origin and not answer.fuentes and not answer.acciones and answer.distancia_m is None and (
-        answer.intencion not in ('saludo', 'agradecimiento', 'despedida', 'ayuda', 'identidad')
+        answer.intencion not in ('saludo', 'agradecimiento', 'despedida', 'ayuda', 'identidad', 'origen')
     )
     return answer, eligible
 
@@ -35,6 +35,7 @@ def hybrid_response(tools: CampusTools, request: Consulta, *,
 def dispatch(tools: CampusTools, request: Consulta, *, local_interpreter: Interpreter | None = None) -> Respuesta:
     context = request.contexto.model_copy()
     plain = normalize_dialogue(request.mensaje)
+    plain = re.sub(r'^(?:y )?(?:ahora|mejor) (?=(?:quiero|necesito|como|llevame)\b)', '', plain)
     parsed = interpret(plain)
     intent = classify(request)
     if reply := social_reply(intent, context):
@@ -54,6 +55,19 @@ def dispatch(tools: CampusTools, request: Consulta, *, local_interpreter: Interp
             return answer
         return Respuesta(texto='¿A qué lugar te refieres con «ahí»? Indica desde dónde quieres salir.',
                          contexto=context, intencion='ruta')
+    if origin := re.fullmatch(r'(?:pon(?:me)?|fija|establece|usa|toma|cambia) (?:mi |el )?(?:origen|punto de partida) (?:como|en|a) (.+)', plain):
+        place, options = resolve(tools, re.sub(r'^(?:el|la) ', '', origin[1]), 'ubicacion')
+        location = tools.location(place['id']) if place else None
+        if not location or not location['ruta_disponible']:
+            return Respuesta(texto='¿Cuál es tu punto de partida en el campus?', contexto=context,
+                             acciones=choices(options, 'Pon mi origen como '), intencion='origen')
+        context.origen = place['id']
+        context.destino = None
+        context.pendiente = 'destino_ruta'
+        context.consulta_pendiente = None
+        context.parada = None
+        return Respuesta(texto=f"Tomaré {place['nombre']} como punto de partida. ¿A dónde quieres ir?",
+                         contexto=context, intencion='origen')
     if reply := itinerary_reply(tools, request, context, plain, intent):
         return reply
     if reply := numbered_room(tools, context, plain):
