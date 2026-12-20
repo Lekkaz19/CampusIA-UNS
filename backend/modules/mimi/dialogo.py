@@ -81,6 +81,11 @@ def sensitive_request(plain):
 
 
 def legs_from_text(plain):
+    # El encabezado puede variar; el par se reconoce mediante su relación explícita.
+    framed = re.fullmatch(r'(?P<lead>.+?) (?P<pair>(?:desde|de) .+? (?:hasta|hacia|a|al) .+)', plain)
+    if framed and re.search(r'\b(?:ruta|recorrido|trayecto|camino|itinerario|ir|llegar|llego|voy|caminar|camino)\b',
+                            framed['lead']) and not re.search(r'\b(?:pasando por|primero|luego)\b', plain):
+        plain = framed['pair']
     sequential = re.fullmatch(r'desde (.+?) (?:quiero ir |vamos |voy )?primero (?:a |al )?(.+?) y luego (?:a |al )?(.+)', plain)
     if sequential:
         return sequential.groups()

@@ -106,6 +106,16 @@ def test_colloquial_distance_resolves_each_endpoint_and_uses_graph(question):
     tools.route.assert_called_once_with(10, 12)
 
 
+@pytest.mark.parametrize('question', [
+    'Hazme el recorrido desde EPISI hasta Agroindustria',
+    'Quiero trazar una ruta desde EPISI hasta la puerta dos',
+    'Organízame un trayecto de puerta dos hacia Agroindustria',
+])
+def test_route_framing_is_compositional(question):
+    from backend.modules.mimi.dialogo import legs_from_text, normalize_dialogue
+    assert len(legs_from_text(normalize_dialogue(question))) == 2
+
+
 def test_missing_external_entity_keeps_hybrid_answer(monkeypatch):
     tools = Mock(spec=CampusTools)
     tools.ranked_search.return_value = []

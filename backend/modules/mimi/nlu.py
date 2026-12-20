@@ -17,7 +17,7 @@ class Interpretation(BaseModel):
     model_config = ConfigDict(extra='forbid')
     intent: Literal['saludo', 'agradecimiento', 'despedida', 'ayuda', 'ubicacion',
                     'ambiente', 'inventario', 'pisos', 'descripcion', 'ruta', 'tiempo',
-                    'cercania', 'incierto']
+                    'cercania', 'servicios', 'incierto']
     target: str = Field(default='', max_length=80)
     origin: str = Field(default='', max_length=80)
     via: str = Field(default='', max_length=80)
@@ -34,7 +34,16 @@ PROMPT = (
     'Si el usuario saluda y luego pregunta por un lugar, prioriza la pregunta. '
     'Si dice «ahí», «allí» o «allá» sin nombrar un lugar, no adivines el referente. '
     'No incluyas artículos iniciales ni «de la UNS» como parte del nombre común. '
-    'Omite campos ausentes. Nunca inventes un nombre. '
+    'Omite campos ausentes. Nunca inventes un nombre. Conserva alias y errores tal como aparecen. '
+    'Una petición de dibujar, indicar o preparar un trayecto es ruta. Si pide duración, usa tiempo. '
+    'Usa servicios para un inventario general de servicios y ubicacion para un servicio concreto. '
+    'Ante una referencia contextual, devuelve solo los lugares expresados y deja los demás campos ausentes. '
+    'No respondas la pregunta ni calcules distancias. '
+    '«oriéntame para caminar al vivero saliendo del gimnasio» → '
+    '{"intent":"ruta","origin":"gimnasio","target":"vivero"}; '
+    '«de portería a talleres, ¿cuánto me toma a pie?» → '
+    '{"intent":"tiempo","origin":"portería","target":"talleres"}; '
+    '«y luego al auditorio» → {"intent":"ruta","target":"auditorio"}; '
     'Ejemplos: «buen día gente» → {"intent":"saludo"}; '
     '«me dices en qué zona queda el estadio» → {"intent":"ubicacion","target":"estadio"}; '
     '«voy de rectorado a portería por el jardín» → '

@@ -36,7 +36,7 @@ NATURAL_WORDS = GRAMMAR | frozenset(
     "campus uns podrias podria favor explicame orientame encuentra encontrar llevo llegarme "
     "ahi alli alla despues siguiente antes alrededor cerca necesito quiero ubicame ubicar "
     "ingenieria profesional escuela facultad publico camino sendero tomar tomo conviene evitar "
-    "recomiendas recomiendame comunicar conecta cruzar cruzo atravesar quisiera podria".split()
+    "recomiendas recomiendame comunicar conecta cruzar cruzo atravesar quisiera podria decirme indicarme mostrarme explicarme haz hazme arma armame tracemos trazar dibujar planea planear planifica planificar recorrido trayecto itinerario saliendo partiendo vereda sendero ".split()
 )
 
 

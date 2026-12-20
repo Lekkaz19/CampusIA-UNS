@@ -95,11 +95,22 @@ def apply_interpretation(tools: CampusTools, request: Consulta, context: Context
         if proposal.origin:
             return itinerary(tools, context, (proposal.origin, proposal.via, proposal.target))
         return plan_via(tools, context, request, proposal.target, proposal.via)
-    elif proposal.intent in ('ruta', 'tiempo') and proposal.target:
+    elif proposal.intent == 'servicios':
+        message = 'Qué servicios tiene el campus'
+    elif proposal.intent in ('ruta', 'tiempo') and (proposal.target or (proposal.origin and context.destino)):
+        target = proposal.target
+        if not target:
+            place = tools.location(context.destino)
+            if not place:
+                return None
+            target = place['nombre']
+        if proposal.target and not proposal.origin and context.destino and re.match(
+                r'^(?:y )?(?:luego|despues|desde ahi)\b', normalize(request.mensaje)):
+            context.origen = context.destino
         if proposal.origin:
-            answer = itinerary(tools, context, (proposal.origin, proposal.target))
+            answer = itinerary(tools, context, (proposal.origin, target))
         else:
-            row, options = resolve(tools, proposal.target, 'ubicacion')
+            row, options = resolve(tools, target, 'ubicacion')
             if options:
                 return Respuesta(texto='¿A cuál de estos lugares quieres llegar?', contexto=context,
                                  acciones=choices(options, 'Cómo llego a '), intencion='ruta')
