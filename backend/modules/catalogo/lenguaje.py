@@ -13,6 +13,12 @@ STOP_WORDS = frozenset(
 
 # Estas equivalencias amplían la consulta. Los resultados siempre provienen del catálogo.
 EQUIVALENCES = {
+    "bano uno": "primer bano publico",
+    "bano 1": "primer bano publico",
+    "primer bano": "primer bano publico",
+    "bano dos": "segundo bano publico",
+    "bano 2": "segundo bano publico",
+    "segundo bano": "segundo bano publico",
     "centro idiomas": "ceiduns",
     "ing sistemas": "episi",
     "puerta principal": "puerta 1",
@@ -60,8 +66,9 @@ def query_forms(value: str) -> tuple[tuple[str, ...], ...]:
                   len(alias) >= 4 and len(word) >= 4 and token_score(word, alias) == 5}
         words.append(next(iter(nearby)) if word not in EQUIVALENCES and len(nearby) == 1 else word)
     expanded = " ".join(words)
-    for phrase, target in EQUIVALENCES.items():
-        expanded = re.sub(r"(?<!\S)" + phrase + r"(?!\S)", target, expanded)
+    for phrase in sorted(EQUIVALENCES, key=len, reverse=True):
+        target = EQUIVALENCES[phrase]
+        expanded = re.sub(r"(?<!\S)" + phrase + r"(?!\S)(?! publico\b)", target, expanded)
     return tuple(dict.fromkeys((tokens(expanded), original))) if original else ()
 
 

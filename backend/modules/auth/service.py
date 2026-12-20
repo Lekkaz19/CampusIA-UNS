@@ -110,6 +110,8 @@ def change_password(data: PasswordChange, current, conn, *, address: str):
     stored = conn.execute("SELECT clave FROM campusia.usuarios WHERE id=%s FOR UPDATE", (current["id"],)).fetchone()
     if not verify(data.actual, stored["clave"]):
         raise ApplicationError(Failure.INVALID, "La contraseña actual no coincide.")
+    if data.actual == data.nueva:
+        raise ApplicationError(Failure.INVALID, "La nueva contraseña debe ser diferente de la actual.")
     conn.execute("UPDATE campusia.usuarios SET clave=%s,actualizado=now() WHERE id=%s",
                  (password_hash(data.nueva), current["id"]))
     revoke_all(conn, current["id"])

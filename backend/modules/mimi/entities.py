@@ -56,7 +56,10 @@ def resolve(tools: CampusTools, term, kind=None):
         return None, []
     score, first = matches[0]
     close = [row for quality, row in matches if score - quality <= 4][:4]
-    if len(close) > 1:
+    key = normalize(term)
+    # Una sigla aproximada requiere confirmación incluso con un único resultado.
+    uncertain = re.fullmatch(r'[a-z]{4,6}', key) and score < 60
+    if len(close) > 1 or uncertain:
         return None, close
     return first, []
 

@@ -116,6 +116,25 @@ def test_route_framing_is_compositional(question):
     assert len(legs_from_text(normalize_dialogue(question))) == 2
 
 
+def test_relative_location_uses_last_destination_in_route_action():
+    tools = Mock(spec=CampusTools)
+    def place(fid, name):
+        return {'id': fid, 'nombre': name, 'tipo': 'ubicacion',
+                'ubicaciones_fid': [fid], 'ruta_disponible': True}
+
+    old, last, target = place(10, 'EPISI'), place(26, 'IITA'), place(8, 'Biblioteca Central')
+    tools.location.side_effect = {10: old, 26: last, 8: target}.__getitem__
+    tools.ranked_search.side_effect = lambda term, _: [(103, last if term == 'IITA' else target)]
+    tools.route_nodes.return_value = {26: 19, 8: 12}
+    tools.route.return_value = {'distancia_m': 70.0}
+    query = Consulta(mensaje='Y desde ahí dónde está la biblioteca',
+                     contexto=Contexto(origen=10, destino=26, referencia=10))
+    answer, eligible = service.hybrid_response(tools, query)
+    assert not eligible and answer.intencion == 'ruta'
+    assert (answer.acciones[0].origen, answer.acciones[0].destino) == (26, 8)
+    tools.route.assert_called_once_with(26, 8)
+
+
 def test_missing_external_entity_keeps_hybrid_answer(monkeypatch):
     tools = Mock(spec=CampusTools)
     tools.ranked_search.return_value = []

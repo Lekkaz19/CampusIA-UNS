@@ -1,6 +1,7 @@
 """Índice de lectura del catálogo piloto, actualizado periódicamente desde PostgreSQL."""
 
 from dataclasses import dataclass
+import re
 from threading import Lock
 from time import monotonic
 
@@ -14,6 +15,7 @@ class Candidate:
     record: dict
     forms: tuple[tuple[str, ...], ...]
     groups: frozenset[str]
+    acronyms: frozenset[str] = frozenset()
 
 
 def groups_for(row: dict) -> frozenset[str]:
@@ -72,7 +74,9 @@ class SearchIndex:
                 forms = tuple(dict.fromkeys(tokens(value) for value in row["terminos"] if value))
                 groups = groups_for(row)
                 record = {key: value for key, value in row.items() if key not in ("terminos", "clase")}
-                candidates.append(Candidate(record, forms, groups))
+                acronyms = frozenset(key.casefold() for term in row['terminos'] if term
+                                     for key in re.findall(r'\b[A-Z]{4,6}\b', term))
+                candidates.append(Candidate(record, forms, groups, acronyms))
             self._candidates = tuple(candidates)
             self._expires = monotonic() + self.ttl
             return self._candidates
@@ -88,6 +92,13 @@ class SearchIndex:
                 continue
             quality = max((relevance(form, variant) for form in forms for variant in candidate.forms),
                           default=0) if forms else 1
+            if not quality and kind == 'ubicacion' and len(forms) == 1 and len(forms[0]) == 1:
+                word = forms[0][0]
+                if 4 <= len(word) <= 6 and any(len(code) == len(word) and code[0] == word[0] and code[-1] == word[-1]
+                    and any(word[:i] + word[i + 1:] == code[:j] + code[j + 1:]
+                            for i in range(1, len(word) - 1) for j in range(1, len(word) - 1))
+                    for code in candidate.acronyms):
+                    quality = 41
             if quality:
                 matches.append((quality + (3 if row['tipo'] == 'ubicacion' and forms else 0), row))
         matches.sort(key=lambda match: (-match[0], match[1]["nombre"] or "", match[1]["id"]))

@@ -45,8 +45,8 @@ def dispatch(tools: CampusTools, request: Consulta, *, local_interpreter: Interp
         return Respuesta(texto="Escribe un lugar o una pregunta sobre el campus.", contexto=context)
     if re.fullmatch(r'(?:cambia de tema(?: hacia otro lugar)?|empecemos de nuevo|olvida (?:lo anterior|el contexto))', plain):
         return Respuesta(texto='¿Qué otro lugar del Campus I quieres consultar?', contexto=Contexto())
-    if relative := re.fullmatch(r'(?:y )?desde (?:ahi|alli|alla) (?:hasta|hacia|a|al) (.+)', plain):
-        fid = context.referencia or context.destino
+    if relative := re.fullmatch(r'(?:y )?desde (?:ahi|alli|alla) (?:hasta|hacia|a|al|donde (?:esta|queda|se encuentra)|como (?:llego|llegar) (?:a|al)) (.+)', plain):
+        fid = context.destino or context.referencia
         reference = tools.location(fid) if fid else None
         if reference:
             answer = itinerary(tools, context, (reference['nombre'], relative[1]))

@@ -12,4 +12,4 @@ class Register(Login):
 
 class PasswordChange(BaseModel):
     actual: str = Field(min_length=1, max_length=128)
-    nueva: str = Field(min_length=12, max_length=128)
+    nueva: str = Field(min_length=1, max_length=128)

@@ -33,8 +33,11 @@ def verify(password, stored):
 
 
 def validate_password(password):
-    if len(password) < 12 or password.isspace():
-        raise ApplicationError(Failure.INVALID, "Usa una contraseña de al menos 12 caracteres.")
+    if not 15 <= len(password) <= 128 or not password.strip():
+        raise ApplicationError(Failure.INVALID, "Usa entre 15 y 128 caracteres con contenido.")
+    if password.casefold() in {"123456789012345", "1234567890123456", "passwordpassword",
+                                 "qwertyuiopasdfgh", "contrasenacontrasena"} or len(set(password)) == 1:
+        raise ApplicationError(Failure.INVALID, "Elige una contraseña menos común.")
 
 
 def credentials_email(value):
