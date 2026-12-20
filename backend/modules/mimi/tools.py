@@ -17,6 +17,9 @@ class PostgresCampusTools:
     def location(self, fid: int):
         return catalogo.location(self.conn, fid)
 
+    def locations(self):
+        return catalogo.locations(self.conn)
+
     def ranked_search(self, term: str, kind: str | None):
         return catalogo.ranked_search(self.conn, term, kind)
 

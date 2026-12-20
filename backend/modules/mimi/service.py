@@ -27,7 +27,7 @@ def hybrid_response(tools: CampusTools, request: Consulta, *,
     needs_origin = (answer.contexto.pendiente == 'origen_itinerario'
                     and answer.contexto.parada and answer.contexto.destino)
     eligible = not needs_origin and not answer.fuentes and not answer.acciones and answer.distancia_m is None and (
-        answer.intencion not in ('saludo', 'agradecimiento', 'despedida', 'ayuda')
+        answer.intencion not in ('saludo', 'agradecimiento', 'despedida', 'ayuda', 'identidad')
     )
     return answer, eligible
 
@@ -45,6 +45,13 @@ def dispatch(tools: CampusTools, request: Consulta, *, local_interpreter: Interp
         return Respuesta(texto="Escribe un lugar o una pregunta sobre el campus.", contexto=context)
     if re.fullmatch(r'(?:cambia de tema(?: hacia otro lugar)?|empecemos de nuevo|olvida (?:lo anterior|el contexto))', plain):
         return Respuesta(texto='¿Qué otro lugar del Campus I quieres consultar?', contexto=Contexto())
+    if relative := re.fullmatch(r'(?:y )?desde (?:ahi|alli|alla) (?:hasta|hacia|a|al) (.+)', plain):
+        fid = context.referencia or context.destino
+        reference = tools.location(fid) if fid else None
+        if reference:
+            return itinerary(tools, context, (reference['nombre'], relative[1]))
+        return Respuesta(texto='¿A qué lugar te refieres con «ahí»? Indica desde dónde quieres salir.',
+                         contexto=context, intencion='ruta')
     if reply := itinerary_reply(tools, request, context, plain, intent):
         return reply
     if reply := numbered_room(tools, context, plain):

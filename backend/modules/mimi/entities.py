@@ -33,6 +33,10 @@ def readable_name(name):
 
 def candidates(tools: CampusTools, term, kind=None):
     records = tools.ranked_search(term, kind)
+    # Una abreviatura breve sin coincidencia fuerte no basta para recomendar un lugar.
+    short = re.fullmatch(r'[a-z]{1,3}', normalize(term))
+    if short:
+        records = [(score, row) for score, row in records if score >= 60]
     seen = set()
     output = []
     room_request = bool(re.search(r"\b(?:aula|salon|laboratorio|lab|ambiente)\b|\d", normalize(term)))

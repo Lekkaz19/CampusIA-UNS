@@ -2,6 +2,9 @@
 import re
 from backend.modules.catalogo.lenguaje import normalize
 
+GREETINGS = r'h?ol+a+s?|hol+i+s?|buenas(?: (?:tardes|noches))?|buen(?:os)? dia[s]?|que tal|hey'
+ADDRESSEE = r'mimi|bot|asistente|equipo|campusia'
+
 
 def normalize_dialogue(text):
     plain = normalize(text)
@@ -9,16 +12,22 @@ def normalize_dialogue(text):
     plain = re.sub(r'\bta\b', 'esta', plain)
     plain = re.sub(r'\bx (?=ahi\b|aca\b|aqui\b)', 'por ', plain)
     plain = re.sub(r'\bdonde (el|la)\b', r'donde esta \1', plain)
+    plain = re.sub(
+        rf'^(?:{GREETINGS})(?: (?:{ADDRESSEE}))? (?:por favor )?'
+        r'(?=(?:donde|como|cuanto|que|puedes|me|quiero|hay|desde|en que)\b)', '', plain,
+    )
     return re.sub(r'\bpa\b', 'para', plain)
 
 
 def social_intent(plain):
-    if re.fullmatch(r'(?:h?ol+a+s?|hol+i+s?|buenas(?: (?:tardes|noches))?|buen(?:os)? dia[s]?|que tal|hey)(?: (?:mimi|equipo|campusia|que tal))?', plain):
+    if re.fullmatch(rf'(?:{GREETINGS})(?: (?:{ADDRESSEE}|que tal))?', plain):
         return 'saludo'
-    if re.fullmatch(r'(?:muchas |mil )?gracias(?: mimi| por (?:todo|la ayuda|ayudarme))?', plain):
+    if re.fullmatch(rf'(?:muchas |mil )?gracias(?: por (?:todo|la ayuda|ayudarme|la orientacion|el dato))?(?: (?:{ADDRESSEE}))?', plain):
         return 'agradecimiento'
-    if re.fullmatch(r'(?:adios|chau|chao|hasta (?:luego|pronto|manana|la proxima)|nos (?:vemos|estamos viendo|encontramos))(?: mimi)?', plain):
+    if re.fullmatch(rf'(?:adios|chau|chao|hasta (?:luego|pronto|manana|la proxima)|nos (?:vemos|estamos viendo|encontramos))(?: (?:{ADDRESSEE}))?', plain):
         return 'despedida'
+    if re.fullmatch(rf'(?:quien eres|como te llamas|eres un bot)(?: (?:{ADDRESSEE}))?', plain):
+        return 'identidad'
     return None
 
 

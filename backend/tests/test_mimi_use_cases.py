@@ -1,4 +1,5 @@
 import ast
+import pytest
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -14,6 +15,57 @@ def test_social_turn_does_not_use_campus_services():
     assert answer.intencion == 'despedida'
     assert answer.contexto == context and answer.contexto is not context
     assert not eligible and tools.mock_calls == []
+
+
+@pytest.mark.parametrize(('message', 'intent'), [
+    ('Hola bot', 'saludo'),
+    ('Gracias por la orientación, asistente', 'agradecimiento'),
+    ('Chao asistente', 'despedida'),
+    ('¿Cómo te llamas, bot?', 'identidad'),
+])
+def test_social_variations_keep_context_and_do_not_search_catalog(message, intent):
+    tools = Mock(spec=CampusTools)
+    context = Contexto(destino=10, pendiente='origen_ruta')
+    answer, eligible = service.hybrid_response(tools, Consulta(mensaje=message, contexto=context))
+    assert answer.intencion == intent and answer.contexto == context
+    assert not eligible and not tools.mock_calls
+
+
+def test_greeting_prefix_does_not_hide_a_real_catalog_question():
+    from backend.modules.mimi.dialogo import normalize_dialogue
+
+    assert normalize_dialogue('Buenas tardes, bot, ¿dónde queda el laboratorio de Botánica?') == (
+        'donde queda el laboratorio de botanica'
+    )
+
+
+def test_relative_origin_requires_an_explicit_reference():
+    tools = Mock(spec=CampusTools)
+    answer, _ = service.hybrid_response(tools, Consulta(mensaje='Y desde allí hasta la biblioteca'))
+    assert answer.intencion == 'ruta'
+    assert '¿A qué lugar te refieres' in answer.texto
+    assert not tools.mock_calls
+
+
+def test_campus_services_come_from_registered_catalog():
+    tools = Mock(spec=CampusTools)
+    tools.locations.return_value = [
+        {'fid': 8, 'nombre': 'Biblioteca Central', 'categoria': 'Servicio'},
+        {'fid': 15, 'nombre': 'Primer Baño Público', 'categoria': 'Sanitario'},
+        {'fid': 2, 'nombre': 'Puerta 1', 'categoria': 'Acceso'},
+    ]
+    answer, eligible = service.hybrid_response(tools, Consulta(mensaje='¿Qué servicios tiene el campus?'))
+    assert answer.intencion == 'servicios' and not eligible
+    assert [action.ficha for action in answer.acciones] == ['u-8', 'u-15']
+    assert 'Puerta 1' not in answer.texto and not tools.ranked_search.called
+
+
+def test_ambiguous_short_prefix_does_not_select_an_unrelated_location():
+    tools = Mock(spec=CampusTools)
+    tools.ranked_search.return_value = [(53, {'nombre': 'Laboratorio de Botánica'})]
+    answer, _ = service.hybrid_response(tools, Consulta(mensaje='Bot'))
+    assert answer.intencion == 'no_comprendida'
+    assert not answer.acciones
 
 
 def test_route_interpretation_uses_campus_distance_and_actions():

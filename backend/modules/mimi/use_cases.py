@@ -233,6 +233,9 @@ def room_lookup(tools: CampusTools, context, target):
 
 
 def social_reply(intent, context):
+    if intent == 'identidad':
+        return Respuesta(texto='Soy Mimi, el asistente de CampusIA. Puedo orientarte en el Campus I.',
+                         contexto=context, intencion=intent)
     if intent in ('saludo', 'ayuda'):
         welcome = '¡Hola! Soy Mimi. ' if intent == 'saludo' else ''
         return Respuesta(texto=welcome + 'Puedo encontrar lugares, aulas, rutas y avisos del Campus I. ¿Qué necesitas?', contexto=context)
@@ -259,6 +262,21 @@ def inventory_reply(tools: CampusTools, context, plain, intent):
 
 
 def knowledge_reply(tools: CampusTools, context, plain):
+    if re.fullmatch(
+        r'(?:que servicios (?:tiene(?: el campus(?: i)?)?|hay(?: en el campus(?: i)?)?|ofrece(?: el campus(?: i)?)?)'
+        r'|(?:servicios|lista de servicios) (?:del|en el) campus(?: i)?)', plain,
+    ):
+        places = [row for row in tools.locations() if row.get('nombre') and
+                  normalize(row.get('categoria') or '') in ('servicio', 'sanitario')]
+        if not places:
+            return Respuesta(texto='El catálogo del Campus I no tiene servicios registrados para mostrar.',
+                             contexto=context, intencion='servicios')
+        names = '; '.join(readable_name(row['nombre']) for row in places)
+        return Respuesta(texto=f'En el Campus I, el catálogo registra estos servicios: {names}.',
+                         contexto=context, intencion='servicios', acciones=[
+                             Accion(tipo='ficha', etiqueta=readable_name(row['nombre']), ficha=f'u-{row["fid"]}')
+                             for row in places[:6]
+                         ])
     if re.search(r'\b(?:(?:info|informacion) (?:de|del|sobre)|descripcion (?:de|del)|referencia (?:de|del)|que ofrece)\b', plain):
         return explain(tools, context, plain)
     if joins := re.fullmatch(r'(.+?) y (.+)', plain):
