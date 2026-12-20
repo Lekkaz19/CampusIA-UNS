@@ -12,6 +12,8 @@ def normalize_dialogue(text):
     plain = re.sub(r'\bta\b', 'esta', plain)
     plain = re.sub(r'\bx (?=ahi\b|aca\b|aqui\b)', 'por ', plain)
     plain = re.sub(r'\bdonde (el|la)\b', r'donde esta \1', plain)
+    if social_intent(plain):
+        return plain
     plain = re.sub(
         rf'^(?:{GREETINGS})(?: (?:{ADDRESSEE}))? (?:por favor )?'
         r'(?=(?:donde|como|cuanto|que|puedes|me|quiero|hay|desde|en que)\b)', '', plain,
@@ -20,7 +22,7 @@ def normalize_dialogue(text):
 
 
 def social_intent(plain):
-    if re.fullmatch(rf'(?:{GREETINGS})(?: (?:{ADDRESSEE}|que tal))?', plain):
+    if re.fullmatch(rf'(?:{GREETINGS})(?: (?:{ADDRESSEE}|que tal|que haces|como estas))?', plain):
         return 'saludo'
     if re.fullmatch(rf'(?:muchas |mil )?gracias(?: por (?:todo|la ayuda|ayudarme|la orientacion|el dato))?(?: (?:{ADDRESSEE}))?', plain):
         return 'agradecimiento'
@@ -33,6 +35,7 @@ def social_intent(plain):
 
 def measured_trip(plain):
     plain = re.sub(r'^(?:dime|indicame|calcula|mide|quisiera saber|quiero saber) (?:la |el )?', '', plain)
+    plain = re.sub(r'^que (?=(?:distancia|tiempo)\b)', '', plain)
     # La flexión/interrogativo defectuoso solo se corrige delante de un verbo de medida.
     plain = re.sub(r'^(y )?cuan[a-z]{1,4}(?= (?:demoro|tardo|tarde|camino|hay|se demora)\b)',
                    lambda m: (m[1] or '') + 'cuanto', plain)
@@ -40,7 +43,7 @@ def measured_trip(plain):
     if not prefix:
         return None
     intent = 'tiempo' if re.search(r'\b(?:demoro|demora|tardo|tarde|tiempo)\b', prefix[0]) else 'distancia'
-    suffix = plain[prefix.end():].strip()
+    suffix = re.sub(r'^hay (?=(?:desde|de|entre|hasta)\b)', '', plain[prefix.end():].strip())
     if not suffix or re.fullmatch(r'(?:para|en) llegar|caminando|a pie', suffix):
         return intent, ()
     suffix = re.sub(r'^de (?:ir|llegar) (?:al|a) ', 'de ', suffix)

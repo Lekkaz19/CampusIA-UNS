@@ -79,10 +79,13 @@ class HostedMimi:
         canonical = SYNTHETIC.get(normalize(query.mensaje))
         with app.state.pool.connection() as conn:
             baseline, eligible = hybrid_response(conn, query)
+        natural = not canonical and self.audience == 'registered'
+        if natural:
+            canonical = reviewable(query.mensaje, natural=True)
         if not eligible or not canonical or not (account := self.authorized(app, authorization)):
             return baseline
 
-        external = self.interpret(app, query, canonical, account)
+        external = self.interpret(app, query, canonical, account, reviewed=natural)
         if external and response is not None:
             response.headers['X-CampusIA-Mimi'] = 'openrouter'
         return external or baseline

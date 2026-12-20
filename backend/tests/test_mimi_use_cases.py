@@ -19,6 +19,7 @@ def test_social_turn_does_not_use_campus_services():
 
 @pytest.mark.parametrize(('message', 'intent'), [
     ('Hola bot', 'saludo'),
+    ('Hola que haces', 'saludo'),
     ('Gracias por la orientación, asistente', 'agradecimiento'),
     ('Chao asistente', 'despedida'),
     ('¿Cómo te llamas, bot?', 'identidad'),
@@ -84,6 +85,20 @@ def test_route_interpretation_uses_campus_distance_and_actions():
     assert answer.contexto.herramienta == 'ruta'
     assert (answer.acciones[0].origen, answer.acciones[0].destino) == (2, 10)
     tools.route.assert_called_once_with(2, 10)
+
+
+def test_colloquial_distance_resolves_each_endpoint_and_uses_graph():
+    tools = Mock(spec=CampusTools)
+    origin = {'id': 10, 'nombre': 'EPISI', 'tipo': 'ubicacion', 'ubicaciones_fid': [10], 'ruta_disponible': True}
+    target = {'id': 12, 'nombre': 'Ingeniería Agroindustrial', 'tipo': 'ubicacion',
+              'ubicaciones_fid': [12], 'ruta_disponible': True}
+    tools.ranked_search.side_effect = lambda term, _: [(100, {'episi': origin, 'agroindustria': target}[term])]
+    tools.location.side_effect = {10: origin, 12: target}.__getitem__
+    tools.route_nodes.return_value = {10: 7, 12: 15}
+    tools.route.return_value = {'distancia_m': 120.5}
+    reply, eligible = service.hybrid_response(tools, Consulta(mensaje='¿Qué distancia hay desde EPISI hasta Agroindustria?'))
+    assert reply.intencion == 'distancia' and reply.distancia_m == 120.5 and not eligible
+    tools.route.assert_called_once_with(10, 12)
 
 
 def test_missing_external_entity_keeps_hybrid_answer(monkeypatch):

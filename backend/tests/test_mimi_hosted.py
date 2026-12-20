@@ -46,6 +46,7 @@ def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
     authorization_checks = []
     hosted = HostedMimi.__new__(HostedMimi)
     hosted.account = ContextVar('account', default=None)
+    hosted.audience = 'admins'
 
     def permit(_, auth):
         authorization_checks.append(auth)
@@ -74,6 +75,28 @@ def test_only_known_synthetic_input_and_authorized_accounts_use_provider():
     assert calls == [synthetic]
     assert authorization_checks == ['guest', 'approved']
     assert hosted.account.get() is None
+
+
+def test_natural_turns_require_registered_audience_and_preserve_private_data(monkeypatch):
+    from unittest.mock import Mock
+    from contextlib import nullcontext
+    from backend.modules.mimi.contracts import Contexto, Respuesta
+
+    hosted = HostedMimi.__new__(HostedMimi)
+    hosted.audience = 'registered'
+    hosted.authorized = lambda _, auth: 'quota-account' if auth == 'member' else None
+    answer = Respuesta(texto='Respuesta local', contexto=Contexto())
+    hosted.interpret = Mock(return_value=None)
+    app = SimpleNamespace(state=SimpleNamespace(pool=SimpleNamespace(connection=nullcontext)))
+    monkeypatch.setattr('backend.modules.mimi.hosted.hybrid_response', lambda *_: (answer, True))
+    question = '¿Podrías orientarme para llegar al comedor desde EPISI?'
+    for message, auth in ((question, None), (question + ' Ana Pérez', 'member'),
+                          (question + ' ana@example.com', 'member'), (question + ' 987654321', 'member')):
+        assert hosted.answer(app, Consulta(mensaje=message), auth) == answer
+    hosted.interpret.assert_not_called()
+    query = Consulta(mensaje=question)
+    assert hosted.answer(app, query, 'member') == answer
+    hosted.interpret.assert_called_once_with(app, query, question, 'quota-account', reviewed=True)
 
 
 def test_allowlisted_identity_also_requires_active_admin_session(monkeypatch):

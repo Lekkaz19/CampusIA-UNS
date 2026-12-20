@@ -29,17 +29,35 @@ GRAMMAR = frozenset("""
 VOCABULARY = GRAMMAR | {word for entity in PUBLIC_PLACES for word in entity.split()}
 
 
-def reviewable(text):
+NATURAL_PLACES = (*PUBLIC_PLACES, 'agroindustria', 'agroindustrial', 'ingenieria agroindustrial',
+                  'facultad de ciencias', 'centro cultural', 'primer bano publico',
+                  'segundo bano publico', 'laboratorios', 'servicios del campus')
+NATURAL_WORDS = GRAMMAR | frozenset(
+    "campus uns podrias podria favor explicame orientame encuentra encontrar llevo llegarme "
+    "ahi alli alla despues siguiente antes alrededor cerca necesito quiero ubicame ubicar "
+    "ingenieria profesional escuela facultad publico".split()
+)
+
+
+def reviewable(text, *, natural=False):
     if not 8 <= len(text) <= 180 or not re.fullmatch(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ¿?¡!.,\-12]+', text):
         return None
     normalized = normalize(text)
-    if sensitive_request(normalized) or any(word not in VOCABULARY for word in normalized.split()):
+    entities = NATURAL_PLACES if natural else PUBLIC_PLACES
+    # Acepta expresiones del catálogo completas, no palabras sueltas de nombres.
+    if natural:
+        vocabulary = NATURAL_WORDS
+        remainder = re.sub(r'\b(?:' + '|'.join(map(re.escape, sorted(entities, key=len, reverse=True))) + r')\b',
+                           '', normalized)
+    else:
+        vocabulary, remainder = VOCABULARY, normalized
+    if sensitive_request(normalized) or any(word not in vocabulary for word in remainder.split()):
         return None
     # Un número aislado no puede atravesar el filtro, aun cuando aparezca en una consulta válida.
     without_gates = re.sub(r'\bpuerta [12]\b', '', normalized)
     if re.search(r'\d', without_gates):
         return None
-    if not any(re.search(r'\b' + entity + r'\b', normalized) for entity in PUBLIC_PLACES):
+    if not any(re.search(r'\b' + entity + r'\b', normalized) for entity in entities):
         return None
     return text.strip()
 
