@@ -254,14 +254,29 @@ def test_registration_closed_in_capabilities_and_post(client, monkeypatch, envir
     assert response.status_code == 403
 
 
+@pytest.mark.parametrize("email", [
+    "alumno@example.org", "alumno@sub.uns.edu.pe", "alumno@uns.edu.pe.example.org",
+    "alumno@fake-uns.edu.pe", "alumno@uns.edu.pe.", "alumno@uns.edu.pe@uns.edu.pe",
+    "alumno@unſ.edu.pe",
+])
+def test_register_rejects_noninstitutional_domain(client, email):
+    response = client.post("/api/v1/auth/registro", json={
+        "nombre": "Registro QA", "correo": email, "clave": secrets.token_urlsafe(24),
+    })
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Para registrarte, utiliza tu correo institucional @uns.edu.pe",
+    }
+
+
 @pytest.mark.parametrize(("environment", "setting"), [("development", None), ("validation", "1")])
 def test_register_never_grants_role_and_password_change(client, monkeypatch, environment, setting):
     monkeypatch.setattr(app.state, "environment", environment)
     monkeypatch.setattr(app.state, "registration_setting", setting)
     assert client.get("/api/v1/auth/capacidades").json() == {"registro_publico": True}
-    email = f"qa-{uuid4()}@campusia.test"
+    email = f"qa-{uuid4()}@uns.edu.pe"
     original, replacement = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
-    response = client.post("/api/v1/auth/registro", json={"nombre": "Prueba automatizada", "correo": email,
+    response = client.post("/api/v1/auth/registro", json={"nombre": "Prueba automatizada", "correo": email.replace("@uns.edu.pe", "@UnS.EDU.Pe"),
                                                         "clave": original, "rol": "administrador"})
     assert response.status_code == 201
     user = response.json()

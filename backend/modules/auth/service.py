@@ -59,6 +59,9 @@ def resolve_session(conn, authorization: str | None):
 def register(data: Register, conn, *, address: str, enabled: bool):
     if not enabled:
         raise ApplicationError(Failure.FORBIDDEN, "El registro público estará disponible cuando se habilite la verificación de cuentas.")
+    domain = data.correo.strip().partition("@")[2]
+    if not re.fullmatch(r"uns\.edu\.pe", domain, re.IGNORECASE | re.ASCII):
+        raise ApplicationError(Failure.INVALID, "Para registrarte, utiliza tu correo institucional @uns.edu.pe")
     email = credentials_email(data.correo)
     name = data.nombre.strip()
     if len(name) < 2:
